@@ -22,7 +22,7 @@ Plusieurs sessions de Claude travaillent sur ce jeu, sans se voir. GitHub est la
 12. `CLAUDE.md` : ajouter à la fin, sans réécrire ni effacer les notes des autres.
 
 **Numéros déjà pris** (compléter en en prenant un nouveau)
-- CONFIG.DAT : 92 combo, 94 sprint, 96 tampon, 103-104 caméra et curseur, 105 V-Sync, 106 images/s, 107 volume, 108 muet, 109 impact, 110 visée, 111 annulation, 112 mouvement lissé. Par joueur (256+32×joueur) : +29 à +31 sprint. À éviter : 91, 93, 95, 97 (valent 1 d'origine).
+- CONFIG.DAT : 92 combo, 94 sprint, 96 tampon, 103-104 caméra et curseur, 105 V-Sync, 106 images/s, 107 volume, 108 muet, 109 impact, 110 visée, 111 annulation, 112 mouvement lissé, 116 barre de vie. Par joueur (256+32×joueur) : +29 à +31 sprint. À éviter : 91, 93, 95, 97 (valent 1 d'origine).
 - Appels SYS_ : 231 KEYNAME, 232 COMBO. Actions d'animation : 64 à 72. Touches : 500 à 504 (souris).
 - PLAYER.DDD et PLAYERSM.DDD sont binaires, git ne sait pas les réunir : les refaire avec `tools/anim/make.py`.
 
@@ -203,3 +203,41 @@ E confort (valeurs par défaut, onglets). Ordre conseillé : A, C, puis D (avec 
 - Portée identique aux anciens coups (`same_reach()`). Mesuré sur mannequin et rat : chaque coup touche, à 4, 4,7 et 5,2 de distance comme avant ; dagues : rien à 4,7, comme avant.
 - Vérifié pose par pose : soldat, sorcier en robe, petit modèle. Exe Windows testé avec wine en combat. Pas testé : main gauche en jeu, plusieurs joueurs, manette.
 - Version d'avant : `sauvegarde-lissage`.
+
+## 24/12 : barre de vie des ennemis touchés
+- source/healthbar.c, appelé par `damage_character()` (coup reçu), la boucle principale (mise à jour, dessin) et object.c (nouvel ennemi).
+- Équipes TEAM_MONSTER et TEAM_EVIL seulement. Affichée 180 images après le dernier coup. Partie pâle = vie qui vient d'être perdue. Verte si empoisonné. Cachée si la vie est pleine (donc jamais sur le mannequin) ou si l'ennemi est presque invisible.
+- Case "Enemy health" dans Options 2 = octet 116 de CONFIG.DAT (0 = activé).
+- Testé sous Linux : rat, ogre, porc (vrais coups d'épée avec les nouvelles animations). Pas testé : plusieurs joueurs, manette, boss.
+- Basé sur la branche GitHub `animations` (7b21edf). Le curseur manette a été réuni ensuite (section suivante).
+- Version d'avant : `sauvegarde-animations`.
+
+## 24/12 : curseur à la manette, et tout réuni dans un seul jeu
+- Code venu de la discussion « Bug réanimation salle d'entraînement », réuni avec les animations et la barre de vie. source/input.c.
+- Stick droit = curseur, vitesse du réglage « curseur » (octet 104). Il tourne aussi la caméra, qui est sur ce stick d'origine.
+- Bouton de la main gauche (bouclier) = clic quand le curseur est sur un menu, sinon bouclier comme avant.
+- Corrigé en réunissant : le contrôle de la vraie souris (toutes les 16 images) relâchait le clic de la manette, une réglette ne pouvait pas être tenue (`mouse_joystick_player`).
+- Testé sous Linux avec une manette virtuelle SDL (vrais signaux) : menu principal, salle, onglets, cases, réglette, combat, barres de vie. Exe Windows testé avec wine : menus et salle. Pas testé : vraie manette, plusieurs joueurs.
+- Il n'y a plus qu'un jeu : `SoulFu-Mod\soulfu.exe` + `datafile.sdf`. Aucune autre discussion n'a de code en attente à cette date.
+- Version d'avant : `sauvegarde-barre-de-vie`.
+
+## 24/12 : manettes refaites (la DualSense de l'utilisateur ne marchait pas)
+- L'utilisateur joue avec une **DualSense (PS5)**. Le jeu lisait les axes dans l'ordre Xbox : L2 au repos tirait le curseur, le stick droit était pris pour une gâchette.
+- source/gamepad.c (inclus par input.c) : lecture par SDL_GameController, mêmes numéros pour toutes les marques. 1-4 croix/rond/carré/triangle, 5 Create, 7 Options, 8 L3, 9 R3, 10 L1, 11 R1, 20-23 croix directionnelle, 24-25-27-28 stick droit, 26 L2, 29 R2. Une manette inconnue de SDL passe encore par les événements joystick (sans curseur).
+- Stick droit : curseur dans les menus, caméra en jeu, jamais les deux. R3 inverse. Une fenêtre qui a besoin du curseur en jeu appelle `SystemSet(SYS_PADCURSOR, 0, 0, TRUE)` (233) à chaque image. Vitesse en secondes, pas en images.
+- Croix clique sur un menu, sinon garde son action. Options = Echap, Create = F1 (si ces boutons ne sont pas assignés).
+- Course : R1 par défaut. Maintenir, ou appui court pour courir jusqu'à ce que le stick soit lâché.
+- CONFIG.DAT : l'octet course manette (+31) vaut maintenant bouton+128. Plus petit que 128 = ancien réglage, remplacé par les boutons par défaut.
+- Testé sous Linux avec une fausse DualSense (mêmes axes) : menus, Contrôles, réassignation, salle, course, caméra, pause, inventaire. Exe Windows testé avec wine au clavier et à la souris. Pas testé : vraie DualSense, manette Xbox, plusieurs manettes.
+- Version d'avant : `sauvegarde-curseur-manette`.
+
+## 24/12 : inventaire à la manette et au clavier
+- L'utilisateur a confirmé que sa vraie DualSense marche avec la version d'avant.
+- datadir/WSTATUS.SRC. Inventaire ouvert = curseur au stick droit (`SystemSet(SYS_PADCURSOR, joueur, 0, 2)`), pour la manette de ce joueur seulement. L'objet survolé devient l'objet choisi. Croix : appui court = même effet que le bouton, maintenu = glisser. Si le stick gauche ou la croix directionnelle a bougé en dernier, le curseur ne clique plus (`pad_cursor_last`).
+- Équipement accessible (`equip_sel` 242 à 248) : à côté des objets si un seul joueur et assez de place (`equip_side`), sinon page à part. N'importe quel bouton enlève l'objet.
+- Bouton de course = page suivante (`PLAYER_DEVICE_BUTTON_PAGE` 10, `SetPage()`, `NextPage()`) : objets, équipement, caractéristiques + vertus.
+- Potions, nourriture : les 2 boutons de main utilisent, les 2 boutons d'action équipent (avant : impossible à équiper sans souris).
+- Aide affichée (`ItemTip()`, `TipLine()`), avec les vrais noms des boutons, en français ou en anglais. Souris : le nom s'affiche au survol.
+- Nouvelles lectures : `SystemGet(SYS_PADCURSOR, 0, 0/1)` curseur bouge / dernier clic manette ; `SystemGet(SYS_FASTFUNCTION, script, n)` = le script a cette fonction. Variables de fenêtre prises : stat09 et stat10. String(2) et String(3) servent à l'aide.
+- Testé sous Linux avec une fausse DualSense : survol, utiliser, équiper, enlever, glisser, jeter, acheter, montée de niveau, écran large ; au clavier : navigation et pages. Exe Windows testé avec wine au clavier. Boutique testée en la forçant dans la salle d'entraînement. Pas testé : plusieurs joueurs, boutique d'une vraie ville, animaux à vendre.
+- Version d'avant : `sauvegarde-manette`.

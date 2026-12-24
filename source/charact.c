@@ -2935,7 +2935,7 @@ void character_local_player_control(void)
     unsigned short character;
     unsigned char* character_data;
     unsigned char axis;
-    float x, y;
+    float x, y, lean;
 
 
     repeat(i, MAX_LOCAL_PLAYER)
@@ -2963,10 +2963,13 @@ void character_local_player_control(void)
 
 
                     // Transfer player button presses into character data...
-                    axis = ((player_device_xy[i][Y]<-0.10f) << 3);  // 8 = Up
-                    axis|= ((player_device_xy[i][Y]>0.10f)  << 2);  // 4 = Down
-                    axis|= ((player_device_xy[i][X]<-0.10f) << 1);  // 2 = Left
-                    axis|= ((player_device_xy[i][X]>0.10f)      );  // 1 = Right
+                    // Sticks are never perfectly straight, so only call it a diagonal if it's really one...
+                    lean = 0.38f * (float) sqrt(player_device_xy[i][X]*player_device_xy[i][X] + player_device_xy[i][Y]*player_device_xy[i][Y]);
+                    if(lean < 0.10f) lean = 0.10f;
+                    axis = ((player_device_xy[i][Y]<-lean) << 3);  // 8 = Up
+                    axis|= ((player_device_xy[i][Y]>lean)  << 2);  // 4 = Down
+                    axis|= ((player_device_xy[i][X]<-lean) << 1);  // 2 = Left
+                    axis|= ((player_device_xy[i][X]>lean)      );  // 1 = Right
                     repeat(button, 4)
                     {
                         if(player_device_button_pressed[i][button])

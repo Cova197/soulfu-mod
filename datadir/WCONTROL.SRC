@@ -89,9 +89,12 @@ int DefaultKey(int who, int i, int with_mouse)
   return 0
 
 //-----------------------------------------------------------------------
+// Same numbers for all of the gamepads, see GAMEPAD.C
 int DefaultButton(int i)
-  if(i < 5)
+  if(i < 4)
     return (i+1)
+  if(i == 4)
+    return 10     // L1
   if(i == 5)
     return 26
   if(i == 6)
@@ -100,7 +103,7 @@ int DefaultButton(int i)
     return 24
   if(i == 8)
     return 27
-  return 0
+  return 11       // R1
 
 //-----------------------------------------------------------------------
 SetDefaults(int who, int with_mouse)
@@ -145,10 +148,16 @@ LoadBindings(int who)
       SetKey(who, 9, key)
 
   if(kind > 1)
-    i = 0
-    while(i < NUM_BINDING)
-      SystemSet(SYS_PLAYERDEVICE, who, i, FileReadByte("FILE:CONFIG.DAT", ButtonSpot(who, i)))
-      i++
+    // Older files had other button numbers for each brand of gamepad, so start over...  128 is added to the sprint button since then
+    key = FileReadByte("FILE:CONFIG.DAT", ButtonSpot(who, 9))
+    if(key < 128)
+      SetDefaults(who, FALSE)
+    else
+      i = 0
+      while(i < 9)
+        SystemSet(SYS_PLAYERDEVICE, who, i, FileReadByte("FILE:CONFIG.DAT", ButtonSpot(who, i)))
+        i++
+      SystemSet(SYS_PLAYERDEVICE, who, 9, key-128)
 
 //-----------------------------------------------------------------------
 SaveBindings()
@@ -172,7 +181,10 @@ SaveBindings()
   if(kind > 1)
     i = 0
     while(i < NUM_BINDING)
-      FileWriteByte("FILE:CONFIG.DAT", ButtonSpot(number, i), SystemGet(SYS_PLAYERDEVICE, number, i))
+      key = SystemGet(SYS_PLAYERDEVICE, number, i)
+      if(i == 9)
+        key = key+128
+      FileWriteByte("FILE:CONFIG.DAT", ButtonSpot(number, i), key)
       i++
   FileWriteByte("FILE:CONFIG.DAT", offset+28, shop_on)
 

@@ -286,6 +286,7 @@ const char ff_map[MAX_FAST_FUNCTION][32] = {
 #define SYS_PAUSE                   230
 #define SYS_KEYNAME                 231
 #define SYS_COMBO                   232
+#define SYS_PADCURSOR               233
 #define SYS_MODELCHECKHACK          255
 
 
@@ -1547,6 +1548,12 @@ signed char run_script(unsigned char* address, unsigned char* file_start, unsign
                     case SYS_COMBO:
                         // Tells that the current blow of a character has hit an enemy...  j is the character
                         if(j >= 0 && j < MAX_CHARACTER) combo_hit[j] = TRUE;
+                        break;
+                    case SYS_PADCURSOR:
+                        // Tells that a window needs the cursor while playing, so gamepads move it with the right stick...
+                        // m is 1 for all of the players, or 2 for the inventory of player j
+                        if(m == 2) pad_items_timer[j&(MAX_LOCAL_PLAYER-1)] = 3;
+                        else pad_menu_timer = 3;
                         break;
                     case SYS_WINDOWSCALE:
                         script_window_scale = (m/600.0f) + 6.0f;
@@ -4411,6 +4418,10 @@ log_message("ERROR:  Membuffer MAPBUFFER requested...");
                             }
                             else
                             {
+                                if(k == PLAYER_DEVICE_BUTTON_PAGE)
+                                {
+                                    i = player_device_page[j];
+                                }
                                 if(k == PLAYER_DEVICE_BUTTON_ITEMS)
                                 {
                                     i = player_device_inventory_toggle[j];
@@ -4677,9 +4688,19 @@ log_message("ERROR:  Membuffer MAPBUFFER requested...");
                         // Returns TRUE if a character is doing the last blow of a combo...  j is the character
                         i = (j >= 0 && j < MAX_CHARACTER) ? (combo_step[j] == COMBO_LAST) : FALSE;
                         break;
+                    case SYS_PADCURSOR:
+                        // k is 0 to know if the cursor is moving, 1 to know if the last click came from a gamepad...
+                        if(k == 0) i = (mouse_x != mouse_last_x || mouse_y != mouse_last_y);
+                        else i = pad_last_click;
+                        break;
+                    case SYS_FASTFUNCTION:
+                        // Returns TRUE if a script has the given function...  j is the script, k is the FAST_FUNCTION_ number
+                        i = FALSE;
+                        if((unsigned char*) j != NULL && k >= 0 && k < (MAX_FAST_FUNCTION<<1)) i = (sdf_read_unsigned_short(((unsigned char*) j)+(k&254)) != 0);
+                        break;
                     case SYS_KEYNAME:
                         // Returns the name of a key or button...  j is the binding, k is the device type
-                        i = (intptr_t) input_key_name(j, k > PLAYER_DEVICE_KEYBOARD);
+                        i = (intptr_t) input_key_name(j, k);
                         break;
                     default:
                         i = TRUE;

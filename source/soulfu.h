@@ -125,6 +125,7 @@ SF_EXTERN unsigned short player_device_button[MAX_LOCAL_PLAYER][MAX_PLAYER_DEVIC
 #define PLAYER_DEVICE_BUTTON_MOVE_RIGHT 8
 #define PLAYER_DEVICE_BUTTON_ITEMS_DOWN 9       // Only for SYS_LOCALPLAYERINPUT, not a binding...
 #define PLAYER_DEVICE_BUTTON_SPRINT 9           // Binding...
+#define PLAYER_DEVICE_BUTTON_PAGE 10            // Only for SYS_LOCALPLAYERINPUT, sprint button changes the inventory page...
 #define KEY_MOUSE_FIRST 500                     // Mouse buttons are bound like keys, with codes no real key uses...
 #define KEY_MOUSE_COUNT 5
 SF_EXTERN unsigned char player_device_sprint[MAX_LOCAL_PLAYER];  // TRUE if player is holding the sprint button...
@@ -725,6 +726,8 @@ unsigned char* render_generate_model_world_data(unsigned char* data, unsigned sh
 void render_rdy_shadow(unsigned char* data, unsigned short frame, float x, float y, float z, unsigned char mode);
 void character_button_function(unsigned short character, unsigned char code, unsigned char button, unsigned char axis);
 float room_heightmap_height_slow(unsigned char* data, float x, float y);
+void health_bar_forget(unsigned short character);
+void health_bar_hit(unsigned short character, unsigned char start_hits);
 void smooth_forget_character(unsigned short character);
 void smooth_forget_particle(unsigned short particle);
 void script_matrix_good_bone(unsigned char bone, unsigned char* data_start, unsigned char* data);

@@ -93,6 +93,7 @@ unsigned short onscreen_draw_count;
 #include "network.c"
 #include "runsrc.c"
 #include "smooth.c"
+#include "healthbar.c"
 static void apply_live_options(void);
 static void draw_fps(void);
 
@@ -196,6 +197,7 @@ void main_loop(void)
             character_update_all();
             character_collide_all();
             particle_update_all();
+            health_bar_update_all();
             character_bone_frame_all();
             character_refresh_items_all();
           }
@@ -286,6 +288,7 @@ if(map_room_data[map_current_room][13] & MAP_ROOM_FLAG_OUTSIDE) {
         particle_draw_above_water();
       }
       character_draw_all(FALSE, TRUE);
+      health_bar_draw_all();
       if(smooth) smooth_draw_end();
 
 
