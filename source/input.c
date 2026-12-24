@@ -87,8 +87,8 @@ static float mouse_speed_factor(int offset)
 static float mouse_camera_factor(void)
 {
     // In full screen the cursor speed also scales the drag distance, so cancel it out...
-    if(display_full_screen) return mouse_speed_factor(103) / mouse_speed_factor(104);
-    return mouse_speed_factor(103);
+    if(display_full_screen) return mouse_speed_factor(CFG_CAMERA_SPEED) / mouse_speed_factor(CFG_CURSOR_SPEED);
+    return mouse_speed_factor(CFG_CAMERA_SPEED);
 }
 
 
@@ -429,7 +429,7 @@ static void mouse_look_update(void)
 #ifdef __ANDROID__
     return;
 #endif
-    if(config && ((unsigned char*) sdf_index_get_data(config))[236] == 1) player = -1;
+    if(config && ((unsigned char*) sdf_index_get_data(config))[CFG_MOUSE_CAMERA] == 1) player = -1;
 
     look = FALSE;
     training = FALSE;

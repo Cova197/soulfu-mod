@@ -812,15 +812,15 @@ static void apply_live_options(void)
     last_size = size;
     last_full = full;
 
-    if(config[105] && config[105] != last_vsync)
+    if(config[CFG_VSYNC] && config[CFG_VSYNC] != last_vsync)
     {
-        SDL_GL_SetSwapInterval(config[105] == 2 ? 1 : 0);
-        last_vsync = config[105];
+        SDL_GL_SetSwapInterval(config[CFG_VSYNC] == 2 ? 1 : 0);
+        last_vsync = config[CFG_VSYNC];
     }
 
-    volume = config[107] ? config[107] : 255;
+    volume = config[CFG_VOLUME] ? config[CFG_VOLUME] : 255;
     volume = (volume <= 1) ? 0 : volume+1;
-    if(config[108] && !(SDL_GetWindowFlags(main_window) & SDL_WINDOW_INPUT_FOCUS)) volume = 0;
+    if(config[CFG_MUTE_BACKGROUND] && !(SDL_GetWindowFlags(main_window) & SDL_WINDOW_INPUT_FOCUS)) volume = 0;
     option_master_volume = volume;
 }
 
@@ -840,7 +840,7 @@ static void draw_fps(void)
     }
     if(!config) return;
     config = sdf_index_get_data(config);
-    if(!config[106]) return;
+    if(!config[CFG_SHOW_FPS]) return;
     sprintf((char*) text, "%u FPS", fps);
     // Draw in its own 2D screen space, whatever the current view is...
     glPushAttrib(GL_ALL_ATTRIB_BITS);

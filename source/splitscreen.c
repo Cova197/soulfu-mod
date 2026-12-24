@@ -237,7 +237,7 @@ void split_update(void)
             }
         }
     }
-    if(count < 2 || (config && ((unsigned char*) sdf_index_get_data(config))[233] == 1)) count = 1;
+    if(count < 2 || (config && ((unsigned char*) sdf_index_get_data(config))[CFG_SPLIT_SCREEN] == 1)) count = 1;
 
 
     changed = (count != split_count);

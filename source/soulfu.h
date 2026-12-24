@@ -74,6 +74,27 @@
 SF_EXTERN unsigned char update_performed; // =FALSE;   // Do any files need decompressing?
 
 
+// CONFIG.DAT bytes used by the mod. Same names and numbers as datadir/DEFINE.TXT (CFG_*):
+// keep both lists in sync, and never reuse one of these numbers for anything else.
+#define CFG_ATTACK_COMBO      92   // "Attack combo", 0 = on
+#define CFG_SPRINT            94   // "Sprint", 0 = on
+#define CFG_ATTACK_BUFFER     96   // "Attack buffer", 0 = on
+#define CFG_CAMERA_SPEED     103   // Camera/cursor speed slider (also used for mouse camera speed)
+#define CFG_CURSOR_SPEED     104   // Gamepad cursor speed slider
+#define CFG_VSYNC            105   // V-Sync (0 = off, 1 = on, 2 = adaptive)
+#define CFG_SHOW_FPS         106   // "Show FPS", 1 = on
+#define CFG_VOLUME           107   // Master volume slider
+#define CFG_MUTE_BACKGROUND  108   // "Mute in background", 1 = on
+#define CFG_HIT_IMPACT       109   // "Hit impact", 0 = on
+#define CFG_AIM_ASSIST       110   // "Aim assist", 0 = on
+#define CFG_ATTACK_CANCEL    111   // "Attack cancel", 0 = on
+#define CFG_SPLIT_SCREEN     233   // "Split screen", 0 = on
+#define CFG_SMOOTH_MOTION    234   // "Smooth motion", 0 = on
+#define CFG_ENEMY_HEALTH     235   // "Enemy health", 0 = on
+#define CFG_MOUSE_CAMERA     236   // "Mouse camera", 0 = on
+#define CFG_ACTION_BAR       237   // "Action bar", 0 = on
+
+
 
 // Stops player input from keyboard...
 SF_EXTERN unsigned short global_block_keyboard_timer ; // = 0;

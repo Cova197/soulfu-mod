@@ -51,7 +51,7 @@ static unsigned char smooth_drawing = FALSE;
 unsigned char smooth_active(void)
 {
     unsigned char* config = sdf_find_filetype("CONFIG", SDF_FILE_IS_DAT);
-    if(config && ((unsigned char*) sdf_index_get_data(config))[234] == 1) return FALSE;    // Turned off
+    if(config && ((unsigned char*) sdf_index_get_data(config))[CFG_SMOOTH_MOTION] == 1) return FALSE;    // Turned off
     if(smooth_draw_bones == NULL)
     {
         smooth_state[0].bones = malloc(SMOOTH_BUFFER_SIZE);

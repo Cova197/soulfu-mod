@@ -118,7 +118,7 @@ void health_bar_draw_all(void)
     float width, percent;
     int fade;
 
-    if(config && ((unsigned char*) sdf_index_get_data(config))[235] == 1) return;    // Turned off
+    if(config && ((unsigned char*) sdf_index_get_data(config))[CFG_ENEMY_HEALTH] == 1) return;    // Turned off
 
     display_texture_off();
     display_shade_off();
