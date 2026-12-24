@@ -6,15 +6,15 @@ OutFile "${OUTFILE}"
 !else
 OutFile "soulfu_win32_${VERSION}.exe"
 !endif
-Name "SoulFu"
+Name "SoulFu Mod"
 !ifdef INSTDIR_NAME
-InstallDir "$PROGRAMFILES64\SoulFu"
+InstallDir "$LOCALAPPDATA\Programs\SoulFu Mod"
 !else
-InstallDir "$PROGRAMFILES\SoulFu"
+InstallDir "$LOCALAPPDATA\Programs\SoulFu Mod"
 !endif
 
-; Request administrator privileges for installation
-RequestExecutionLevel admin
+; Installed for the current user only, so no administrator rights are needed
+RequestExecutionLevel user
 
 ; Add an icon to the installer
 Icon "Chest.ico"
@@ -46,30 +46,31 @@ Section "Install"
     File "libvorbis-0.dll"
     File "Chest.ico"
     File "soulfu.jpg"
+    File "license.txt"
 
     ; Create a shortcut in the Start Menu
-    CreateDirectory "$SMPROGRAMS\SoulFu"
-    CreateShortcut "$SMPROGRAMS\SoulFu\SoulFu.lnk" "$INSTDIR\soulfu.exe" "" "$INSTDIR\Chest.ico"
-    CreateShortcut "$SMPROGRAMS\SoulFu\Manual.lnk" "$INSTDIR\Manual.htm"
+    CreateDirectory "$SMPROGRAMS\SoulFu Mod"
+    CreateShortcut "$SMPROGRAMS\SoulFu Mod\SoulFu.lnk" "$INSTDIR\soulfu.exe" "" "$INSTDIR\Chest.ico"
+    CreateShortcut "$SMPROGRAMS\SoulFu Mod\Manual.lnk" "$INSTDIR\Manual.htm"
 
     ; Create a desktop shortcut (optional)
-    CreateShortcut "$DESKTOP\SoulFu.lnk" "$INSTDIR\soulfu.exe" "" "$INSTDIR\Chest.ico"
+    CreateShortcut "$DESKTOP\SoulFu Mod.lnk" "$INSTDIR\soulfu.exe" "" "$INSTDIR\Chest.ico"
 
     ; Write uninstaller information
     WriteUninstaller "$INSTDIR\Uninstall.exe"
 
     ; Add registry entry for uninstaller
-    WriteRegStr HKLM "Software\Microsoft\Windows\CurrentVersion\Uninstall\SoulFu" "DisplayName" "SoulFu"
-    WriteRegStr HKLM "Software\Microsoft\Windows\CurrentVersion\Uninstall\SoulFu" "UninstallString" '"$INSTDIR\Uninstall.exe"'
-    WriteRegStr HKLM "Software\Microsoft\Windows\CurrentVersion\Uninstall\SoulFu" "DisplayIcon" '"$INSTDIR\Chest.ico"'
-    WriteRegStr HKLM "Software\Microsoft\Windows\CurrentVersion\Uninstall\SoulFu" "Publisher" "${PUBLISHER}"
-    WriteRegStr HKLM "Software\Microsoft\Windows\CurrentVersion\Uninstall\SoulFu" "DisplayVersion" "${VERSION}"
-    WriteRegStr HKLM "Software\Microsoft\Windows\CurrentVersion\Uninstall\SoulFu" "URLInfoAbout" "${HOMEPAGE}"
-    WriteRegStr HKLM "Software\Microsoft\Windows\CurrentVersion\Uninstall\SoulFu" "InstallLocation" "$INSTDIR"
-    WriteRegStr HKLM "Software\Microsoft\Windows\CurrentVersion\Uninstall\SoulFu" "HelpLink" "${HOMEPAGE}"
-    WriteRegStr HKLM "Software\Microsoft\Windows\CurrentVersion\Uninstall\SoulFu" "URLUpdateInfo" "${HOMEPAGE}"
-    WriteRegDWORD HKLM "Software\Microsoft\Windows\CurrentVersion\Uninstall\SoulFu" "NoModify" 1
-    WriteRegDWORD HKLM "Software\Microsoft\Windows\CurrentVersion\Uninstall\SoulFu" "NoRepair" 1
+    WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\SoulFuMod" "DisplayName" "SoulFu Mod"
+    WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\SoulFuMod" "UninstallString" '"$INSTDIR\Uninstall.exe"'
+    WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\SoulFuMod" "DisplayIcon" '"$INSTDIR\Chest.ico"'
+    WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\SoulFuMod" "Publisher" "${PUBLISHER}"
+    WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\SoulFuMod" "DisplayVersion" "${VERSION}"
+    WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\SoulFuMod" "URLInfoAbout" "${HOMEPAGE}"
+    WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\SoulFuMod" "InstallLocation" "$INSTDIR"
+    WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\SoulFuMod" "HelpLink" "${HOMEPAGE}"
+    WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\SoulFuMod" "URLUpdateInfo" "${HOMEPAGE}"
+    WriteRegDWORD HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\SoulFuMod" "NoModify" 1
+    WriteRegDWORD HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\SoulFuMod" "NoRepair" 1
 SectionEnd
 
 ; Define the uninstallation section
@@ -83,19 +84,22 @@ Section "Uninstall"
     Delete "$INSTDIR\libogg-0.dll"
     Delete "$INSTDIR\libvorbis-0.dll"
     Delete "$INSTDIR\Chest.ico"
+    Delete "$INSTDIR\soulfu.jpg"
+    Delete "$INSTDIR\license.txt"
+    Delete "$INSTDIR\LOGFILE.TXT"
     Delete "$INSTDIR\Uninstall.exe"
 
     ; Remove shortcuts
-    Delete "$SMPROGRAMS\SoulFu\SoulFu.lnk"
-    Delete "$SMPROGRAMS\SoulFu\Manual.lnk"
-    RMDir "$SMPROGRAMS\SoulFu"
+    Delete "$SMPROGRAMS\SoulFu Mod\SoulFu.lnk"
+    Delete "$SMPROGRAMS\SoulFu Mod\Manual.lnk"
+    RMDir "$SMPROGRAMS\SoulFu Mod"
 
     ; Remove desktop shortcut (optional)
-    Delete "$DESKTOP\SoulFu.lnk"
+    Delete "$DESKTOP\SoulFu Mod.lnk"
 
     ; Remove the installation directory
     RMDir "$INSTDIR"
 
     ; Remove registry entry for uninstaller
-    DeleteRegKey HKLM "Software\Microsoft\Windows\CurrentVersion\Uninstall\SoulFu"
+    DeleteRegKey HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\SoulFuMod"
 SectionEnd

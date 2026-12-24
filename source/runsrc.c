@@ -439,6 +439,18 @@ int global_keep_item = 0;
 FILE* savefile;
 FILE* loadfile;
 FILE* savelog;
+// The game's folder can be read only (Program Files, /usr/share...), so the log goes with the saves
+static FILE* open_savelog(void)
+{
+    char* path = get_path_from_home("SAVELOG.TXT");
+    FILE* file = fopen(path ? path : "SAVELOG.TXT", "w");
+#ifdef _WIN32
+    if(!file) file = fopen("NUL", "w");
+#else
+    if(!file) file = fopen("/dev/null", "w");
+#endif
+    return file;
+}
 int x, size, slot, file_index, str_length, number_of_particles;
 unsigned int srf_file_pointer;
 unsigned char file[15], file_name[13], file_name2[9];
@@ -3271,7 +3283,7 @@ sprintf(DEBUG_STRING, "Autotrim length == %f", autotrim_length);
                         fullpath = get_path_from_home(file);
                         if (!fullpath) fullpath = file;
                         savefile = fopen(fullpath, "wb");
-                        savelog = fopen("SAVELOG.TXT", "w");
+                        savelog = open_savelog();
                         if(savefile)
                         {
                             fprintf(savelog,"\n\n------------\n");
@@ -3449,7 +3461,7 @@ sprintf(DEBUG_STRING, "Autotrim length == %f", autotrim_length);
                         fullpath = get_path_from_home(file);
                         if (!fullpath) fullpath = file;
                         loadfile = fopen(fullpath, "rb");
-                        savelog = fopen("SAVELOG.TXT", "w");
+                        savelog = open_savelog();
                         if(loadfile)
                         {
                             fprintf(savelog,"\n\n------------\n");

@@ -189,7 +189,17 @@ ChoosePlayer(int who)
 //-----------------------------------------------------------------------
 Spawn()
   int self
+  float player_number
   self = FindSelf()
+
+  // The main menu opens one window for each player...  Keep only the first one, in the middle of the screen
+  player_number = self.z
+  if(player_number > 0.5)
+    GoPoof(POOF_SELF)
+    return 0
+  self.x = SystemGet(SYS_SCREENPARAMS, 0, 2) * 0.5
+  self.y = 150.0
+
   cooldown = 0
   button_a = 0
   button_b = 0

@@ -13,6 +13,9 @@ La traduction n'est pas prioritaire.
 - Cloner avec les outils : `git submodule update --init ssc sdp slc` (les autres sous-modules ne servent pas).
 - Une branche par demande, puis une pull request : ne pas pousser sur `master` sans accord.
 - Chaque ajout sur `master` lance `.github/workflows/nightly.yml`, qui fabrique la version Windows et la met dans Releases, « Latest ».
+- Version stable pour les joueurs : mettre à jour `notes/RELEASE.md`, puis pousser un tag `v1.1`, `v1.2`... (`release.yml` publie la version, les liens du README ne changent pas). Seulement si l'utilisateur le demande.
+- Garder intacts WSPLASH.SRC, WMAIN.SRC, WMONEY.SRC et Manual.htm (demande de l'auteur dans le manuel). README.md (anglais) et LISEZMOI.md (français) disent la même chose : changer les deux.
+- L'exe Windows se teste avec wine : `env -i PATH=$PATH HOME=/tmp/wh DISPLAY=:99 LANG=C.UTF-8 SDL_AUDIODRIVER=dummy /usr/lib/wine/wine64 soulfu.exe`.
 - Compiler sous Linux : `make`. Supprimer d'abord `datadir/*.RUN` si un script a changé.
 - Essayer sur écran virtuel : `notes/tests/ecran.sh`. Pilotes de test dans `notes/tests/` : à appliquer sur une COPIE, jamais dans un commit.
 - Chaque nouveauté de jeu doit garder la difficulté et avoir sa case dans Options 2. Pas de secousse de caméra (écran partagé).
@@ -141,3 +144,9 @@ E confort (valeurs par défaut, onglets). Ordre conseillé : A, C, puis D (avec 
 - `SYS_COMBO` (232) : Get = 3e coup en cours, Set = le coup a touché.
 - Dégâts par seconde mesurés sur le mannequin, combo / sans : épée dex 0 3,35/2,90, dex 25 6,0/5,3, dex 50 8,8/8,6 ; dague dex 0 2,5/2,1 ; marteau de guerre dex 0 5,9/5,4, dex 50 19,7/19,7.
 - Pas testé : exe Windows, deux joueurs. Version d'avant : `sauvegarde-course`.
+
+## 24/12 : version 1.0 publique
+- WMAIN.SRC remis à l'identique : WCONTROL garde seulement la première des 4 fenêtres ouvertes par le menu.
+- SAVELOG.TXT va dans `.soulfu` (`open_savelog()`), sinon plantage à la sauvegarde si le dossier du jeu est protégé.
+- Installateur : pour l'utilisateur seul, dans AppData\\Local\\Programs\\SoulFu Mod. Joueur 1 au clavier par défaut (octet 279 de CONFIG.DAT).
+- Exe Windows testé avec wine : menus, contrôles souris, entraînement, combo, sauvegarde. Pas testé : manette, installateur sur un vrai Windows.

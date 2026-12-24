@@ -300,8 +300,24 @@ jobs:
         with:
           path: dist/
 
+      - uses: actions/checkout@v4
+        with:
+          path: repo
+
+      # Same names for every version, so the download links of the README never change
+      - name: Name the downloads
+        run: |
+          mkdir out
+          cp dist/*/soulfu_win64_*.exe        out/SoulFu-Mod-Windows-Setup.exe
+          cp dist/*/soulfu_win64_*.zip        out/SoulFu-Mod-Windows.zip
+          cp dist/*/soulfu_*_linux-amd64.tar.gz out/SoulFu-Mod-Linux-x64.tar.gz
+          cp dist/*/soulfu_*_linux-arm64.tar.gz out/SoulFu-Mod-Linux-arm64.tar.gz || true
+          cd out && sha256sum * > SHA256SUMS.txt
+
       - name: Create release
         uses: softprops/action-gh-release@v2
         with:
-          files: dist/**/*
-          generate_release_notes: true
+          name: SoulFu Mod ${{ github.ref_name }}
+          files: out/*
+          body_path: repo/notes/RELEASE.md
+          make_latest: true

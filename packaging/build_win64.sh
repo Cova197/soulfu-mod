@@ -16,9 +16,9 @@ OUTPUT_FILE="soulfu_win64_$VERSION.exe"
 ZIP_FILE="soulfu_win64_$VERSION.zip"
 
 # Define publisher, homepage, and company name
-PUBLISHER="SoulFu: Back From The Dead Project"
-HOMEPAGE="https://github.com/szymor/soulfu"
-COMPANY_NAME="SoulFu: Back From The Dead Project"
+PUBLISHER="SoulFu Mod"
+HOMEPAGE="https://github.com/Cova197/soulfu-mod"
+COMPANY_NAME="SoulFu Mod"
 
 # Clean previous build but preserve datafile.sdf
 rm -f soulfu.exe

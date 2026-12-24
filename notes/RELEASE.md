@@ -1,0 +1,20 @@
+**Windows:** download `SoulFu-Mod-Windows-Setup.exe` and run it. No administrator rights needed. `SoulFu-Mod-Windows.zip` works without installing.
+If Windows shows a blue warning (the game isn't signed), click **More info**, then **Run anyway**.
+**Linux:** unpack `SoulFu-Mod-Linux-x64.tar.gz` and run `./soulfu` from its folder. It needs SDL2, SDL2_net, libvorbis and libjpeg.
+
+First time? Open **Controls** and click **With mouse** if you want to fight with the mouse.
+
+### New
+- Three-blow combo, sprint, stronger hit impact, aim assist, attack cancel and attack buffer. Each can be turned off in Settings > More
+- Training room with every weapon and spell, enemies to call and a damage meter
+- One clearer controls window, with mouse buttons
+- V-Sync, FPS counter, master volume, mute in background, camera and cursor speed
+
+### Fixed
+- Saving no longer crashes when the game's folder is read only
+
+---
+
+**Windows :** téléchargez `SoulFu-Mod-Windows-Setup.exe` et lancez-le. Si une fenêtre bleue apparaît, cliquez sur **Informations complémentaires**, puis **Exécuter quand même**. Le guide en français est dans [LISEZMOI](https://github.com/Cova197/soulfu-mod/blob/master/LISEZMOI.md).
+
+SoulFu was made by Aaron Bishop. Based on SoulFu: Back From The Dead. Free, GPL v3.

@@ -1,27 +1,63 @@
-# SoulFu: Back From The Dead
-
-> A 3D action role-playing hack and slash dungeon crawler made by Aaron Bishop, the creator of Egoboo.
-
 <div align="center">
 
-![logo](soulfu_bftd.png)
+![SoulFu: Back From The Dead](soulfu_bftd.png)
 
-[![Matrix](https://img.shields.io/matrix/soulfu%3Amatrix.org?label=Matrix)](https://matrix.to/#/#soulfu:matrix.org)
+# SoulFu Mod
+
+**The 2007 dungeon crawler by Aaron Bishop, with better fights, a training room and clearer controls.**
+Free. Up to 4 players on one screen.
+
+[**⬇ Download for Windows**](https://github.com/Cova197/soulfu-mod/releases/latest/download/SoulFu-Mod-Windows-Setup.exe)  ·  [Windows, no install (zip)](https://github.com/Cova197/soulfu-mod/releases/latest/download/SoulFu-Mod-Windows.zip)  ·  [Linux](https://github.com/Cova197/soulfu-mod/releases/latest/download/SoulFu-Mod-Linux-x64.tar.gz)
+
+[Français](LISEZMOI.md)
 
 </div>
 
+| | |
+|---|---|
+| ![The town](docs/town.jpg) | ![A fight](docs/fight.jpg) |
+| ![The training room](docs/training.jpg) | ![The controls window](docs/controls.jpg) |
 
-## This version
-This is a modified version of [soulfu-dev/soulfu](https://github.com/soulfu-dev/soulfu) (GPL v3), changed in December 2026. It adds:
-- **Fights:** hit impact, aim assist, attack cancel, attack buffer and a three-blow combo
-- **Moves:** a sprint key
-- **Training room:** try the weapons, spells and enemies, with a damage meter
-- **Controls:** one clearer window, with mouse buttons
-- **Options:** V-Sync, FPS counter, master volume, mute in background, camera and cursor speed
+## How to play
+1. Run the installer, or unzip the zip and open `soulfu.exe`.
+2. Windows may show a blue "Windows protected your PC" window, because the game isn't signed. Click **More info**, then **Run anyway**.
+3. In the game, open **Controls**. Player 1 starts on the keyboard. Click **With mouse** to fight with the mouse, or choose a gamepad under **Device**.
+4. Choose **Local Game**, make your hero, then **Start Game** or **Training Room**.
 
-The fight features and the sprint can be turned off in Options 2. Windows builds are in [Releases](../../releases).
+| Player 1 | Keyboard only | With mouse |
+|---|---|---|
+| Move | W A S D | W A S D |
+| Sprint | Left Shift | Left Shift |
+| Right hand (weapon) | I | Left click |
+| Left hand (shield) | U | Right click |
+| Actions | J, K | Q, E |
+| Items | O | Tab |
+
+Keys are by position, so on an AZERTY keyboard you move with Z Q S D. Everything can be changed in **Controls**.
+
+## What's new compared to the original
+- **Three-blow combo:** hit, then press attack again in rhythm. The third blow is stronger and pushes the enemy.
+- **Better feel in fights:** hits have more impact, attacks turn toward the enemy, and you can jump or block sooner after a blow.
+- **Sprint:** hold a key to move faster.
+- **Training room:** try every weapon and spell, call the enemies you want, and measure your damage.
+- **Clearer controls:** one window with readable key names, and mouse buttons.
+- **More options:** V-Sync, FPS counter, master volume, mute in background, camera and cursor speed.
+
+The combo, sprint and other fight changes can each be turned off in **Settings > More**.
+
+## Good to know
+- Saves and settings are in the `.soulfu` folder of your user folder. The original SoulFu: Back From The Dead uses the same folder, so back it up if you play both.
+- Gamepads and Linux builds have been tested less than the keyboard and Windows.
+- Found a bug? [Tell us here](https://github.com/Cova197/soulfu-mod/issues): say what you were doing and attach `LOGFILE.TXT` if you can.
+
+## Credits and license
+SoulFu was made by **Aaron Bishop**. This mod is based on [SoulFu: Back From The Dead](https://github.com/soulfu-dev/soulfu) by szymor and its contributors, and was changed in December 2026 with the help of Claude. It isn't an official version.
+
+License: [GPL v3](packaging/license.txt). Aaron Bishop's [manual](Manual.htm) also asks that the game never be sold.
 
 ---
+
+# For developers
 
 ## Why is the subtitle so gloomy?
 Well, the game seems to be forgotten among developers. I decided to make some effort to change status quo and wanted to show it by adding the unofficial "Back From The Dead" subtitle. I hope my work will be a seed of further development of the game.
