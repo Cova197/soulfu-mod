@@ -1028,6 +1028,25 @@ static unsigned char attack_combo_allowed(unsigned short self, unsigned char but
     return TRUE;
 }
 
+// Extra animations of the heroes (made by tools/anim)...  They're shown in place of the normal frames of an action,
+// so scripts still see ACTION_WALK, ACTION_SLASH_RIGHT, etc.  Models that don't have them keep their normal frames
+#define ANIM_SPRINT 64
+#define ANIM_COMBO 65           // +0 cut, +2 lunge, +4 backhand, +6 heavy blow...  Then +0 right hand, +1 left hand
+#define ANIM_SPRINT_LENGTH 20
+#define ANIM_WALK_LENGTH 24
+#define ANIM_SPRINT_OFFSET 15   // Sprint frame with the same legs as the first frame of the walk
+unsigned char combo_anim[MAX_CHARACTER];
+
+static unsigned char character_animation(unsigned short self, unsigned char sprinting, unsigned short* action_first_frame)
+{
+    unsigned char action = main_character_data[self][65];
+    unsigned char anim = action;
+
+    if(action == ACTION_WALK && sprinting) anim = ANIM_SPRINT;
+    if(action >= ACTION_BASH_LEFT && action <= ACTION_SLASH_RIGHT && combo_anim[self]) anim = combo_anim[self];
+    return (action_first_frame[anim] == 65535) ? action : anim;
+}
+
 // Called right after a button was handled...  The weapon's script has already picked its usual move & reload time
 static void attack_combo_start(unsigned short self, unsigned char button)
 {
@@ -1038,6 +1057,7 @@ static void attack_combo_start(unsigned short self, unsigned char button)
     int cycle;
 
     if(me[65] < ACTION_BASH_LEFT || me[65] > ACTION_SLASH_RIGHT) return;
+    combo_anim[self] = 0;
     if(!attack_combo_allowed(self, button) || !((*((unsigned short*) (me+60))) & (CHAR_ON_GROUND | CHAR_ON_PLATFORM)))
     {
         // Jump attacks aren't part of a combo...
@@ -1064,6 +1084,7 @@ static void attack_combo_start(unsigned short self, unsigned char button)
     {
         combo_step[self] = 1;
     }
+    combo_anim[self] = ANIM_COMBO + ((combo_step[self] == 1) ? ((move == ACTION_THRUST_LEFT) ? 2 : 0) : (combo_step[self]*2)) + (hand ? 0 : 1);
     combo_hit[self] = FALSE;
     combo_pressed[self] = FALSE;
     combo_button[self] = button;
@@ -1222,6 +1243,7 @@ void character_update_all()
     unsigned short mount;
     unsigned char eye_model_valid;
     unsigned char dexterity;
+    unsigned char sprinting, anim;
 
 
     // Update all of the characters...
@@ -1240,7 +1262,8 @@ void character_update_all()
                 // Character is hasten'd...  Counts as +25 dexterity...
                 dexterity += 25;
             }
-            else if(character_is_sprinting(i))
+            sprinting = character_is_sprinting(i);
+            if(sprinting && !(character_data[216] & ENCHANT_FLAG_HASTE))
             {
                 // Same as haste, but only for walking...  They don't add up
                 dexterity += 25;
@@ -2336,8 +2359,12 @@ void character_update_all()
             if(!frozen) attack_combo_update(i);
 
 
+            // Which frames to show...
+            anim = character_animation(i, sprinting, action_first_frame);
+
+
             // Remember when the blow of the current attack was struck...
-            if(character_data[65] < ACTION_BASH_LEFT || character_data[65] > ACTION_SLASH_RIGHT || action != character_data[65])
+            if(character_data[65] < ACTION_BASH_LEFT || character_data[65] > ACTION_SLASH_RIGHT || action != anim)
             {
                 attack_struck[i] = 0;
             }
@@ -2361,10 +2388,21 @@ void character_update_all()
             if(character_data[65] != ACTION_BONING && !frozen)
             {
                 // Start a new action if .action isn't what it was before...  Only allow if not petrified...
-                if(action != character_data[65] && (*((unsigned short*) (character_data+42)) == 0))
+                anim = character_animation(i, sprinting, action_first_frame);     // Frame events can change the action
+                if(action != anim && (*((unsigned short*) (character_data+42)) == 0))
                 {
                     // Start a new action...
-                    *((unsigned short*) (character_data+178)) = action_first_frame[character_data[65]];
+                    frame = *((unsigned short*) (character_data+178));
+                    *((unsigned short*) (character_data+178)) = action_first_frame[anim];
+                    if(anim == ANIM_SPRINT && action == ACTION_WALK)
+                    {
+                        // Keep the same leg in front...
+                        *((unsigned short*) (character_data+178)) += (((frame - action_first_frame[ACTION_WALK])*ANIM_SPRINT_LENGTH/ANIM_WALK_LENGTH) + ANIM_SPRINT_OFFSET) % ANIM_SPRINT_LENGTH;
+                    }
+                    if(anim == ACTION_WALK && action == ANIM_SPRINT)
+                    {
+                        *((unsigned short*) (character_data+178)) += (((frame - action_first_frame[ANIM_SPRINT]) + ANIM_SPRINT_LENGTH - ANIM_SPRINT_OFFSET)*ANIM_WALK_LENGTH/ANIM_SPRINT_LENGTH) % ANIM_WALK_LENGTH;
+                    }
                     if((*((unsigned short*) (character_data+178))) == 65535)
                     {
                         // Action wasn't found...
@@ -2425,11 +2463,11 @@ void character_update_all()
                     if(*((unsigned short*) (character_data+42)) == 0)
                     {
                         (*((unsigned short*) (character_data+178)))++;
-                        if(next_action != character_data[65])
+                        if(next_action != anim)
                         {
                             // Done with this action...  Return to the default action...
                             character_data[65] = character_data[66];
-                            *((unsigned short*) (character_data+178)) = action_first_frame[character_data[65]];
+                            *((unsigned short*) (character_data+178)) = action_first_frame[character_animation(i, sprinting, action_first_frame)];
                             if((*((unsigned short*) (character_data+178))) == 65535)
                             {
                                 // Default to stand or jump action

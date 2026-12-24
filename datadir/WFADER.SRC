@@ -35,7 +35,8 @@ Refresh()
   if(SystemGet(SYS_STARTGAME, 0, 0))
     if(mode == 0)
       // Idle mode...  Waiting for players to die...
-      if(NumLocalPlayerActive() == 0)
+      // (they come back by themselves in the training room, see WSTATUS)
+      if(NumLocalPlayerActive() == 0 && !MAPGEN.IsTraining())
         // All players are poof'd...  Go, go, go!
         mode = 1
         timer = 0

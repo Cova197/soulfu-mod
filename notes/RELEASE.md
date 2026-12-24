@@ -6,6 +6,7 @@ First time? Open **Controls** and click **With mouse** if you want to fight with
 
 ### New
 - Three-blow combo, sprint, stronger hit impact, aim assist, attack cancel and attack buffer. Each can be turned off in Settings > More
+- New animations for the sprint and the combo, smooth motion on fast screens
 - Training room with every weapon and spell, enemies to call and a damage meter
 - One clearer controls window, with mouse buttons
 - V-Sync, FPS counter, master volume, mute in background, camera and cursor speed

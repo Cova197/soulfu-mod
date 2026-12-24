@@ -1,5 +1,31 @@
 # Projet SoulFu : notes pour Claude
 
+## À LIRE EN PREMIER : ne pas détruire le travail des autres sessions
+Plusieurs sessions de Claude travaillent sur ce jeu, sans se voir. GitHub est la seule référence : le PC et le .patch ne sont que des copies.
+
+**Avant de modifier**
+1. `git fetch origin`, puis regarder les branches et les pull requests ouvertes. Partir de la plus récente qui contient tout, pas forcément de `master`.
+2. Lire la fin de ce fichier et, si le PC est accessible, `SoulFu-Projet\CLAUDE.md` et `SoulFu-Projet\VERSION.txt`.
+3. Le PC contient quelque chose qui n'est pas sur GitHub ? Le mettre d'abord sur GitHub, dans un commit à part.
+4. Ne jamais repartir d'une copie gardée d'une conversation ancienne, même la sienne, sans refaire l'étape 1.
+
+**Avant d'envoyer sur GitHub**
+5. Refaire `git fetch`. Si la branche a avancé, réunir les deux travaux (`git merge`). Jamais `push --force`, jamais de branche d'une autre session supprimée.
+6. En cas de conflit, garder les deux fonctions. Si c'est impossible, demander à l'utilisateur.
+7. Relire `git diff` contre le point de départ : aucune ligne d'une autre session ne doit disparaître sans raison.
+
+**Avant de livrer sur le PC**
+8. Relister `SoulFu-Mod` juste avant, et comparer `soulfu.exe` et `datafile.sdf` à `VERSION.txt` (taille et sha256). S'ils diffèrent, une autre session est passée : retour à l'étape 3.
+9. Copier la version en place dans `SoulFu-Projet\sauvegarde-<nom>` (nouveau nom, ne jamais écraser une sauvegarde).
+10. Écrire avec `expectedMtimeMs`, jamais `force`. Fichier verrouillé = le jeu est ouvert : livrer l'exe sous un autre nom et le dire.
+11. Livrer `soulfu.exe` et `datafile.sdf` ensemble, faits du même commit déjà envoyé sur GitHub, puis mettre à jour `VERSION.txt`.
+12. `CLAUDE.md` : ajouter à la fin, sans réécrire ni effacer les notes des autres.
+
+**Numéros déjà pris** (compléter en en prenant un nouveau)
+- CONFIG.DAT : 92 combo, 94 sprint, 96 tampon, 103-104 caméra et curseur, 105 V-Sync, 106 images/s, 107 volume, 108 muet, 109 impact, 110 visée, 111 annulation, 112 mouvement lissé. Par joueur (256+32×joueur) : +29 à +31 sprint. À éviter : 91, 93, 95, 97 (valent 1 d'origine).
+- Appels SYS_ : 231 KEYNAME, 232 COMBO. Actions d'animation : 64 à 72. Touches : 500 à 504 (souris).
+- PLAYER.DDD et PLAYERSM.DDD sont binaires, git ne sait pas les réunir : les refaire avec `tools/anim/make.py`.
+
 ## Objectif
 Améliorer le **gameplay** et les **graphismes** de SoulFu (jeu d'enfance), sans dénaturer son style.
 La traduction n'est pas prioritaire.
@@ -150,3 +176,30 @@ E confort (valeurs par défaut, onglets). Ordre conseillé : A, C, puis D (avec 
 - SAVELOG.TXT va dans `.soulfu` (`open_savelog()`), sinon plantage à la sauvegarde si le dossier du jeu est protégé.
 - Installateur : pour l'utilisateur seul, dans AppData\\Local\\Programs\\SoulFu Mod. Joueur 1 au clavier par défaut (octet 279 de CONFIG.DAT).
 - Exe Windows testé avec wine : menus, contrôles souris, entraînement, combo, sauvegarde. Pas testé : manette, installateur sur un vrai Windows.
+
+## 24/12 : réanimation après la mort
+- Bug : quand tous les joueurs sont morts, WFADER cache la flèche, et `input_mouse_key()` (input.c) ignorait tout clic quand la flèche est cachée. Un joueur qui attaque à la souris restait bloqué sur l'écran noir ; seules les touches d'action du clavier le ranimaient. Corrigé, aussi pour la partie normale.
+- Salle d'entraînement : retour automatique après 60 images (`TRAINING_RESPAWN_TIME`, WSTATUS.SRC), sans écran noir, sans perte de niveaux ni d'objets, invincible 120 images.
+- Testé sur écran virtuel (Linux), à un joueur : bug reproduit avec l'ancienne version, puis 3 morts de suite en entraînement et une mort en ville ranimée au clic. Pas testé : exe Windows, deux joueurs.
+- Pour tester : le jeu lit $HOME/.soulfu/CONFIG.DAT ; octet 279 = 1 (clavier), 72 = 0 (fenêtre).
+- Version d'avant : `sauvegarde-combo`.
+
+## 24/12 : mouvement lissé et caméra régulière
+- source/smooth.c : le jeu calcule toujours 62,5 fois par seconde ; l'affichage mélange les 2 derniers calculs (personnages, os, ombres, particules, caméra), puis remet les vraies valeurs. Collisions, dégâts et scripts ne sont pas touchés. Retard d'affichage : 16 ms au plus.
+- Caméra : 2 pas par calcul, quel que soit l'écran (avant : 1 pas de plus par image affichée). Vitesse proche de celle d'un écran 60 Hz.
+- common.c : `main_timer_fraction`, temps plus précis que la milliseconde.
+- Case "Smooth motion" dans Options 2 = octet 112 de CONFIG.DAT (0 = activé). Désactivé = ancien affichage et ancienne caméra.
+- Un objet créé dans un emplacement déjà utilisé doit appeler `smooth_forget_character()` ou `smooth_forget_particle()` (fait dans object.c). Déplacement de plus de 5 en un calcul = téléportation, pas de mélange.
+- Mesuré sous Linux en marche continue : images où le personnage est figé, 47 % avant et 0 % après (environ 115 images/s) ; à 60, sauts doubles 3,2 % avant et 0 % après. Valeurs réelles bien remises à chaque image contrôlée (entraînement, attaques, ville).
+- Exe Windows testé avec wine : menu, entraînement, marche, attaques. Pas testé : vrai écran rapide, V-Sync, manette, plusieurs joueurs, monture, changement de salle.
+- Version d'avant : `sauvegarde-reanimation`.
+- Suite prévue : barre de vie des ennemis touchés, signal avant les coups lourds, transitions d'animation, objets rapides.
+
+## 24/12 : animations de course et de combo (réunies avec la réanimation et le mouvement lissé)
+- Branche GitHub `animations` : tout le code, réanimation et mouvement lissé compris. **Repartir de cette branche** (ou du .patch, qui ne contient pas PLAYER.DDD, PLAYERSM.DDD ni CONFIG.DAT) avant toute nouvelle livraison, sinon les animations disparaissent.
+- 224 nouvelles images à la fin de PLAYER.DDD et PLAYERSM.DDD (actions 64 à 72), faites par `tools/anim/make.py datadir` à partir des poses de `tools/anim/moves.py`. On peut le relancer : il remplace ses images.
+- 64 course ; 65/66 coupe ; 67/68 fente (dague, épée courte) ; 69/70 revers ; 71/72 saut et coup écrasant (droite/gauche).
+- charact.c : `character_animation()` choisit les images à montrer. Les scripts voient toujours ACTION_WALK, ACTION_SLASH_RIGHT... Option combo coupée = anciennes animations.
+- Portée identique aux anciens coups (`same_reach()`). Mesuré sur mannequin et rat : chaque coup touche, à 4, 4,7 et 5,2 de distance comme avant ; dagues : rien à 4,7, comme avant.
+- Vérifié pose par pose : soldat, sorcier en robe, petit modèle. Exe Windows testé avec wine en combat. Pas testé : main gauche en jeu, plusieurs joueurs, manette.
+- Version d'avant : `sauvegarde-lissage`.

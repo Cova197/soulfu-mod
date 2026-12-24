@@ -43,7 +43,7 @@
 #define button1   self.stat05h
 #define shop_x    self.stat06w
 #define shop_y    self.stat07w
-// stat08w unused
+#define dead_timer self.stat08w    // Frames since defeat, training room only
 // stat09w unused
 // stat10w unused
 #define icon_from self.stat11w
@@ -1079,6 +1079,7 @@ Spawn()
   shop_y = 0
   spawn_delay = 0
   start_spawn = TRUE
+  dead_timer = 0
 
   button1 = 0
   button2 = 0
@@ -1271,6 +1272,7 @@ int SpecialDragDropStuff()
             BuzzerSound()
 
 //-----------------------------------------------------------------------
+#define TRAINING_RESPAWN_TIME 60   // Players come back by themselves after 1 second
 #define MODE_CANRESPAWN     0
 #define MODE_CANRESPAWNTOWN 1
 #define MODE_CANNOTRESPAWN  2
@@ -1324,6 +1326,10 @@ Refresh()
           temp = TRUE
         if(SystemGet(SYS_LOCALPLAYERINPUT, player, PLAYER_DEVICE_BUTTON_SPECIAL2))
           temp = TRUE
+        if(MAPGEN.IsTraining())
+          // No need to press anything in the training room...
+          dead_timer = dead_timer + SystemGet(SYS_MAINFRAMESKIP, 0, 0)
+          temp = (dead_timer >= TRAINING_RESPAWN_TIME)
         if(start_spawn)
           temp = TRUE
         if(temp)
@@ -1345,7 +1351,9 @@ Refresh()
               else
                 // Cost us half of our levels to respawn in town...
                 // Also cost us some random items (if we actually lose a level)...
-                LoseLevels(binding, binding.level>>1, 8)
+                // (but not in the training room)
+                if(!MAPGEN.IsTraining())
+                  LoseLevels(binding, binding.level>>1, 8)
               // !!!BAD!!!
               // !!!BAD!!! Position character better...
               // !!!BAD!!!
@@ -1360,6 +1368,10 @@ Refresh()
               binding.rltimer = 30
               binding.rrtimer = 30
               binding.intimer = 60
+              if(MAPGEN.IsTraining())
+                // Enemies are still there, so leave some time to move away...
+                binding.intimer = 120
+              dead_timer = 0
               binding.action = child.action
               binding.daction = child.action
               if(script_file == "FILE:CZOMBI.RUN")

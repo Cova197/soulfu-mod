@@ -126,6 +126,14 @@ Refresh()
       FileWriteByte("FILE:CONFIG.DAT", 108, new)
 
     old = 1
+    if(FileReadByte("FILE:CONFIG.DAT", 112) == 1)
+      old = 0
+    new = WindowYesBox(old, 0.5, 3.0)
+    WindowString(WHITE, 2.0, 3.0, "Smooth motion")
+    if(new != old)
+      FileWriteByte("FILE:CONFIG.DAT", 112, 1-new)
+
+    old = 1
     if(FileReadByte("FILE:CONFIG.DAT", 109) == 1)
       old = 0
     new = WindowYesBox(old, 0.5, 6.0)

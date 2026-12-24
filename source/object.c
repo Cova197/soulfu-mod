@@ -224,6 +224,7 @@ unsigned char* obj_spawn(unsigned char type, float x, float y, float z, unsigned
 
                 // At this point, i should be the correct index to use for this object...
                 temp_character_bone_frame[i] = NULL;
+                smooth_forget_character(i);
                 floor_z = room_heightmap_height_slow(roombuffer, x, y);
                 if(z < floor_z)
                 {
@@ -393,6 +394,7 @@ unsigned char* obj_spawn(unsigned char type, float x, float y, float z, unsigned
 
 
                 // At this point, i should be the correct index to use for this object...
+                smooth_forget_particle(i);
                 main_particle_on[i] = TRUE;
                 *((float*) (main_particle_data[i])) = x;
                 *((float*) (main_particle_data[i]+4)) = y;
