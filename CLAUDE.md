@@ -277,3 +277,4 @@ E confort (valeurs par défaut, onglets). Ordre conseillé : A, C, puis D (avec 
 - source/input.c, `mouse_look_update()` : en plein écran, mode relatif SDL tout le temps (plus de bord). `SDL_HINT_MOUSE_RELATIVE_SYSTEM_SCALE` garde la vitesse de Windows pour le curseur, pas pour la caméra. En fenêtre, rien ne change.
 - L'utilisateur a confirmé que la caméra à la souris marche chez lui.
 - Reproduit puis corrigé sous Linux (curseur lent au menu, inventaire ouvert avec le vrai pointeur au bord).
+- L'utilisateur a confirmé le 24/12 que tout marche chez lui (écran scindé, curseurs, caméra, mur invisible).
