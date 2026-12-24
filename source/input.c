@@ -217,6 +217,7 @@ unsigned char joystick_button_pressed[MAX_JOYSTICK][MAX_JOYSTICK_BUTTON];
 unsigned char joystick_button_unpressed[MAX_JOYSTICK][MAX_JOYSTICK_BUTTON];
 unsigned char joystick_button_down[MAX_JOYSTICK][MAX_JOYSTICK_BUTTON];
 float joystick_position_xy[MAX_JOYSTICK][5];    // -1.0 to 1.0...
+float joystick_rstick_xy[MAX_JOYSTICK][2];      // Right stick, -1.0 to 1.0, kept separately because the above is reused as fake buttons for R-stick bindings
 
 
 //-------------------------------------------------------------------------------------------
@@ -377,6 +378,17 @@ void input_update(void)
             player_device_xy[i][Y] = joystick_position_xy[joystick][Y];
 
 
+            // The right stick also moves the mouse cursor, at the same speed as the mouse's own
+            // cursor-speed setting...  Lets a joystick-only player use the menus (training room, settings, shop)...
+            if(joystick_rstick_xy[joystick][X] != 0.0f || joystick_rstick_xy[joystick][Y] != 0.0f)
+            {
+                mouse_x += joystick_rstick_xy[joystick][X] * 6.0f * mouse_speed_factor(104);
+                mouse_y += joystick_rstick_xy[joystick][Y] * 6.0f * mouse_speed_factor(104);
+                clip(0.0f, mouse_x, virtual_x);
+                clip(0.0f, mouse_y, virtual_y);
+                mouse_idle_timer = 0;
+            }
+
             // Fill in button presses...  Only set 'em (don't unset 'em here...  unset when used...)
             // buttons: LEFT, RIGHT, SPECIAL1, SPECIAL2...
             repeat(j, 4)
@@ -384,7 +396,24 @@ void input_update(void)
                 button = player_device_button[i][j];
                 player_device_button_pressed[i][j] = FALSE;
                 player_device_button_unpressed[i][j] = FALSE;
-                if(button < MAX_JOYSTICK_BUTTON)
+                if(j == 0 && (mouse_last_object || mouse_current_object))
+                {
+                    // The cursor is over a window...  The first button clicks it, instead of attacking...
+                    if(button < MAX_JOYSTICK_BUTTON)
+                    {
+                        if(joystick_button_pressed[joystick][button] && !mouse_down[BUTTON0])
+                        {
+                            mouse_pressed[BUTTON0] = TRUE;
+                            mouse_down[BUTTON0] = TRUE;
+                        }
+                        if(joystick_button_unpressed[joystick][button] && mouse_down[BUTTON0])
+                        {
+                            mouse_unpressed[BUTTON0] = TRUE;
+                            mouse_down[BUTTON0] = FALSE;
+                        }
+                    }
+                }
+                else if(button < MAX_JOYSTICK_BUTTON)
                 {
                     player_device_button_pressed[i][j] |= joystick_button_pressed[joystick][button];
                     if(joystick_button_pressed[joystick][button] && player_device_button_unpressed[i][j])
@@ -942,6 +971,15 @@ void input_read(void)
                         }
                     } else if (event.jaxis.axis == 3 || event.jaxis.axis == 4) {
                         // For listen right joystick
+                        joystick_rstick_xy[event.jaxis.which][event.jaxis.axis-3] = 0.0f;
+                        if(event.jaxis.value < -JOY_TOLERANCE)
+                        {
+                            joystick_rstick_xy[event.jaxis.which][event.jaxis.axis-3] = (event.jaxis.value+JOY_TOLERANCE)/(32768.0f-JOY_TOLERANCE);
+                        }
+                        else if(event.jaxis.value > JOY_TOLERANCE)
+                        {
+                            joystick_rstick_xy[event.jaxis.which][event.jaxis.axis-3] = (event.jaxis.value-JOY_TOLERANCE)/(32768.0f-JOY_TOLERANCE);
+                        }
                         joystick_position_xy[event.jaxis.which][event.jaxis.axis] = 0.0f;
                         if(event.jaxis.value < -JOY_TOLERANCE) {
                             joystick_position_xy[event.jaxis.which][event.jaxis.axis] = 1.0f;
