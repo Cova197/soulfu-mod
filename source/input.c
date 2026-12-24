@@ -217,6 +217,7 @@ unsigned char joystick_button_pressed[MAX_JOYSTICK][MAX_JOYSTICK_BUTTON];
 unsigned char joystick_button_unpressed[MAX_JOYSTICK][MAX_JOYSTICK_BUTTON];
 unsigned char joystick_button_down[MAX_JOYSTICK][MAX_JOYSTICK_BUTTON];
 float joystick_position_xy[MAX_JOYSTICK][5];    // -1.0 to 1.0...
+unsigned char mouse_joystick_player = 0;        // Local player (+1) whose joystick is holding the mouse button, 0 for nobody
 float joystick_rstick_xy[MAX_JOYSTICK][2];      // Right stick, -1.0 to 1.0, kept separately because the above is reused as fake buttons for R-stick bindings
 
 
@@ -364,6 +365,21 @@ void input_update(void)
     }
 
 
+    // Let go of a click that was made with a joystick, even if the cursor has left the window...
+    if(mouse_joystick_player > 0)
+    {
+        i = mouse_joystick_player-1;
+        button = player_device_button[i][0];
+        joystick = (player_device_type[i]-2) & (MAX_JOYSTICK-1);
+        if(player_device_type[i] < 2 || button >= MAX_JOYSTICK_BUTTON || !joystick_button_down[joystick][button])
+        {
+            mouse_unpressed[BUTTON0] = TRUE;
+            mouse_down[BUTTON0] = FALSE;
+            mouse_joystick_player = 0;
+        }
+    }
+
+
     // For player controls...
     repeat(i, MAX_LOCAL_PLAYER)
     {
@@ -405,11 +421,7 @@ void input_update(void)
                         {
                             mouse_pressed[BUTTON0] = TRUE;
                             mouse_down[BUTTON0] = TRUE;
-                        }
-                        if(joystick_button_unpressed[joystick][button] && mouse_down[BUTTON0])
-                        {
-                            mouse_unpressed[BUTTON0] = TRUE;
-                            mouse_down[BUTTON0] = FALSE;
+                            mouse_joystick_player = (unsigned char) (i+1);
                         }
                     }
                 }
@@ -1249,6 +1261,7 @@ void input_read(void)
         repeat(i, MAX_MOUSE_BUTTON)
         {
             button_down = (button_state >> i) & 1;
+            if(i == BUTTON0 && mouse_joystick_player > 0) continue;  // Held by a joystick, not by the mouse...
             if(button_down != mouse_down[i])
             {
                 if(button_down)
