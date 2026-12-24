@@ -1,5 +1,31 @@
 # Projet SoulFu : notes pour Claude
 
+## À LIRE EN PREMIER : ne pas détruire le travail des autres sessions
+Plusieurs sessions de Claude travaillent sur ce jeu, sans se voir. GitHub est la seule référence : le PC et le .patch ne sont que des copies.
+
+**Avant de modifier**
+1. `git fetch origin`, puis regarder les branches et les pull requests ouvertes. Partir de la plus récente qui contient tout, pas forcément de `master`.
+2. Lire la fin de ce fichier et, si le PC est accessible, `SoulFu-Projet\CLAUDE.md` et `SoulFu-Projet\VERSION.txt`.
+3. Le PC contient quelque chose qui n'est pas sur GitHub ? Le mettre d'abord sur GitHub, dans un commit à part.
+4. Ne jamais repartir d'une copie gardée d'une conversation ancienne, même la sienne, sans refaire l'étape 1.
+
+**Avant d'envoyer sur GitHub**
+5. Refaire `git fetch`. Si la branche a avancé, réunir les deux travaux (`git merge`). Jamais `push --force`, jamais de branche d'une autre session supprimée.
+6. En cas de conflit, garder les deux fonctions. Si c'est impossible, demander à l'utilisateur.
+7. Relire `git diff` contre le point de départ : aucune ligne d'une autre session ne doit disparaître sans raison.
+
+**Avant de livrer sur le PC**
+8. Relister `SoulFu-Mod` juste avant, et comparer `soulfu.exe` et `datafile.sdf` à `VERSION.txt` (taille et sha256). S'ils diffèrent, une autre session est passée : retour à l'étape 3.
+9. Copier la version en place dans `SoulFu-Projet\sauvegarde-<nom>` (nouveau nom, ne jamais écraser une sauvegarde).
+10. Écrire avec `expectedMtimeMs`, jamais `force`. Fichier verrouillé = le jeu est ouvert : livrer l'exe sous un autre nom et le dire.
+11. Livrer `soulfu.exe` et `datafile.sdf` ensemble, faits du même commit déjà envoyé sur GitHub, puis mettre à jour `VERSION.txt`.
+12. `CLAUDE.md` : ajouter à la fin, sans réécrire ni effacer les notes des autres.
+
+**Numéros déjà pris** (compléter en en prenant un nouveau)
+- CONFIG.DAT : 92 combo, 94 sprint, 96 tampon, 103-104 caméra et curseur, 105 V-Sync, 106 images/s, 107 volume, 108 muet, 109 impact, 110 visée, 111 annulation, 112 mouvement lissé. Par joueur (256+32×joueur) : +29 à +31 sprint. À éviter : 91, 93, 95, 97 (valent 1 d'origine).
+- Appels SYS_ : 231 KEYNAME, 232 COMBO. Actions d'animation : 64 à 72. Touches : 500 à 504 (souris).
+- PLAYER.DDD et PLAYERSM.DDD sont binaires, git ne sait pas les réunir : les refaire avec `tools/anim/make.py`.
+
 ## Objectif
 Améliorer le **gameplay** et les **graphismes** de SoulFu (jeu d'enfance), sans dénaturer son style.
 La traduction n'est pas prioritaire.
