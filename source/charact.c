@@ -2936,6 +2936,7 @@ void character_local_player_control(void)
     unsigned char* character_data;
     unsigned char axis;
     float x, y, lean;
+    float* side_xy;
 
 
     repeat(i, MAX_LOCAL_PLAYER)
@@ -2952,8 +2953,9 @@ void character_local_player_control(void)
                     // by window cameras...
                     x = *((float*) (character_data));
                     y = *((float*) (character_data+4));
-                    x+= (player_device_xy[i][X]*map_side_xy[X] - player_device_xy[i][Y]*map_side_xy[Y])*10.0f;
-                    y+= (player_device_xy[i][X]*map_side_xy[Y] + player_device_xy[i][Y]*map_side_xy[X])*10.0f;
+                    side_xy = split_map_side(split_view_of_player(i));     // Each player goes where his own camera looks...
+                    x+= (player_device_xy[i][X]*side_xy[X] - player_device_xy[i][Y]*side_xy[Y])*10.0f;
+                    y+= (player_device_xy[i][X]*side_xy[Y] + player_device_xy[i][Y]*side_xy[X])*10.0f;
                     *((float*) (character_data+12)) = x;
                     *((float*) (character_data+16)) = y;
 

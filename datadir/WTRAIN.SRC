@@ -3,6 +3,7 @@
 #define page        self.stat00l
 #define opened      self.stat00h
 #define who         self.stat01l
+#define opener      self.stat01h     // Player who opened the menu...  His cursor is the only one that works in it
 #define variant     self.stat02w
 #define last_hit    self.stat03w
 #define total       self.stat04w
@@ -36,7 +37,9 @@ Spawn()
   self = FindSelf()
   page = 0
   opened = TRUE
-  who = 0
+  SystemSet(SYS_PADCURSOR, 0, 0, 3)
+  opener = SystemGet(SYS_PADCURSOR, 0, 2)
+  who = opener
   variant = 0
   last_hit = 0
   total = 0
@@ -289,6 +292,43 @@ int Tab(int value, float x, float w, int text, int number)
   return 0
 
 //-----------------------------------------------------------------------
+int CountPlayers()
+  int i, count
+  i = 0
+  count = 0
+  while(i < 4)
+    if(SystemGet(SYS_LOCALPLAYER, i, 0) < MAX_CHARACTER)
+      count++
+    i++
+  return count
+
+//-----------------------------------------------------------------------
+// One button for each player...  The chosen one is lit
+PlayerButtons(int count)
+  int self, i, target
+  float x, w
+  self = FindSelf()
+  x = 0.0
+  w = 24.0 / ToFloat(count)
+  i = 0
+  while(i < 4)
+    if(SystemGet(SYS_LOCALPLAYER, i, 0) < MAX_CHARACTER)
+      StringClear(String(0))
+      if(count < 4)
+        StringAppend(String(0), Text("Joueur ", "Player "), 256)
+      else
+        StringAppend(String(0), Text("J", "P"), 256)
+      StringAppendNumber(String(0), i+1, 256)
+      if(who == i)
+        ButtonImage(255, x, 0.0, w, 1.5, String(0))
+      else
+        if(ButtonImage(0, x, 0.0, w, 1.5, String(0)) == 255)
+          ButtonSound()
+          who = i
+      x = x + w
+    i++
+
+//-----------------------------------------------------------------------
 int StatSlider(float y, int text, int value, int low)
   // Stats go from 0 to 50, the slider from 0 to 255...
   int new
@@ -318,15 +358,26 @@ Refresh()
   // Open & close...
   if(SystemGet(SYS_KEYPRESSED, KEY_F1, 0))
     ButtonSound()
-    opened = !opened
+    i = SystemGet(SYS_PADCURSOR, 0, 2)
+    if(opened && i == opener)
+      opened = FALSE
+    else
+      // Open it for this player, or take it from the other one...
+      opened = TRUE
+      who = i
+
+  opener = SystemGet(SYS_PADCURSOR, 0, 2)
 
   TitleBar(TRUE, 0.0, 0.0, Text("Entraînement (F1)", "Training (F1)"))
 
 
   // Damage meter
   height = 2.0
+  list = CountPlayers()
   if(opened)
     height = 20.5
+    if(list > 1)
+      height = 22.5
   WindowBorder(FALSE, -12.0, 0.0, 24, height, BORDER_FULL)
   StringClear(String(0))
   StringAppend(String(0), Text("Coup ", "Hit "), 256)
@@ -346,8 +397,16 @@ Refresh()
   SystemSet(SYS_PADCURSOR, 0, 0, TRUE)
 
 
+  // Who gets the weapons, the spells & the stats...
+  y = 2.5
+  if(list > 1)
+    WindowBorder(FALSE, -12.0, 2.5, 24, 2, BORDER_NONE)
+    PlayerButtons(list)
+    y = 4.5
+
+
   // Pages
-  WindowBorder(FALSE, -12.0, 2.5, 24, 18, BORDER_NONE)
+  WindowBorder(FALSE, -12.0, y, 24, 18, BORDER_NONE)
   Tab(0, 0.0, 6.0, Text("Armes", "Arms"), 0)
   Tab(0, 6.0, 5.5, Text("Sorts", "Magic"), 1)
   Tab(0,11.5, 7.0, Text("Ennemi", "Enemy"), 2)
@@ -468,13 +527,5 @@ Refresh()
       target.mana = target.manamax
       target.manatap = 0
       target.pstimer = 0
-    if(NumLocalPlayerActive() > 1)
-      StringClear(String(0))
-      StringAppend(String(0), Text("Joueur ", "Player "), 256)
-      StringAppendNumber(String(0), who+1, 256)
-      if(ButtonImage(0, 12.0, 11.0, 12.0, 2.0, String(0)) == 255)
-        ButtonSound()
-        who = (who+1)&3
-        ChosenPlayer()
 
 //-----------------------------------------------------------------------

@@ -126,12 +126,12 @@ Refresh()
       FileWriteByte("FILE:CONFIG.DAT", 108, new)
 
     old = 1
-    if(FileReadByte("FILE:CONFIG.DAT", 112) == 1)
+    if(FileReadByte("FILE:CONFIG.DAT", 234) == 1)
       old = 0
     new = WindowYesBox(old, 0.5, 3.0)
     WindowString(WHITE, 2.0, 3.0, "Smooth motion")
     if(new != old)
-      FileWriteByte("FILE:CONFIG.DAT", 112, 1-new)
+      FileWriteByte("FILE:CONFIG.DAT", 234, 1-new)
 
     old = 1
     if(FileReadByte("FILE:CONFIG.DAT", 109) == 1)
@@ -182,12 +182,28 @@ Refresh()
       FileWriteByte("FILE:CONFIG.DAT", 92, 1-new)
 
     old = 1
-    if(FileReadByte("FILE:CONFIG.DAT", 116) == 1)
+    if(FileReadByte("FILE:CONFIG.DAT", 235) == 1)
       old = 0
     new = WindowYesBox(old, 0.5, 12.0)
     WindowString(WHITE, 2.0, 12.0, "Enemy health")
     if(new != old)
-      FileWriteByte("FILE:CONFIG.DAT", 116, 1-new)
+      FileWriteByte("FILE:CONFIG.DAT", 235, 1-new)
+
+    old = 1
+    if(FileReadByte("FILE:CONFIG.DAT", 233) == 1)
+      old = 0
+    new = WindowYesBox(old, 0.5, 13.0)
+    WindowString(WHITE, 2.0, 13.0, "Split screen")
+    if(new != old)
+      FileWriteByte("FILE:CONFIG.DAT", 233, 1-new)
+
+    old = 1
+    if(FileReadByte("FILE:CONFIG.DAT", 236) == 1)
+      old = 0
+    new = WindowYesBox(old, 0.5, 14.0)
+    WindowString(WHITE, 2.0, 14.0, "Mouse camera")
+    if(new != old)
+      FileWriteByte("FILE:CONFIG.DAT", 236, 1-new)
 
     old = FileReadByte("FILE:CONFIG.DAT", 107)
     if(old == 0)

@@ -48,6 +48,7 @@
 #define equip_side self.stat09h     // 1 if equipment is drawn on the left of the items, 2 on the right, 0 above
 #define page_mode self.stat10l      // TRUE if a page without items was opened with the page button
 #define pick_timer self.stat10h     // Time since an item was picked up
+#define old_layout self.stat17h     // Number of parts of the screen the last time, to move the window if it changes
 #define icon_from self.stat11w
 #define button2   self.stat12l
 #define button3   self.stat12h
@@ -575,12 +576,13 @@ SetPage(int new_page)
       if(FindByIndex(SystemGet(SYS_LOCALPLAYER, i, 0)))
         count++
       i++
-    if(count < 2)
+    if(count < 2 || SystemGet(SYS_SCREENPARAMS, 0, 10) > 1)
       scale = ((SystemGet(SYS_WINDOWSCALE, 0, 0) * 0.00166666666) + 6.0)
-      screenx = SystemGet(SYS_SCREENPARAMS, 0, 2)
+      screenx = SystemGet(SYS_SCREENPARAMS, player, 8)
       if(self.x + (27.8*scale) < screenx)
         equip_side = 2
-      if(self.x - (27.8*scale) > 0.0)
+      screenx = SystemGet(SYS_SCREENPARAMS, player, 6)
+      if(self.x - (27.8*scale) > screenx)
         equip_side = 1
       if(equip_side)
         gem2 = TRUE
@@ -617,10 +619,10 @@ TipLine(float x, float y, float offset, int color, int text)
   self = FindSelf()
   scale = ((SystemGet(SYS_WINDOWSCALE, 0, 0) * 0.00166666666) + 6.0)
   lx = x - (StringLength(text)*0.5) - 0.5
-  edge = (SystemGet(SYS_SCREENPARAMS, 0, 2) - self.x)/scale - offset - StringLength(text) - 1.0
+  edge = (SystemGet(SYS_SCREENPARAMS, player, 8) - self.x)/scale - offset - StringLength(text) - 1.0
   if(lx > edge)
     lx = edge
-  edge = (0.0 - self.x)/scale - offset
+  edge = (SystemGet(SYS_SCREENPARAMS, player, 6) - self.x)/scale - offset
   if(lx < edge)
     lx = edge
   rx = lx + StringLength(text) + 1.0
@@ -628,6 +630,29 @@ TipLine(float x, float y, float offset, int color, int text)
   WindowMegaImage(lx+0.5,y,  rx-0.5,y,  rx-0.5,y+1.25,  lx+0.5,y+1.25,  0.02,0.0,  0.98,1.0,  WHITE, ALPHA_TRANS | 230, "FILE:WINALT.RGB")
   WindowMegaImage(rx-0.5,y,  rx,y,  rx,y+1.25,  rx-0.5,y+1.25,  0.98,0.0,  1.00,1.0,  WHITE, ALPHA_TRANS | 230, "FILE:WINALT.RGB")
   WindowString(color, lx+0.5, y+0.125, text)
+
+//-----------------------------------------------------------------------
+// Two parts of help above the window...  On the same line if there's enough room.  Returns where the next line goes
+float TipPair(float y, int color, int text1, int text2)
+  int self
+  float width, scale
+  self = FindSelf()
+  if(StringLength(text1) > 0 && StringLength(text2) > 0)
+    scale = ((SystemGet(SYS_WINDOWSCALE, 0, 0) * 0.00166666666) + 6.0)
+    width = SystemGet(SYS_SCREENPARAMS, player, 8) - SystemGet(SYS_SCREENPARAMS, player, 6)
+    if((StringLength(text1) + StringLength(text2) + 3.0) * scale > width)
+      TipLine(8.5, y, -8.5, color, text2)
+      y = y - 1.25
+    else
+      StringAppend(text1, "  ", 256)
+      StringAppend(text1, text2, 256)
+  else
+    if(StringLength(text2) > 0)
+      StringAppend(text1, text2, 256)
+  if(StringLength(text1) > 0)
+    TipLine(8.5, y, -8.5, color, text1)
+    y = y - 1.25
+  return y
 
 //-----------------------------------------------------------------------
 // TRUE if an item is used right away from the inventory...  Spells are always equipped with the joystick or the keys
@@ -677,6 +702,7 @@ ItemTip(float x, float y, float offset, int slot, int above)
     if(slot < 254)
       item_type = FileReadByte(binding, slot)
   StringClear(String(2))
+  StringClear(String(4))
   StringClear(NAME_STRING)
   if(item_type != ITEM_NONE)
     SystemGet(SYS_ITEMREGISTRYNAME, item_type, 0)
@@ -708,9 +734,10 @@ ItemTip(float x, float y, float offset, int slot, int above)
         else
           if(IsUsable(item_type))
             TipButton(PLAYER_DEVICE_BUTTON_LEFT)
+            // Second part of the help...
+            StringAppend(String(4), KeyLabel(PLAYER_DEVICE_BUTTON_SPECIAL1), 256)
+            StringAppend(String(4), WTRAIN.Text(" : équiper", ": equip"), 256)
             StringAppend(String(2), WTRAIN.Text("utiliser", "use"), 256)
-            TipButton(PLAYER_DEVICE_BUTTON_SPECIAL1)
-            StringAppend(String(2), WTRAIN.Text("équiper", "equip"), 256)
           else
             if(!CanEquip(item_type, flags))
               StringAppend(String(2), WTRAIN.Text("Impossible à équiper", "Can't be equipped"), 256)
@@ -727,7 +754,7 @@ ItemTip(float x, float y, float offset, int slot, int above)
                     found++
                   i++
                 if(found == 4)
-                  StringAppend(String(2), WTRAIN.Text("Un des 4 boutons : équiper", "Any of the 4 buttons: equip"), 256)
+                  StringAppend(String(2), WTRAIN.Text("4 boutons : équiper", "4 buttons: equip"), 256)
                 else
                   i = 0
                   while(i < 4)
@@ -1485,6 +1512,7 @@ Spawn()
   JustifyVertical(self, TRUE)
 
   shop_pet = FALSE
+  old_layout = 1
   mouse_shop = FALSE
   if(player >= 0 && player < 4)
     mouse_shop = FileReadByte("FILE:CONFIG.DAT", 284+(player<<5))
@@ -1530,21 +1558,22 @@ CenterVertical(int self)
   size = size * scale
 
 
-  remain = 300.0 - size
+  remain = SystemGet(SYS_SCREENPARAMS, player, 9) - SystemGet(SYS_SCREENPARAMS, player, 7) - size
   if(gem2 == FALSE)
     remain = remain-11.75*scale
     if(remain > 0.0)
       gem2 = TRUE
     else
       remain = remain+11.75*scale
-  self.y = (remain * 0.5) + scale
+  self.y = (remain * 0.5) + scale + SystemGet(SYS_SCREENPARAMS, player, 7)
 
 //-----------------------------------------------------------------------
 JustifyVertical(int self, int force)
-  float scale, size
+  float scale, size, bottom
   int binding
 
   binding = FindByIndex(self.binding)
+  bottom = SystemGet(SYS_SCREENPARAMS, player, 9)
   size = 2.0
   if(gem0)
     // Text stats window has fixed size...
@@ -1560,8 +1589,28 @@ JustifyVertical(int self, int force)
     size = size+7.75
   scale = ((SystemGet(SYS_WINDOWSCALE, 0, 0) * 0.00166666666) + 6.0)
   size = size*scale
-  if(self.y + size > 300.0 || force)
-    self.y = 300.0 - size
+  if(self.y + size > bottom || force)
+    self.y = bottom - size
+
+//-----------------------------------------------------------------------
+// Puts the window at the bottom of the player's part of the screen
+ScreenSpot(int self)
+  int i, count, before
+  if(SystemGet(SYS_SCREENPARAMS, 0, 10) > 1)
+    self.x = (SystemGet(SYS_SCREENPARAMS, player, 6) + SystemGet(SYS_SCREENPARAMS, player, 8)) * 0.5
+  else
+    // Side by side, same as WLEAVE...
+    count = 0
+    before = 0
+    i = 0
+    while(i < 4)
+      if(FindByIndex(SystemGet(SYS_LOCALPLAYER, i, 0)) || i == player)
+        count++
+        if(i < player)
+          before++
+      i++
+    self.x = (SystemGet(SYS_SCREENPARAMS, 0, 2) * (before + 0.5)) / count
+  JustifyVertical(self, TRUE)
 
 //-----------------------------------------------------------------------
 int TargetUnpressAll(int target)
@@ -1676,6 +1725,15 @@ Refresh()
   self = FindSelf()
   self.binding = SystemGet(SYS_LOCALPLAYER, player, 0)
   binding = FindBinding()
+
+
+  // Stay in the part of the screen of this player...
+  c = SystemGet(SYS_SCREENPARAMS, 0, 10)
+  if(c != old_layout)
+    old_layout = c
+    ScreenSpot(self)
+
+
   if(!binding)
     // Player is no longer active...  That means the character
     // either left the room or was poof'd...  Try to figger out
@@ -1695,7 +1753,7 @@ Refresh()
 
 
       // Draw a little status window...
-      TitleBar(TRUE, 0.0, 0.0, name)
+      TitleBar(SystemGet(SYS_SCREENPARAMS, 0, 10) < 2, 0.0, 0.0, name)
       WindowBorder(FALSE, -8.5, 0.0, 17, 2, BORDER_BOX)
       if(mode == MODE_CANNOTRESPAWN)
         // Game over...
@@ -1922,6 +1980,7 @@ Refresh()
 
 
     StringClear(String(3))
+    StringClear(String(4))
     if(!joy_mode || shop_on)
       equip_sel = 0
       equip_side = 0
@@ -1932,6 +1991,10 @@ Refresh()
       if(SystemGet(SYS_LOCALPLAYERINPUT, player, PLAYER_DEVICE_BUTTON_PAGE) && !shop_on && icon_drag == 0)
         ButtonSound()
         NextPage()
+    if(gem0 || gem1 || gem2 || gem3)
+      // ...and the mouse too, if it's turning the camera
+      if(SystemGet(SYS_PLAYERDEVICE, player, PLAYER_DEVICE_TYPE) == PLAYER_DEVICE_KEYBOARD)
+        SystemSet(SYS_PADCURSOR, player, 0, 2)
     if(!gem2)
       equip_sel = 0
 
@@ -2030,7 +2093,7 @@ Refresh()
 
 
     // Title bar
-    TitleBar(TRUE, 0.0, 0.0, name)
+    TitleBar(SystemGet(SYS_SCREENPARAMS, 0, 10) < 2, 0.0, 0.0, name)
 
 
     // Size of main window...
@@ -2641,11 +2704,15 @@ Refresh()
       if(!shop_on && SystemGet(SYS_PLAYERDEVICE, player, PLAYER_DEVICE_BUTTON_SPRINT))
         TipButton(PLAYER_DEVICE_BUTTON_SPRINT)
         StringAppend(String(2), WTRAIN.Text("autre page", "other page"), 256)
-      TipButton(PLAYER_DEVICE_BUTTON_ITEMS)
-      StringAppend(String(2), WTRAIN.Text("fermer", "close"), 256)
-      TipLine(8.5, -3.1, -8.5, WHITE, String(2))
-      if(StringLength(String(3)) > 0)
-        TipLine(8.5, -4.35, -8.5, YELLOW, String(3))
+      StringClear(String(5))
+      StringAppend(String(5), KeyLabel(PLAYER_DEVICE_BUTTON_ITEMS), 256)
+      StringAppend(String(5), WTRAIN.Text(" : fermer", ": close"), 256)
+      y = -3.1
+      temp = SystemGet(SYS_SCREENPARAMS, player, 9) - SystemGet(SYS_SCREENPARAMS, player, 7)
+      if(temp > 200 || StringLength(String(3)) == 0)
+        // Not when there's only room for one line...
+        y = TipPair(y, WHITE, String(2), String(5))
+      TipPair(y, YELLOW, String(3), String(4))
 
 
     // Do the special drag/drop stuff...

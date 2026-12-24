@@ -2,7 +2,7 @@
 //          health_bar_hit()            When a character loses hits (see damage_character())
 //          health_bar_update_all()     Once per game update
 //          health_bar_draw_all()       After drawing the world
-// Byte 116 of CONFIG.DAT turns it off (1 = off)
+// Byte 235 of CONFIG.DAT turns it off (1 = off)
 
 #define HEALTH_BAR_TIME 180         // Game frames to show the bar after the last hit (62.5 per second)
 #define HEALTH_BAR_FADE 30          // Game frames to fade out
@@ -118,7 +118,7 @@ void health_bar_draw_all(void)
     float width, percent;
     int fade;
 
-    if(config && ((unsigned char*) sdf_index_get_data(config))[116] == 1) return;    // Turned off
+    if(config && ((unsigned char*) sdf_index_get_data(config))[235] == 1) return;    // Turned off
 
     display_texture_off();
     display_shade_off();

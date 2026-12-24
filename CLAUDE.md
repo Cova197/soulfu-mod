@@ -22,7 +22,7 @@ Plusieurs sessions de Claude travaillent sur ce jeu, sans se voir. GitHub est la
 12. `CLAUDE.md` : ajouter à la fin, sans réécrire ni effacer les notes des autres.
 
 **Numéros déjà pris** (compléter en en prenant un nouveau)
-- CONFIG.DAT : 92 combo, 94 sprint, 96 tampon, 103-104 caméra et curseur, 105 V-Sync, 106 images/s, 107 volume, 108 muet, 109 impact, 110 visée, 111 annulation, 112 mouvement lissé, 116 barre de vie. Par joueur (256+32×joueur) : +29 à +31 sprint. À éviter : 91, 93, 95, 97 (valent 1 d'origine).
+- CONFIG.DAT : 92 combo, 94 sprint, 96 tampon, 103-104 caméra et curseur, 105 V-Sync, 106 images/s, 107 volume, 108 muet, 109 impact, 110 visée, 111 annulation, 233 écran scindé, 234 mouvement lissé, 235 barre de vie, 236 caméra à la souris. Par joueur (256+32×joueur) : +29 à +31 sprint. À éviter : 91, 93, 95, 97 (valent 1 d'origine).
 - Appels SYS_ : 231 KEYNAME, 232 COMBO. Actions d'animation : 64 à 72. Touches : 500 à 504 (souris).
 - PLAYER.DDD et PLAYERSM.DDD sont binaires, git ne sait pas les réunir : les refaire avec `tools/anim/make.py`.
 
@@ -241,3 +241,40 @@ E confort (valeurs par défaut, onglets). Ordre conseillé : A, C, puis D (avec 
 - Nouvelles lectures : `SystemGet(SYS_PADCURSOR, 0, 0/1)` curseur bouge / dernier clic manette ; `SystemGet(SYS_FASTFUNCTION, script, n)` = le script a cette fonction. Variables de fenêtre prises : stat09 et stat10. String(2) et String(3) servent à l'aide.
 - Testé sous Linux avec une fausse DualSense : survol, utiliser, équiper, enlever, glisser, jeter, acheter, montée de niveau, écran large ; au clavier : navigation et pages. Exe Windows testé avec wine au clavier. Boutique testée en la forçant dans la salle d'entraînement. Pas testé : plusieurs joueurs, boutique d'une vraie ville, animaux à vendre.
 - Version d'avant : `sauvegarde-manette`.
+
+## 24/12 : écran scindé
+- source/splitscreen.c. Une vue par joueur local (2 : côte à côte, 3 : deux en haut et une large en bas, 4 : quarts). Le monde est dessiné une fois par vue ; les mises à jour du jeu ne sont faites qu'une fois.
+- Chaque vue garde sa copie des variables de caméra (`SPLIT_VIEW`). `split_select(n)` met celles de la vue n dans les variables globales. **Toujours revenir à `split_select(0)`.** Toute nouvelle variable de caméra doit être ajoutée dans `split_copy()`.
+- Ce qui dépend de la caméra doit passer par `split_map_side()`, `split_target()`, `split_view_near()` (sons) ou `split_view_of_character()`. Portes et arbres transparents : `split_see_through()`.
+- Pendant le dessin d'une vue, `virtual_x` et la souris sont en coordonnées de la vue. Le curseur ne touche que les personnages de sa vue.
+- `SystemGet(SYS_SCREENPARAMS, joueur, 6 à 9)` = gauche, haut, droite, bas de sa vue ; `(…, 0, 10)` = nombre de vues. WSTATUS se place dans sa vue (`ScreenSpot()`).
+- Case « Split screen » dans Options 2 = octet 233 de CONFIG.DAT (0 = activé). Éteinte : caméra commune d'origine.
+- Corrigé : les octets 112 (mouvement lissé) et 116 (barre de vie) étaient dans le nom du joueur 1 (112 à 127). Ils sont maintenant en 234 et 235. **Ne plus utiliser 112 à 232** ; 236 à 255 sont libres.
+- Testé sous Linux (manettes virtuelles) : 2, 3 et 4 joueurs, inventaires, clavier + souris avec manette, combat, mort et retour, changement de salle forcé, ombres, 16:9, réglage coupé, joueur seul. Exe Windows avec wine : 2 joueurs au clavier. Pas testé : vraie partie à plusieurs, karts, jeu en réseau, carte graphique lente.
+- Version d'avant : `sauvegarde-inventaire`.
+
+## 24/12 : un curseur par joueur, et choix du joueur dans le menu F1
+- L'utilisateur a confirmé que l'écran scindé marche chez lui.
+- source/gamepad.c : à plusieurs, chaque manette a son propre curseur (`pad_cursor[]`, une couleur par joueur) pour son inventaire et pour le menu d'entraînement. `pad_cursor_swap(joueur)` échange ce curseur avec les variables `mouse_...` pendant que la fenêtre tourne (boucle des fenêtres dans soulfu.c), puis remet. Toute nouvelle variable `mouse_...` lue par une fenêtre doit être ajoutée dans `pad_cursor_swap()`.
+- Pause, menu principal, sorts à cible, livre : curseur commun. Seul : curseur commun aussi.
+- Le curseur se place sur le menu qu'on vient d'ouvrir. Celui de la souris est caché si tout le monde joue à la manette.
+- datadir/WTRAIN.SRC : rangée « Joueur 1 / Joueur 2... » en haut (`PlayerButtons()`), pour les armes, les sorts et l'onglet Héros. Celui qui ouvre le menu (`pad_menu_player`) est choisi d'office. Seul son curseur y agit, sa caméra seule s'arrête. Create ou F1 d'un autre joueur lui prend le menu. La souris le reprend en passant dessus.
+- La barre d'un joueur ne se déplace plus à la souris en écran scindé.
+- Testé sous Linux : 2 manettes en même temps (menu F1 et inventaire), clavier + souris avec une manette, manette seule, pause. Exe Windows avec wine : 2 joueurs au clavier, choix d'une arme. Pas testé : 3 ou 4 curseurs, sorts à cible à la souris à plusieurs.
+- Limite : à la manette et à plusieurs, on ne peut pas glisser un objet vers l'inventaire d'un autre joueur.
+- Version d'avant : `sauvegarde-ecran-scinde`.
+
+## 24/12 : la souris tourne la caméra
+- Demande : la caméra ne marchait pas pour le joueur clavier + souris (les deux boutons servent à attaquer, seul le bouton du milieu tenu la tournait).
+- source/input.c, `mouse_look_update()` : si un joueur au clavier a un bouton de souris assigné, bouger la souris tourne sa caméra (celle de sa vue), la molette zoome. Le curseur est rangé hors de l'écran (`MOUSE_LOOK_AWAY`) : les clics attaquent toujours.
+- Le curseur revient en pause, dans son inventaire, le menu F1, l'enchantement et la saisie de texte. Clic du milieu = libérer ou reprendre le curseur.
+- Case « Mouse camera » dans Options 2 = octet 236 de CONFIG.DAT (0 = activé, 1 = ancien comportement). Vitesse : réglette de caméra (octet 103). 237 à 255 restent libres.
+- WSTATUS.SRC prévient avec `SystemSet(SYS_PADCURSOR, joueur, 0, 2)` quand l'inventaire d'un joueur au clavier est ouvert.
+- Testé sous Linux : seul et à deux, clavier joueur 1 ou 2, plein écran et fenêtre, attaque, inventaire, F1, pause, option éteinte. Exe Windows avec wine : la caméra tourne, mais wine sans gestionnaire de fenêtres donne de faux déplacements (distance au centre) en mode relatif ; ils sont justes avec SDL_MOUSE_RELATIVE_MODE_WARP=1. À CONFIRMER sur le vrai Windows de l'utilisateur.
+
+## 24/12 : curseur bloqué par un « mur invisible »
+- Cause : en plein écran le jeu dessine son propre curseur à partir des déplacements du pointeur Windows (caché). Les deux se décalaient (vitesse du curseur, curseur replacé par le jeu, manette) ; quand le vrai pointeur touchait le bord de l'écran, celui du jeu s'arrêtait.
+- source/input.c, `mouse_look_update()` : en plein écran, mode relatif SDL tout le temps (plus de bord). `SDL_HINT_MOUSE_RELATIVE_SYSTEM_SCALE` garde la vitesse de Windows pour le curseur, pas pour la caméra. En fenêtre, rien ne change.
+- L'utilisateur a confirmé que la caméra à la souris marche chez lui.
+- Reproduit puis corrigé sous Linux (curseur lent au menu, inventaire ouvert avec le vrai pointeur au bord).
+- L'utilisateur a confirmé le 24/12 que tout marche chez lui (écran scindé, curseurs, caméra, mur invisible).

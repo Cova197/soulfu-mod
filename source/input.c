@@ -324,11 +324,118 @@ int input_map_joystick_instance_id(int instance_id)
 }
 
 //-------------------------------------------------------------------------------------------
+// When the mouse buttons are used to fight, there's no button left to turn the camera...  So moving the mouse turns it,
+// and the cursor only comes back when there's a menu to click on.  Middle click swaps the two.
+// Byte 236 of CONFIG.DAT turns it off (1 = off)
+#define MOUSE_LOOK_RATE 0.2f        // Compared to turning the camera by holding a button
+#define MOUSE_LOOK_ZOOM 6.0f        // Feet for each step of the wheel
+#define MOUSE_LOOK_AWAY -10000.0f   // Where the cursor is while it isn't used, so it doesn't touch any window
+unsigned char mouse_look = FALSE;
+static unsigned char mouse_look_flip = FALSE;
+static float mouse_look_xy[2] = {0.0f, 0.0f};
+static float mouse_look_wheel = 0.0f;
+static unsigned char mouse_look_first = FALSE;
+
+static int mouse_look_player(void)
+{
+    // Player who fights with the mouse, or -1
+    int i, j;
+    repeat(i, MAX_LOCAL_PLAYER)
+    {
+        if(player_device_type[i] != PLAYER_DEVICE_KEYBOARD || local_player_character[i] >= MAX_CHARACTER) continue;
+        repeat(j, MAX_PLAYER_DEVICE_BUTTON)
+        {
+            if(player_device_button[i][j] >= KEY_MOUSE_FIRST && player_device_button[i][j] < KEY_MOUSE_FIRST+KEY_MOUSE_COUNT) return i;
+        }
+    }
+    return -1;
+}
+
+static void mouse_look_update(void)
+{
+    static unsigned char last_menu = FALSE;
+    unsigned char* config = sdf_find_filetype("CONFIG", SDF_FILE_IS_DAT);
+    unsigned char* window;
+    unsigned char menu, look, training;
+    float area[4];
+    int player = play_game_active ? mouse_look_player() : -1;
+#ifdef __ANDROID__
+    return;
+#endif
+    if(config && ((unsigned char*) sdf_index_get_data(config))[236] == 1) player = -1;
+
+    look = FALSE;
+    training = FALSE;
+    if(player >= 0)
+    {
+        training = (pad_menu_timer > 0 && pad_menu_player == player);
+        menu = pause_active || enchant_cursor_active || input_active > 0 || global_block_keyboard_timer > 0 || training || pad_items_timer[player] > 0;
+        if(menu != last_menu) mouse_look_flip = FALSE;
+        last_menu = menu;
+        if(!menu && mouse_pressed[BUTTON1] && !input_mouse_is_bound(BUTTON1)) mouse_look_flip = !mouse_look_flip;
+        look = !menu && !mouse_look_flip;
+    }
+
+
+    // In full screen the cursor is moved by the game...  The real pointer has to stay out of it, or else it reaches the
+    // side of the screen before the cursor does, and the cursor stops in the middle as if there was a wall.
+    // The cursor keeps the speed and acceleration of Windows, the camera doesn't
+    if(look != mouse_look || (SDL_GetRelativeMouseMode() == SDL_TRUE) != (look || display_full_screen))
+    {
+        SDL_SetHint(SDL_HINT_MOUSE_RELATIVE_SYSTEM_SCALE, look ? "0" : "1");
+        SDL_SetRelativeMouseMode((look || display_full_screen) ? SDL_TRUE : SDL_FALSE);
+    }
+    if(look == mouse_look) return;
+
+
+    mouse_look = look;
+    mouse_look_xy[X] = 0.0f;
+    mouse_look_xy[Y] = 0.0f;
+    mouse_look_first = TRUE;
+    mouse_camera_active = FALSE;
+    mouse_idle_timer = 0;
+    if(look)
+    {
+        mouse_x = MOUSE_LOOK_AWAY;
+        mouse_y = MOUSE_LOOK_AWAY;
+        mouse_current_object = NULL;
+        mouse_current_item = NO_ITEM;
+        mouse_text[0] = 0;
+    }
+    else
+    {
+        // Put the cursor on what was just opened...
+        split_get_area((player < 0) ? 0 : split_view_of_player(player), area);
+        mouse_x = area[0] + area[2]*0.5f;
+        mouse_y = area[1] + area[3]*((player >= 0 && pad_items_timer[player] > 0 && !pause_active) ? 0.8f : 0.5f);
+        if(pause_active || !play_game_active)
+        {
+            mouse_x = virtual_x*0.5f;
+            mouse_y = virtual_y*0.5f;
+        }
+        else if(training)
+        {
+            window = pad_find_window("WTRAIN", -1);
+            if(window)
+            {
+                mouse_x = ((float*) window)[X];
+                mouse_y = ((float*) window)[Y] + 60.0f;
+            }
+        }
+        if(!display_full_screen) SDL_WarpMouseInWindow(main_window, (int) (mouse_x*screen_x/virtual_x), (int) (mouse_y*screen_y/virtual_y));
+    }
+}
+
+//-------------------------------------------------------------------------------------------
 void input_update(void)
 {
     // <ZZ> This function helps in doing the mouse/window interface & stuff...
     unsigned short i, j, button;
     unsigned short joystick;
+
+
+    // Does the mouse turn the camera?
+    mouse_look_update();
 
 
     // For WindowInput()...  Clicking outside the input box unsets it...
@@ -882,6 +989,7 @@ void input_read(void)
 
                         // Remember the key...
                         last_key_pressed = key;
+                        if(key == SDL_SCANCODE_F1) pad_menu_player = pad_first_player(TRUE);
                     }
 
 
@@ -930,7 +1038,17 @@ void input_read(void)
 #ifndef __ANDROID__
             case SDL_MOUSEMOTION:
                 mouse_idle_timer = 0;
-                if(display_full_screen)
+                if(mouse_look)
+                {
+                    // The first movement after the switch can be a jump from where the pointer was...
+                    if(!mouse_look_first || (abs(event.motion.xrel) < 60 && abs(event.motion.yrel) < 60))
+                    {
+                        mouse_look_xy[X] += event.motion.xrel;
+                        mouse_look_xy[Y] += event.motion.yrel;
+                    }
+                    mouse_look_first = FALSE;
+                }
+                else if(display_full_screen)
                 {
                     mouse_x += event.motion.xrel * 0.625f * mouse_speed_factor(104);
                     mouse_y += event.motion.yrel * 0.625f * mouse_speed_factor(104);
@@ -942,6 +1060,9 @@ void input_read(void)
                     mouse_x = event.motion.x * virtual_x / screen_x;
                     mouse_y = event.motion.y * virtual_y / screen_y;
                 }
+                break;
+            case SDL_MOUSEWHEEL:
+                mouse_look_wheel += event.wheel.y;
                 break;
 #endif
             case SDL_JOYAXISMOTION:
@@ -1459,8 +1580,36 @@ void input_camera_controls(void)
 
     if(play_game_active)
     {
+        // Mouse and keyboard only move the camera of the keyboard player...
+        repeat(i, MAX_LOCAL_PLAYER)
+        {
+            if(player_device_type[i] == PLAYER_DEVICE_KEYBOARD)
+            {
+                split_select(split_view_of_player(i));
+                i = MAX_LOCAL_PLAYER;
+            }
+        }
+
+
+        // Moving the mouse turns the camera, and the wheel zooms...
+        if(mouse_look)
+        {
+            split_select(split_view_of_player(mouse_look_player()));
+            camera_rotation_xy[X] -= (signed int) (mouse_look_xy[X] * 0.625f * MOUSE_LOOK_RATE * CAMERA_ROTATION_RATE * mouse_speed_factor(103));
+            off_y = (signed short) (mouse_look_xy[Y] * 0.625f * MOUSE_LOOK_RATE * CAMERA_ROTATION_RATE * mouse_speed_factor(103));
+            i = camera_rotation_xy[Y];
+            i = (((int) i) + off_y < MIN_CAMERA_Y) ? MIN_CAMERA_Y : i + off_y;
+            camera_rotation_xy[Y] = (i > MAX_CAMERA_Y) ? MAX_CAMERA_Y : i;
+            camera_to_distance -= mouse_look_wheel*MOUSE_LOOK_ZOOM;
+            clip(MIN_CAMERA_DISTANCE, camera_to_distance, MAX_CAMERA_DISTANCE);
+        }
+        mouse_look_xy[X] = 0.0f;
+        mouse_look_xy[Y] = 0.0f;
+        mouse_look_wheel = 0.0f;
+
+
         // Make sure the mouse isn't over a window...
-        if(mouse_last_object == NULL)
+        if(mouse_last_object == NULL && !mouse_look)
         {
             // Also that camera control isn't turn'd off...
             if(mouse_camera_active)
@@ -1570,6 +1719,7 @@ void input_camera_controls(void)
             if(player_device_type[i] > 1)
             {
                 // Yup...  Check buttons
+                split_select(split_view_of_player(i));
                 joystick = (player_device_type[i] - PLAYER_DEVICE_JOYSTICK_1) & (MAX_JOYSTICK-1);
 
 
@@ -1621,6 +1771,7 @@ void input_camera_controls(void)
                 }
             }
         }
+        split_select(0);
     }
 #endif
 }

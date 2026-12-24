@@ -114,6 +114,7 @@ float camera_fore_xyz[3];               // The forward vector of the camera
 float camera_side_xyz[3];               // The side vector of the camera
 float map_side_xy[2];                   // For doin' the view triangle on the automap...
 float target_xyz[3];                    // The location of the camera's target point (look at)
+int display_camera_player = -1;         // Local player that the camera follows, or -1 for all of them (see splitscreen.c)
 unsigned char temp_texture_data[512*512*4];  // Temporary memory for loading textures onto the card
 
 
@@ -2513,7 +2514,7 @@ void display_camera_position(unsigned short times_to_slog, float slog_weight, fl
     repeat(i, MAX_LOCAL_PLAYER)
     {
         // Is this player active?
-        if(player_device_type[i])
+        if(player_device_type[i] && (display_camera_player < 0 || i == display_camera_player))
         {
             // Find this player's character
             character = local_player_character[i];
@@ -2551,7 +2552,7 @@ void display_camera_position(unsigned short times_to_slog, float slog_weight, fl
         repeat(i, MAX_LOCAL_PLAYER)
         {
             // Is this player active?
-            if(player_device_type[i])
+            if(player_device_type[i] && (display_camera_player < 0 || i == display_camera_player))
             {
                 // Find this player's character
                 character = local_player_character[i];
@@ -2577,7 +2578,7 @@ void display_camera_position(unsigned short times_to_slog, float slog_weight, fl
     repeat(i, MAX_LOCAL_PLAYER)
     {
         // Is this player active?
-        if(player_device_type[i])
+        if(player_device_type[i] && (display_camera_player < 0 || i == display_camera_player))
         {
             // Find this player's character
             character = local_player_character[i];

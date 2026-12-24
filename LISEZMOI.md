@@ -46,6 +46,8 @@ Tout se change dans **Contrôles**.
 - **Barre de vie des ennemis :** elle apparaît au-dessus de l'ennemi touché.
 - **Manettes :** PlayStation et Xbox, avec la course sur R1. Dans les menus, le stick droit déplace le curseur et Croix (A) clique. Options (Start) met en pause.
 - **Inventaire amélioré :** équipement et caractéristiques accessibles sans souris, avec le nom des boutons à l'écran.
+- **Écran scindé :** 2 à 4 joueurs sur le même ordinateur, chacun avec sa caméra.
+- **Caméra à la souris :** si vous combattez à la souris, la bouger tourne la caméra et la molette zoome. Clic du milieu : libérer le curseur.
 - **Contrôles plus clairs :** une seule fenêtre, des noms de touches lisibles, et les boutons de la souris.
 - **Plus d'options :** V-Sync, compteur d'images, volume général, son coupé en arrière-plan, vitesse de la caméra et du curseur.
 
