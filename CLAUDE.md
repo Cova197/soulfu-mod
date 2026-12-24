@@ -22,7 +22,7 @@ Plusieurs sessions de Claude travaillent sur ce jeu, sans se voir. GitHub est la
 12. `CLAUDE.md` : ajouter à la fin, sans réécrire ni effacer les notes des autres.
 
 **Numéros déjà pris** (compléter en en prenant un nouveau)
-- CONFIG.DAT : 92 combo, 94 sprint, 96 tampon, 103-104 caméra et curseur, 105 V-Sync, 106 images/s, 107 volume, 108 muet, 109 impact, 110 visée, 111 annulation, 112 mouvement lissé, 116 barre de vie. Par joueur (256+32×joueur) : +29 à +31 sprint. À éviter : 91, 93, 95, 97 (valent 1 d'origine).
+- CONFIG.DAT : 92 combo, 94 sprint, 96 tampon, 103-104 caméra et curseur, 105 V-Sync, 106 images/s, 107 volume, 108 muet, 109 impact, 110 visée, 111 annulation, 233 écran scindé, 234 mouvement lissé, 235 barre de vie. Par joueur (256+32×joueur) : +29 à +31 sprint. À éviter : 91, 93, 95, 97 (valent 1 d'origine).
 - Appels SYS_ : 231 KEYNAME, 232 COMBO. Actions d'animation : 64 à 72. Touches : 500 à 504 (souris).
 - PLAYER.DDD et PLAYERSM.DDD sont binaires, git ne sait pas les réunir : les refaire avec `tools/anim/make.py`.
 
@@ -241,3 +241,14 @@ E confort (valeurs par défaut, onglets). Ordre conseillé : A, C, puis D (avec 
 - Nouvelles lectures : `SystemGet(SYS_PADCURSOR, 0, 0/1)` curseur bouge / dernier clic manette ; `SystemGet(SYS_FASTFUNCTION, script, n)` = le script a cette fonction. Variables de fenêtre prises : stat09 et stat10. String(2) et String(3) servent à l'aide.
 - Testé sous Linux avec une fausse DualSense : survol, utiliser, équiper, enlever, glisser, jeter, acheter, montée de niveau, écran large ; au clavier : navigation et pages. Exe Windows testé avec wine au clavier. Boutique testée en la forçant dans la salle d'entraînement. Pas testé : plusieurs joueurs, boutique d'une vraie ville, animaux à vendre.
 - Version d'avant : `sauvegarde-manette`.
+
+## 24/12 : écran scindé
+- source/splitscreen.c. Une vue par joueur local (2 : côte à côte, 3 : deux en haut et une large en bas, 4 : quarts). Le monde est dessiné une fois par vue ; les mises à jour du jeu ne sont faites qu'une fois.
+- Chaque vue garde sa copie des variables de caméra (`SPLIT_VIEW`). `split_select(n)` met celles de la vue n dans les variables globales. **Toujours revenir à `split_select(0)`.** Toute nouvelle variable de caméra doit être ajoutée dans `split_copy()`.
+- Ce qui dépend de la caméra doit passer par `split_map_side()`, `split_target()`, `split_view_near()` (sons) ou `split_view_of_character()`. Portes et arbres transparents : `split_see_through()`.
+- Pendant le dessin d'une vue, `virtual_x` et la souris sont en coordonnées de la vue. Le curseur ne touche que les personnages de sa vue.
+- `SystemGet(SYS_SCREENPARAMS, joueur, 6 à 9)` = gauche, haut, droite, bas de sa vue ; `(…, 0, 10)` = nombre de vues. WSTATUS se place dans sa vue (`ScreenSpot()`).
+- Case « Split screen » dans Options 2 = octet 233 de CONFIG.DAT (0 = activé). Éteinte : caméra commune d'origine.
+- Corrigé : les octets 112 (mouvement lissé) et 116 (barre de vie) étaient dans le nom du joueur 1 (112 à 127). Ils sont maintenant en 234 et 235. **Ne plus utiliser 112 à 232** ; 236 à 255 sont libres.
+- Testé sous Linux (manettes virtuelles) : 2, 3 et 4 joueurs, inventaires, clavier + souris avec manette, combat, mort et retour, changement de salle forcé, ombres, 16:9, réglage coupé, joueur seul. Exe Windows avec wine : 2 joueurs au clavier. Pas testé : vraie partie à plusieurs, karts, jeu en réseau, carte graphique lente.
+- Version d'avant : `sauvegarde-inventaire`.

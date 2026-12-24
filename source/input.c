@@ -1459,6 +1459,17 @@ void input_camera_controls(void)
 
     if(play_game_active)
     {
+        // Mouse and keyboard only move the camera of the keyboard player...
+        repeat(i, MAX_LOCAL_PLAYER)
+        {
+            if(player_device_type[i] == PLAYER_DEVICE_KEYBOARD)
+            {
+                split_select(split_view_of_player(i));
+                i = MAX_LOCAL_PLAYER;
+            }
+        }
+
+
         // Make sure the mouse isn't over a window...
         if(mouse_last_object == NULL)
         {
@@ -1570,6 +1581,7 @@ void input_camera_controls(void)
             if(player_device_type[i] > 1)
             {
                 // Yup...  Check buttons
+                split_select(split_view_of_player(i));
                 joystick = (player_device_type[i] - PLAYER_DEVICE_JOYSTICK_1) & (MAX_JOYSTICK-1);
 
 
@@ -1621,6 +1633,7 @@ void input_camera_controls(void)
                 }
             }
         }
+        split_select(0);
     }
 #endif
 }

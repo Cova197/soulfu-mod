@@ -94,6 +94,7 @@ unsigned short onscreen_draw_count;
 #include "runsrc.c"
 #include "smooth.c"
 #include "healthbar.c"
+#include "splitscreen.c"
 static void apply_live_options(void);
 static void draw_fps(void);
 
@@ -105,6 +106,7 @@ void main_loop(void)
   float x, y, brx, bry;
   char* alt_text;
   unsigned char smooth;
+  int split_i;
 
 
   log_message("INFO:   Starting main loop");
@@ -176,8 +178,13 @@ void main_loop(void)
       // !!!BAD!!!
 
       // Move characters around...
+      split_update();
       smooth = smooth_active();
-      if(!smooth) smooth_forget_all();
+      if(!smooth)
+      {
+        smooth_forget_all();
+        split_smooth_remember();
+      }
       main_frame_skip = 0;
       if(main_timer_length >= 16)
       {
@@ -186,7 +193,11 @@ void main_loop(void)
         // to catch up on...)
         while(main_timer_length >= 16 && main_frame_skip < 4)
         {
-          if(smooth) smooth_begin_update();
+          if(smooth)
+          {
+            smooth_begin_update();
+            split_smooth_remember();
+          }
           character_local_player_control();
           if(!pause_active)
           {
@@ -215,7 +226,7 @@ void main_loop(void)
             main_frame_skip++;
             i = main_frame_skip;
             main_frame_skip = 1;
-            display_camera_position(1, 0.95f, 0.99f);
+            split_camera_position(1, 0.95f, 0.99f);
             main_frame_skip = i;
             smooth_end_update();
           }
@@ -238,7 +249,14 @@ void main_loop(void)
 
       // Figure out the camera position...
       if(smooth) smooth_draw_start();
-      else display_camera_position(main_frame_skip, 0.95f, 0.99f);
+      else split_camera_position(main_frame_skip, 0.95f, 0.99f);
+
+
+      // Draw the world once for each part of the screen...
+      repeat(split_i, split_count)
+      {
+      split_draw_begin(split_i);
+      if(smooth) smooth_camera_start();
 
 
       // Rotate the camera...
@@ -247,6 +265,7 @@ void main_loop(void)
       // that screws up the scaling...
       map_side_xy[X] = camera_side_xyz[X];
       map_side_xy[Y] = camera_side_xyz[Y];
+      split_see_through(TRUE);
 
 
 /* Skyboxcode by MiR 2008 */
@@ -289,6 +308,10 @@ if(map_room_data[map_current_room][13] & MAP_ROOM_FLAG_OUTSIDE) {
       }
       character_draw_all(FALSE, TRUE);
       health_bar_draw_all();
+      if(smooth) smooth_camera_end();
+      split_draw_end();
+      }
+      split_select(0);
       if(smooth) smooth_draw_end();
 
 
@@ -317,6 +340,7 @@ if(map_room_data[map_current_room][13] & MAP_ROOM_FLAG_OUTSIDE) {
       // Game isn't active, but still run our timers so the window scripts
       // work right...
       pause_active = FALSE;
+      split_update();
       display_clear_buffers();
       character_bone_frame_clear();
       smooth_forget_all();
@@ -338,6 +362,7 @@ if(map_room_data[map_current_room][13] & MAP_ROOM_FLAG_OUTSIDE) {
     display_texture_on();
     display_blend_trans();
     display_cull_on();
+    if(play_game_active) split_draw_borders();
 
 
     promotion_count = 0;

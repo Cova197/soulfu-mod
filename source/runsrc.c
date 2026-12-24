@@ -1091,6 +1091,7 @@ signed char run_script(unsigned char* address, unsigned char* file_start, unsign
     intptr_t j;
     intptr_t k;
     intptr_t m;
+    float area[4];
     float f;
     float e;
     intptr_t int_stack[MAX_STACK];
@@ -3131,10 +3132,7 @@ sprintf(DEBUG_STRING, "Autotrim length == %f", autotrim_length);
                         break;
                     case SYS_CAMERARESET:
                         // Makes the camera recenter on the players...
-                        target_xyz[X] = 0.0f;
-                        target_xyz[Y] = 0.0f;
-                        target_xyz[Z] = 5.0f;
-                        display_camera_position(1, 0.0f, 0.0f);
+                        split_camera_reset();
                         break;
                     case SYS_RESPAWNCHARACTER:
                         // Respawns the given character, if it was reserved...
@@ -3255,19 +3253,11 @@ sprintf(DEBUG_STRING, "Autotrim length == %f", autotrim_length);
                         break;
                     case SYS_CAMERAZOOM:
                         // m is the new zoom distance...
-                        camera_to_distance = (float) m;
-                        if(camera_to_distance < MIN_CAMERA_DISTANCE)
-                        {
-                            camera_to_distance = MIN_CAMERA_DISTANCE;
-                        }
-                        if(camera_to_distance > MAX_CAMERA_DISTANCE)
-                        {
-                            camera_to_distance = MAX_CAMERA_DISTANCE;
-                        }
+                        split_set_zoom((float) m);
                         break;
                     case SYS_CAMERASPIN:
                         // m is the new spin...
-                        camera_rotation_xy[X] = (unsigned short) m;
+                        split_set_spin((unsigned short) m);
                         break;
                     case SYS_ROOMRESTOCK:
                         // Restocks a random object for the given room...
@@ -4391,7 +4381,13 @@ log_message("ERROR:  Membuffer MAPBUFFER requested...");
                     case SYS_MAPSIDENORMAL:
                         // Returns the vector components that tell which way the camera is facing...  Multiplied by 100 to fit to int...
                         // j is the axis...
-                        i = (int) (map_side_xy[j&1] * 100.0f);
+                        // With a split screen, it's the camera of the player (or of the rider)...
+                        k = 0;
+                        if(current_object_data >= main_character_data[0] && current_object_data <= main_character_data[MAX_CHARACTER-1])
+                        {
+                            k = split_view_of_character((unsigned short) ((current_object_data-main_character_data[0])/CHARACTER_SIZE));
+                        }
+                        i = (int) (split_map_side(k)[j&1] * 100.0f);
                         break;
                     case SYS_MESSAGESIZE:
                         // Returns the number of characters across that should be printed in the message window...
@@ -4678,6 +4674,13 @@ log_message("ERROR:  Membuffer MAPBUFFER requested...");
                             // higher precision
                             case 4: i = (int)(virtual_x * 256.0); break;
                             case 5: i = (int)(virtual_y * 256.0); break;
+                            // part of the screen of local player j (left, top, right, bottom)
+                            case 6: split_get_area(split_view_of_player(j), area); i = (int) area[0]; break;
+                            case 7: split_get_area(split_view_of_player(j), area); i = (int) area[1]; break;
+                            case 8: split_get_area(split_view_of_player(j), area); i = (int) (area[0]+area[2]); break;
+                            case 9: split_get_area(split_view_of_player(j), area); i = (int) (area[1]+area[3]); break;
+                            // number of parts
+                            case 10: i = split_count; break;
                             default: i = FALSE;
                         }
                         break;
@@ -5585,9 +5588,11 @@ float_stack_head-=num_float_args;
                 if((current_object_data >= main_character_data[0] && current_object_data <= main_character_data[MAX_CHARACTER-1]) || (current_object_data >= main_particle_data[0] && current_object_data <= main_particle_data[MAX_PARTICLE-1]))
                 {
                     // We're dealing with a character or particle, so do volume falloff with distance...
-                    e = ((float*)current_object_data)[X] - target_xyz[X];
-                    f = ((float*)current_object_data)[Y] - target_xyz[Y];
-                    script_temp_e = ((float*)current_object_data)[Z] - target_xyz[Z];
+                    // With a split screen, use the closest player...
+                    k = split_view_near((float*) current_object_data);
+                    e = ((float*)current_object_data)[X] - split_target(k)[X];
+                    f = ((float*)current_object_data)[Y] - split_target(k)[Y];
+                    script_temp_e = ((float*)current_object_data)[Z] - split_target(k)[Z];
                     script_temp_e = e*e + f*f + script_temp_e*script_temp_e;
 
                     // Should be full volume at 50 feet...
@@ -5596,7 +5601,7 @@ float_stack_head-=num_float_args;
                     j = (unsigned char) script_temp_e;
 
                     // Now figger pan based on side dot...
-                    script_temp_e = 128.0f + ((camera_side_xyz[X]*e + camera_side_xyz[Y]*f)*5.0f);
+                    script_temp_e = 128.0f + ((split_map_side(k)[X]*e + split_map_side(k)[Y]*f)*5.0f);
                     clip(0.0f, script_temp_e, 255.0f);
                     opcode = (unsigned char) script_temp_e;
                 }

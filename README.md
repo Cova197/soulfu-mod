@@ -45,6 +45,7 @@ Keys are by position, so on an AZERTY keyboard you move with Z Q S D. Everything
 - **Enemy health bars:** a small bar appears above an enemy you hit.
 - **Gamepads:** PlayStation and Xbox layouts, with sprint on R1. In menus, the right stick moves the cursor and Cross (A) clicks. Options (Start) pauses.
 - **Better inventory:** reach your equipment and stats without a mouse, with the name of each button on screen.
+- **Split screen:** 2 to 4 players on one computer, each with their own camera.
 - **Clearer controls:** one window with readable key names, and mouse buttons.
 - **More options:** V-Sync, FPS counter, master volume, mute in background, camera and cursor speed.
 

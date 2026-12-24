@@ -7,7 +7,7 @@
 //          smooth_end_update()     After each game update
 //          smooth_draw_start()     Before drawing the world
 //          smooth_draw_end()       After drawing the world
-// Byte 112 of CONFIG.DAT turns it off (1 = off)
+// Byte 234 of CONFIG.DAT turns it off (1 = off)
 
 #define SMOOTH_BUFFER_SIZE (4*MEG)
 #define SMOOTH_MAX_MOVE 5.0f            // Things that move more than this in one update are teleported, not moving
@@ -51,7 +51,7 @@ static unsigned char smooth_drawing = FALSE;
 unsigned char smooth_active(void)
 {
     unsigned char* config = sdf_find_filetype("CONFIG", SDF_FILE_IS_DAT);
-    if(config && ((unsigned char*) sdf_index_get_data(config))[112] == 1) return FALSE;    // Turned off
+    if(config && ((unsigned char*) sdf_index_get_data(config))[234] == 1) return FALSE;    // Turned off
     if(smooth_draw_bones == NULL)
     {
         smooth_state[0].bones = malloc(SMOOTH_BUFFER_SIZE);
@@ -92,8 +92,6 @@ void smooth_forget_all(void)
     memset(smooth_state[1].character_on, 0, sizeof(smooth_state[1].character_on));
     memset(smooth_state[0].particle_on, 0, sizeof(smooth_state[0].particle_on));
     memset(smooth_state[1].particle_on, 0, sizeof(smooth_state[1].particle_on));
-    memcpy(smooth_last_camera_xyz, camera_xyz, sizeof(smooth_last_camera_xyz));
-    memcpy(smooth_last_target_xyz, target_xyz, sizeof(smooth_last_target_xyz));
 }
 
 //-----------------------------------------------------------------------------------------------
@@ -139,8 +137,6 @@ void smooth_begin_update(void)
     SMOOTH_STATE* swap = smooth_last;
     smooth_last = smooth_current;
     smooth_current = swap;
-    memcpy(smooth_last_camera_xyz, camera_xyz, sizeof(smooth_last_camera_xyz));
-    memcpy(smooth_last_target_xyz, target_xyz, sizeof(smooth_last_target_xyz));
 }
 
 //-----------------------------------------------------------------------------------------------
@@ -298,15 +294,49 @@ static void smooth_draw_character(unsigned short i, float amount, int* used)
 }
 
 //-----------------------------------------------------------------------------------------------
+void smooth_camera_remember(void)
+{
+    // Used before each game update, or to forget the movement...  Done for each view, see splitscreen.c
+    memcpy(smooth_last_camera_xyz, camera_xyz, sizeof(smooth_last_camera_xyz));
+    memcpy(smooth_last_target_xyz, target_xyz, sizeof(smooth_last_target_xyz));
+}
+
+//-----------------------------------------------------------------------------------------------
+static float smooth_get_amount(void)
+{
+    // How far are we into the next update?
+    float amount = (main_timer_length + main_timer_fraction) / 16.0f;
+    return (amount > 1.0f) ? 1.0f : amount;
+}
+
+//-----------------------------------------------------------------------------------------------
+void smooth_camera_start(void)
+{
+    float amount = smooth_get_amount();
+    memcpy(smooth_real_camera_xyz, camera_xyz, sizeof(smooth_real_camera_xyz));
+    memcpy(smooth_real_target_xyz, target_xyz, sizeof(smooth_real_target_xyz));
+    if(smooth_is_near(smooth_last_target_xyz, target_xyz) && smooth_is_near(smooth_last_camera_xyz, camera_xyz))
+    {
+        smooth_mix((unsigned char*) camera_xyz, (unsigned char*) smooth_last_camera_xyz, (unsigned char*) smooth_real_camera_xyz, 3, amount);
+        smooth_mix((unsigned char*) target_xyz, (unsigned char*) smooth_last_target_xyz, (unsigned char*) smooth_real_target_xyz, 3, amount);
+    }
+}
+
+//-----------------------------------------------------------------------------------------------
+void smooth_camera_end(void)
+{
+    memcpy(camera_xyz, smooth_real_camera_xyz, sizeof(smooth_real_camera_xyz));
+    memcpy(target_xyz, smooth_real_target_xyz, sizeof(smooth_real_target_xyz));
+}
+
+//-----------------------------------------------------------------------------------------------
 void smooth_draw_start(void)
 {
     unsigned short i;
     int used;
     float amount;
 
-    // How far are we into the next update?
-    amount = (main_timer_length + main_timer_fraction) / 16.0f;
-    if(amount > 1.0f) amount = 1.0f;
+    amount = smooth_get_amount();
 
 
     // Characters
@@ -334,14 +364,6 @@ void smooth_draw_start(void)
     }
 
 
-    // Camera
-    memcpy(smooth_real_camera_xyz, camera_xyz, sizeof(smooth_real_camera_xyz));
-    memcpy(smooth_real_target_xyz, target_xyz, sizeof(smooth_real_target_xyz));
-    if(smooth_is_near(smooth_last_target_xyz, target_xyz) && smooth_is_near(smooth_last_camera_xyz, camera_xyz))
-    {
-        smooth_mix((unsigned char*) camera_xyz, (unsigned char*) smooth_last_camera_xyz, (unsigned char*) smooth_real_camera_xyz, 3, amount);
-        smooth_mix((unsigned char*) target_xyz, (unsigned char*) smooth_last_target_xyz, (unsigned char*) smooth_real_target_xyz, 3, amount);
-    }
     smooth_drawing = TRUE;
 }
 
@@ -369,6 +391,4 @@ void smooth_draw_end(void)
             memcpy(main_particle_data[i], smooth_real_particle_xyz[i], sizeof(smooth_real_particle_xyz[i]));
         }
     }
-    memcpy(camera_xyz, smooth_real_camera_xyz, sizeof(smooth_real_camera_xyz));
-    memcpy(target_xyz, smooth_real_target_xyz, sizeof(smooth_real_target_xyz));
 }
