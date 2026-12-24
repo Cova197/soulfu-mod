@@ -474,6 +474,7 @@
 #define SYS_PAUSE                   230
 #define SYS_KEYNAME                 231
 #define SYS_COMBO                   232
+#define SYS_PADCURSOR               233
 #define SYS_MODELCHECKHACK          255
 
 

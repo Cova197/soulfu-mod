@@ -134,7 +134,8 @@ static unsigned char input_mouse_is_bound(unsigned char button)
 #define mouse_camera_button(b, state) (state[b] && !input_mouse_is_bound(b))
 
 //-------------------------------------------------------------------------------------------
-char* input_key_name(int key, int joystick)
+static const char* pad_button_name(int key, int joystick, int french);
+char* input_key_name(int key, int device)
 {
     // Readable name of a key, mouse button or joystick button, in the language of the game (french or english)...
     // Keys are named after the keyboard layout of the computer, so an AZERTY keyboard shows the right letters
@@ -168,10 +169,19 @@ char* input_key_name(int key, int joystick)
     };
     const unsigned char* from;
     int i, french = (user_language == 1);
+    int joystick = (device > PLAYER_DEVICE_KEYBOARD);
 
     strcpy(name, "---");
     if(key <= 0) return name;
-    if(joystick) key += 1000;
+    if(joystick)
+    {
+        if(pad_button_name(key, device-PLAYER_DEVICE_JOYSTICK_1, french))
+        {
+            strcpy(name, pad_button_name(key, device-PLAYER_DEVICE_JOYSTICK_1, french));
+            return name;
+        }
+        key += 1000;
+    }
     repeat(i, (int) (sizeof(special)/sizeof(special[0])))
     {
         if(special[i].key == key)
@@ -217,8 +227,7 @@ unsigned char joystick_button_pressed[MAX_JOYSTICK][MAX_JOYSTICK_BUTTON];
 unsigned char joystick_button_unpressed[MAX_JOYSTICK][MAX_JOYSTICK_BUTTON];
 unsigned char joystick_button_down[MAX_JOYSTICK][MAX_JOYSTICK_BUTTON];
 float joystick_position_xy[MAX_JOYSTICK][5];    // -1.0 to 1.0...
-unsigned char mouse_joystick_player = 0;        // Local player (+1) whose joystick is holding the mouse button, 0 for nobody
-float joystick_rstick_xy[MAX_JOYSTICK][2];      // Right stick, -1.0 to 1.0, kept separately because the above is reused as fake buttons for R-stick bindings
+#include "gamepad.c"
 
 
 //-------------------------------------------------------------------------------------------
@@ -292,7 +301,9 @@ void input_free_joysticks(void)
     {
         if(joystick_structure[i] != NULL)
         {
+            pad_close(i);
             SDL_JoystickClose(joystick_structure[i]);
+            joystick_structure[i] = NULL;
         }
     }
 }
@@ -365,19 +376,8 @@ void input_update(void)
     }
 
 
-    // Let go of a click that was made with a joystick, even if the cursor has left the window...
-    if(mouse_joystick_player > 0)
-    {
-        i = mouse_joystick_player-1;
-        button = player_device_button[i][0];
-        joystick = (player_device_type[i]-2) & (MAX_JOYSTICK-1);
-        if(player_device_type[i] < 2 || button >= MAX_JOYSTICK_BUTTON || !joystick_button_down[joystick][button])
-        {
-            mouse_unpressed[BUTTON0] = TRUE;
-            mouse_down[BUTTON0] = FALSE;
-            mouse_joystick_player = 0;
-        }
-    }
+    // Cursor of the gamepads...
+    pad_cursor_update();
 
 
     // For player controls...
@@ -394,17 +394,6 @@ void input_update(void)
             player_device_xy[i][Y] = joystick_position_xy[joystick][Y];
 
 
-            // The right stick also moves the mouse cursor, at the same speed as the mouse's own
-            // cursor-speed setting...  Lets a joystick-only player use the menus (training room, settings, shop)...
-            if(joystick_rstick_xy[joystick][X] != 0.0f || joystick_rstick_xy[joystick][Y] != 0.0f)
-            {
-                mouse_x += joystick_rstick_xy[joystick][X] * 6.0f * mouse_speed_factor(104);
-                mouse_y += joystick_rstick_xy[joystick][Y] * 6.0f * mouse_speed_factor(104);
-                clip(0.0f, mouse_x, virtual_x);
-                clip(0.0f, mouse_y, virtual_y);
-                mouse_idle_timer = 0;
-            }
-
             // Fill in button presses...  Only set 'em (don't unset 'em here...  unset when used...)
             // buttons: LEFT, RIGHT, SPECIAL1, SPECIAL2...
             repeat(j, 4)
@@ -412,22 +401,13 @@ void input_update(void)
                 button = player_device_button[i][j];
                 player_device_button_pressed[i][j] = FALSE;
                 player_device_button_unpressed[i][j] = FALSE;
-                if(j == 0 && (mouse_last_object || mouse_current_object))
+                if(button < MAX_JOYSTICK_BUTTON)
                 {
-                    // The cursor is over a window...  The first button clicks it, instead of attacking...
-                    if(button < MAX_JOYSTICK_BUTTON)
+                    if(pad_clicked[joystick] == 0 || pad_clicked[joystick] != button)
                     {
-                        if(joystick_button_pressed[joystick][button] && !mouse_down[BUTTON0])
-                        {
-                            mouse_pressed[BUTTON0] = TRUE;
-                            mouse_down[BUTTON0] = TRUE;
-                            mouse_joystick_player = (unsigned char) (i+1);
-                        }
+                        // Not if it has just clicked a window...
+                        player_device_button_pressed[i][j] |= joystick_button_pressed[joystick][button];
                     }
-                }
-                else if(button < MAX_JOYSTICK_BUTTON)
-                {
-                    player_device_button_pressed[i][j] |= joystick_button_pressed[joystick][button];
                     if(joystick_button_pressed[joystick][button] && player_device_button_unpressed[i][j])
                     {
                         player_device_button_unpressed[i][j] = FALSE;
@@ -444,7 +424,7 @@ void input_update(void)
             button = player_device_button[i][PLAYER_DEVICE_BUTTON_SPRINT];
             if(button > 0 && button < MAX_JOYSTICK_BUTTON)
             {
-                player_device_sprint[i] = joystick_button_down[joystick][button];
+                player_device_sprint[i] = pad_sprint(i, joystick, button);
             }
         }
         else
@@ -596,6 +576,7 @@ void input_setup(void)
             joystick_structure[i] = SDL_JoystickOpen(i);
             joystick_instance_id_mapping[i] = SDL_JoystickInstanceID(joystick_structure[i]);
             log_message("INFO:     %d...  %s", i, SDL_JoystickName(joystick_structure[i]));
+            pad_open(i);
         }
     }
     atexit(input_free_joysticks);
@@ -954,6 +935,7 @@ void input_read(void)
 #endif
             case SDL_JOYAXISMOTION:
                 event.jbutton.which = input_map_joystick_instance_id(event.jbutton.which);
+                if(event.jbutton.which < MAX_JOYSTICK && joystick_pad[event.jbutton.which]) break;  // See pad_read_all()...
                 if(event.jaxis.which < MAX_JOYSTICK)
                 {
                     if(event.jaxis.axis == X || event.jaxis.axis == Y)
@@ -983,15 +965,6 @@ void input_read(void)
                         }
                     } else if (event.jaxis.axis == 3 || event.jaxis.axis == 4) {
                         // For listen right joystick
-                        joystick_rstick_xy[event.jaxis.which][event.jaxis.axis-3] = 0.0f;
-                        if(event.jaxis.value < -JOY_TOLERANCE)
-                        {
-                            joystick_rstick_xy[event.jaxis.which][event.jaxis.axis-3] = (event.jaxis.value+JOY_TOLERANCE)/(32768.0f-JOY_TOLERANCE);
-                        }
-                        else if(event.jaxis.value > JOY_TOLERANCE)
-                        {
-                            joystick_rstick_xy[event.jaxis.which][event.jaxis.axis-3] = (event.jaxis.value-JOY_TOLERANCE)/(32768.0f-JOY_TOLERANCE);
-                        }
                         joystick_position_xy[event.jaxis.which][event.jaxis.axis] = 0.0f;
                         if(event.jaxis.value < -JOY_TOLERANCE) {
                             joystick_position_xy[event.jaxis.which][event.jaxis.axis] = 1.0f;
@@ -1020,9 +993,10 @@ void input_read(void)
                 break;
             case SDL_JOYBUTTONUP:
                 event.jbutton.which = input_map_joystick_instance_id(event.jbutton.which);
+                if(event.jbutton.which < MAX_JOYSTICK && joystick_pad[event.jbutton.which]) break;  // See pad_read_all()...
                 if(event.jbutton.which < MAX_JOYSTICK)
                 {
-                    if(event.jbutton.button < MAX_JOYSTICK_BUTTON)
+                    if(event.jbutton.button < MAX_JOYSTICK_BUTTON-1)
                     {
                         joystick_button_unpressed[event.jbutton.which][event.jbutton.button+1] = TRUE;
                         joystick_button_down[event.jbutton.which][event.jbutton.button+1] = FALSE;
@@ -1031,9 +1005,10 @@ void input_read(void)
                 break;
             case SDL_JOYBUTTONDOWN:
                 event.jbutton.which = input_map_joystick_instance_id(event.jbutton.which);
+                if(event.jbutton.which < MAX_JOYSTICK && joystick_pad[event.jbutton.which]) break;  // See pad_read_all()...
                 if(event.jbutton.which < MAX_JOYSTICK)
                 {
-                    if(event.jbutton.button < MAX_JOYSTICK_BUTTON)
+                    if(event.jbutton.button < MAX_JOYSTICK_BUTTON-1)
                     {
                         joystick_button_pressed[event.jbutton.which][event.jbutton.button+1] = TRUE;
                         joystick_button_down[event.jbutton.which][event.jbutton.button+1] = TRUE;
@@ -1043,6 +1018,7 @@ void input_read(void)
                 break;
             case SDL_JOYHATMOTION:
                 event.jbutton.which = input_map_joystick_instance_id(event.jbutton.which);
+                if(event.jbutton.which < MAX_JOYSTICK && joystick_pad[event.jbutton.which]) break;  // See pad_read_all()...
                 if(event.jhat.which < MAX_JOYSTICK) {
                     if(event.jhat.value & SDL_HAT_UP) {
                         if(!joystick_button_down[event.jhat.which][dpad_offset + 0]) {
@@ -1123,6 +1099,7 @@ void input_read(void)
                         joystick_structure[i] = SDL_JoystickOpen(i);
                         joystick_instance_id_mapping[i] = SDL_JoystickInstanceID(joystick_structure[i]);
                         log_message("INFO:     %d...  %s", i, SDL_JoystickName(joystick_structure[i]));
+                        pad_open(i);
                     }
                 }
                 break;
@@ -1209,6 +1186,10 @@ void input_read(void)
     }
 
 
+    // Gamepads...
+    pad_read_all();
+
+
     // Do a device state check on the keyboard every 16 drawn frames to make sure our
     // information is accurate (just in case we still get a stuck key)...
     if((main_video_frame & 15) == 0)
@@ -1261,7 +1242,7 @@ void input_read(void)
         repeat(i, MAX_MOUSE_BUTTON)
         {
             button_down = (button_state >> i) & 1;
-            if(i == BUTTON0 && mouse_joystick_player > 0) continue;  // Held by a joystick, not by the mouse...
+            if(i == BUTTON0 && pad_hold_joystick > 0) continue;  // Held by a joystick, not by the mouse...
             if(button_down != mouse_down[i])
             {
                 if(button_down)
@@ -1455,6 +1436,7 @@ void input_camera_controls(void)
 #ifndef __ANDROID__
     // <ZZ> This function allows the players to rotate the camera and zoom in and out...
     signed short off_x, off_y;
+    float off_stick;
     unsigned char count;
     unsigned short i;
     unsigned char joystick;
@@ -1575,7 +1557,7 @@ void input_camera_controls(void)
             if(player_device_type[i] > 1)
             {
                 // Yup...  Check buttons
-                joystick = player_device_type[i] - PLAYER_DEVICE_JOYSTICK_1;
+                joystick = (player_device_type[i] - PLAYER_DEVICE_JOYSTICK_1) & (MAX_JOYSTICK-1);
 
 
                 // Zoom in button...
@@ -1611,10 +1593,19 @@ void input_camera_controls(void)
                 // Rotate buttons...
                 off_x = 0;
                 button = player_device_button[i][PLAYER_DEVICE_BUTTON_MOVE_LEFT];
-                if(button < MAX_JOYSTICK_BUTTON) { if(joystick_button_down[joystick][button]) { off_x += 3; } }
+                if(button < MAX_JOYSTICK_BUTTON && !(joystick_pad[joystick] && button == PAD_RSTICK_LEFT)) { if(joystick_button_down[joystick][button]) { off_x += 3; } }
                 button = player_device_button[i][PLAYER_DEVICE_BUTTON_MOVE_RIGHT];
-                if(button < MAX_JOYSTICK_BUTTON) { if(joystick_button_down[joystick][button]) { off_x -= 3; } }
+                if(button < MAX_JOYSTICK_BUTTON && !(joystick_pad[joystick] && button == PAD_RSTICK_RIGHT)) { if(joystick_button_down[joystick][button]) { off_x -= 3; } }
                 camera_rotation_add_xy[X] += (signed int) (off_x * CAMERA_ROTATION_RATE * main_frame_skip);
+
+                // The right stick turns it more or less fast...  Unless it's moving the cursor
+                if(joystick_pad[joystick] && !pad_cursor_mode)
+                {
+                    off_stick = 0.0f;
+                    if(joystick_rstick_xy[joystick][X] < 0.0f && player_device_button[i][PLAYER_DEVICE_BUTTON_MOVE_LEFT] == PAD_RSTICK_LEFT) off_stick = joystick_rstick_xy[joystick][X];
+                    if(joystick_rstick_xy[joystick][X] > 0.0f && player_device_button[i][PLAYER_DEVICE_BUTTON_MOVE_RIGHT] == PAD_RSTICK_RIGHT) off_stick = joystick_rstick_xy[joystick][X];
+                    camera_rotation_add_xy[X] -= (signed int) (off_stick * 3.0f * CAMERA_ROTATION_RATE * main_frame_skip);
+                }
             }
         }
     }

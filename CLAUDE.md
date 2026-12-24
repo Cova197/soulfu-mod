@@ -220,3 +220,13 @@ E confort (valeurs par défaut, onglets). Ordre conseillé : A, C, puis D (avec 
 - Testé sous Linux avec une manette virtuelle SDL (vrais signaux) : menu principal, salle, onglets, cases, réglette, combat, barres de vie. Exe Windows testé avec wine : menus et salle. Pas testé : vraie manette, plusieurs joueurs.
 - Il n'y a plus qu'un jeu : `SoulFu-Mod\soulfu.exe` + `datafile.sdf`. Aucune autre discussion n'a de code en attente à cette date.
 - Version d'avant : `sauvegarde-barre-de-vie`.
+
+## 24/12 : manettes refaites (la DualSense de l'utilisateur ne marchait pas)
+- L'utilisateur joue avec une **DualSense (PS5)**. Le jeu lisait les axes dans l'ordre Xbox : L2 au repos tirait le curseur, le stick droit était pris pour une gâchette.
+- source/gamepad.c (inclus par input.c) : lecture par SDL_GameController, mêmes numéros pour toutes les marques. 1-4 croix/rond/carré/triangle, 5 Create, 7 Options, 8 L3, 9 R3, 10 L1, 11 R1, 20-23 croix directionnelle, 24-25-27-28 stick droit, 26 L2, 29 R2. Une manette inconnue de SDL passe encore par les événements joystick (sans curseur).
+- Stick droit : curseur dans les menus, caméra en jeu, jamais les deux. R3 inverse. Une fenêtre qui a besoin du curseur en jeu appelle `SystemSet(SYS_PADCURSOR, 0, 0, TRUE)` (233) à chaque image. Vitesse en secondes, pas en images.
+- Croix clique sur un menu, sinon garde son action. Options = Echap, Create = F1 (si ces boutons ne sont pas assignés).
+- Course : R1 par défaut. Maintenir, ou appui court pour courir jusqu'à ce que le stick soit lâché.
+- CONFIG.DAT : l'octet course manette (+31) vaut maintenant bouton+128. Plus petit que 128 = ancien réglage, remplacé par les boutons par défaut.
+- Testé sous Linux avec une fausse DualSense (mêmes axes) : menus, Contrôles, réassignation, salle, course, caméra, pause, inventaire. Exe Windows testé avec wine au clavier et à la souris. Pas testé : vraie DualSense, manette Xbox, plusieurs manettes.
+- Version d'avant : `sauvegarde-curseur-manette`.
