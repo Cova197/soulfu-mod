@@ -96,6 +96,7 @@ unsigned short onscreen_draw_count;
 #include "healthbar.c"
 #include "splitscreen.c"
 static void apply_live_options(void);
+static unsigned char pad_cursor_color[MAX_LOCAL_PLAYER][3] = { {255, 160, 160}, {160, 200, 255}, {170, 255, 170}, {255, 240, 130} };
 static void draw_fps(void);
 
 #ifndef _LIB
@@ -382,7 +383,10 @@ if(map_room_data[map_current_room][13] & MAP_ROOM_FLAG_OUTSIDE) {
       j = main_window_order[i];
       main_window_poof_count = 0;
       window3d_order = MAX_WINDOW - ((unsigned char) i);
+      split_i = pad_window_cursor(j);
+      pad_cursor_swap(split_i);
       fast_run_script(main_window_script_start[j], FAST_FUNCTION_REFRESH, main_window_data[j]);
+      pad_cursor_swap(split_i);
 #ifdef DEVTOOL
       if(current_object_data != main_window_data[j])
       {
@@ -502,13 +506,24 @@ if(map_room_data[map_current_room][13] & MAP_ROOM_FLAG_OUTSIDE) {
     }
     color_temp[0] = 255;  color_temp[1] = 255;  color_temp[2] = 255;  color_temp[3] = mouse_alpha;
     display_color_alpha(color_temp);
-    if(mouse_draw)
+    // First the one of the mouse, then the ones of the players (see gamepad.c)...
+    for(split_i = -1; split_i < MAX_LOCAL_PLAYER; split_i++)
+    {
+    if(split_i >= 0 && !(play_game_active && pad_cursor_on[split_i])) continue;
+    if(split_i < 0 && pad_mouse_is_hidden()) continue;
+    pad_cursor_swap(split_i);
+    if(split_i >= 0)
+    {
+      display_pick_texture(texture_ascii);
+      display_color(pad_cursor_color[split_i]);
+    }
+    if(mouse_draw || split_i >= 0)
     {
       x = mouse_x;
       y = mouse_y;
 
       // Draw the cursor
-      if(enchant_cursor_active)
+      if(enchant_cursor_active && split_i < 0)
       {
         display_string(cursor_target, x-7.5f, y-7.5f, 15);
       }
@@ -545,11 +560,13 @@ if(map_room_data[map_current_room][13] & MAP_ROOM_FLAG_OUTSIDE) {
         display_color(white);
         display_pick_texture(texture_ascii);
         display_string(alt_text, x+(script_window_scale*.5f), y+(script_window_scale*0.1f), script_window_scale);
-        if(mouse_text_timer == 0)
+        if(mouse_text_timer == 0 && split_i < 0)
         {
           mouse_text[0] = 0;
         }
       }
+    }
+    pad_cursor_swap(split_i);
     }
 
 

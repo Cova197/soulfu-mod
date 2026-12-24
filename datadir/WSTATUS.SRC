@@ -1753,7 +1753,7 @@ Refresh()
 
 
       // Draw a little status window...
-      TitleBar(TRUE, 0.0, 0.0, name)
+      TitleBar(SystemGet(SYS_SCREENPARAMS, 0, 10) < 2, 0.0, 0.0, name)
       WindowBorder(FALSE, -8.5, 0.0, 17, 2, BORDER_BOX)
       if(mode == MODE_CANNOTRESPAWN)
         // Game over...
@@ -2089,7 +2089,7 @@ Refresh()
 
 
     // Title bar
-    TitleBar(TRUE, 0.0, 0.0, name)
+    TitleBar(SystemGet(SYS_SCREENPARAMS, 0, 10) < 2, 0.0, 0.0, name)
 
 
     // Size of main window...

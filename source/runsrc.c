@@ -1553,7 +1553,9 @@ signed char run_script(unsigned char* address, unsigned char* file_start, unsign
                     case SYS_PADCURSOR:
                         // Tells that a window needs the cursor while playing, so gamepads move it with the right stick...
                         // m is 1 for all of the players, or 2 for the inventory of player j
-                        if(m == 2) pad_items_timer[j&(MAX_LOCAL_PLAYER-1)] = 3;
+                        // ...or 3 when the training menu starts
+                        if(m == 3) pad_menu_player = pad_first_player(TRUE);
+                        else if(m == 2) pad_items_timer[j&(MAX_LOCAL_PLAYER-1)] = 3;
                         else pad_menu_timer = 3;
                         break;
                     case SYS_WINDOWSCALE:
@@ -4694,7 +4696,8 @@ log_message("ERROR:  Membuffer MAPBUFFER requested...");
                     case SYS_PADCURSOR:
                         // k is 0 to know if the cursor is moving, 1 to know if the last click came from a gamepad...
                         if(k == 0) i = (mouse_x != mouse_last_x || mouse_y != mouse_last_y);
-                        else i = pad_last_click;
+                        else if(k == 1) i = pad_last_click;
+                        else i = pad_menu_player;    // 2 is the player who opened the training menu
                         break;
                     case SYS_FASTFUNCTION:
                         // Returns TRUE if a script has the given function...  j is the script, k is the FAST_FUNCTION_ number

@@ -252,3 +252,14 @@ E confort (valeurs par défaut, onglets). Ordre conseillé : A, C, puis D (avec 
 - Corrigé : les octets 112 (mouvement lissé) et 116 (barre de vie) étaient dans le nom du joueur 1 (112 à 127). Ils sont maintenant en 234 et 235. **Ne plus utiliser 112 à 232** ; 236 à 255 sont libres.
 - Testé sous Linux (manettes virtuelles) : 2, 3 et 4 joueurs, inventaires, clavier + souris avec manette, combat, mort et retour, changement de salle forcé, ombres, 16:9, réglage coupé, joueur seul. Exe Windows avec wine : 2 joueurs au clavier. Pas testé : vraie partie à plusieurs, karts, jeu en réseau, carte graphique lente.
 - Version d'avant : `sauvegarde-inventaire`.
+
+## 24/12 : un curseur par joueur, et choix du joueur dans le menu F1
+- L'utilisateur a confirmé que l'écran scindé marche chez lui.
+- source/gamepad.c : à plusieurs, chaque manette a son propre curseur (`pad_cursor[]`, une couleur par joueur) pour son inventaire et pour le menu d'entraînement. `pad_cursor_swap(joueur)` échange ce curseur avec les variables `mouse_...` pendant que la fenêtre tourne (boucle des fenêtres dans soulfu.c), puis remet. Toute nouvelle variable `mouse_...` lue par une fenêtre doit être ajoutée dans `pad_cursor_swap()`.
+- Pause, menu principal, sorts à cible, livre : curseur commun. Seul : curseur commun aussi.
+- Le curseur se place sur le menu qu'on vient d'ouvrir. Celui de la souris est caché si tout le monde joue à la manette.
+- datadir/WTRAIN.SRC : rangée « Joueur 1 / Joueur 2... » en haut (`PlayerButtons()`), pour les armes, les sorts et l'onglet Héros. Celui qui ouvre le menu (`pad_menu_player`) est choisi d'office. Seul son curseur y agit, sa caméra seule s'arrête. Create ou F1 d'un autre joueur lui prend le menu. La souris le reprend en passant dessus.
+- La barre d'un joueur ne se déplace plus à la souris en écran scindé.
+- Testé sous Linux : 2 manettes en même temps (menu F1 et inventaire), clavier + souris avec une manette, manette seule, pause. Exe Windows avec wine : 2 joueurs au clavier, choix d'une arme. Pas testé : 3 ou 4 curseurs, sorts à cible à la souris à plusieurs.
+- Limite : à la manette et à plusieurs, on ne peut pas glisser un objet vers l'inventaire d'un autre joueur.
+- Version d'avant : `sauvegarde-ecran-scinde`.

@@ -882,6 +882,7 @@ void input_read(void)
 
                         // Remember the key...
                         last_key_pressed = key;
+                        if(key == SDL_SCANCODE_F1) pad_menu_player = pad_first_player(TRUE);
                     }
 
 
