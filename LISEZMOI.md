@@ -40,6 +40,8 @@ Tout se change dans **Contrôles**.
 - **Combo de trois coups :** touchez l'ennemi, puis réappuyez en rythme. Le troisième coup est plus fort et repousse.
 - **Combats plus agréables :** les coups ont plus d'impact, les attaques se tournent vers l'ennemi, et on peut sauter ou parer plus tôt après un coup.
 - **Course :** maintenez une touche pour aller plus vite.
+- **Nouvelles animations :** une vraie course, et un mouvement différent pour chaque coup du combo.
+- **Mouvement fluide :** personnages et caméra sont fluides sur les écrans rapides.
 - **Salle d'entraînement :** essayez toutes les armes et tous les sorts, faites venir les ennemis de votre choix et mesurez vos dégâts.
 - **Contrôles plus clairs :** une seule fenêtre, des noms de touches lisibles, et les boutons de la souris.
 - **Plus d'options :** V-Sync, compteur d'images, volume général, son coupé en arrière-plan, vitesse de la caméra et du curseur.

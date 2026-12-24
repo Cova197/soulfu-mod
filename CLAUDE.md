@@ -150,3 +150,30 @@ E confort (valeurs par défaut, onglets). Ordre conseillé : A, C, puis D (avec 
 - SAVELOG.TXT va dans `.soulfu` (`open_savelog()`), sinon plantage à la sauvegarde si le dossier du jeu est protégé.
 - Installateur : pour l'utilisateur seul, dans AppData\\Local\\Programs\\SoulFu Mod. Joueur 1 au clavier par défaut (octet 279 de CONFIG.DAT).
 - Exe Windows testé avec wine : menus, contrôles souris, entraînement, combo, sauvegarde. Pas testé : manette, installateur sur un vrai Windows.
+
+## 24/12 : réanimation après la mort
+- Bug : quand tous les joueurs sont morts, WFADER cache la flèche, et `input_mouse_key()` (input.c) ignorait tout clic quand la flèche est cachée. Un joueur qui attaque à la souris restait bloqué sur l'écran noir ; seules les touches d'action du clavier le ranimaient. Corrigé, aussi pour la partie normale.
+- Salle d'entraînement : retour automatique après 60 images (`TRAINING_RESPAWN_TIME`, WSTATUS.SRC), sans écran noir, sans perte de niveaux ni d'objets, invincible 120 images.
+- Testé sur écran virtuel (Linux), à un joueur : bug reproduit avec l'ancienne version, puis 3 morts de suite en entraînement et une mort en ville ranimée au clic. Pas testé : exe Windows, deux joueurs.
+- Pour tester : le jeu lit $HOME/.soulfu/CONFIG.DAT ; octet 279 = 1 (clavier), 72 = 0 (fenêtre).
+- Version d'avant : `sauvegarde-combo`.
+
+## 24/12 : mouvement lissé et caméra régulière
+- source/smooth.c : le jeu calcule toujours 62,5 fois par seconde ; l'affichage mélange les 2 derniers calculs (personnages, os, ombres, particules, caméra), puis remet les vraies valeurs. Collisions, dégâts et scripts ne sont pas touchés. Retard d'affichage : 16 ms au plus.
+- Caméra : 2 pas par calcul, quel que soit l'écran (avant : 1 pas de plus par image affichée). Vitesse proche de celle d'un écran 60 Hz.
+- common.c : `main_timer_fraction`, temps plus précis que la milliseconde.
+- Case "Smooth motion" dans Options 2 = octet 112 de CONFIG.DAT (0 = activé). Désactivé = ancien affichage et ancienne caméra.
+- Un objet créé dans un emplacement déjà utilisé doit appeler `smooth_forget_character()` ou `smooth_forget_particle()` (fait dans object.c). Déplacement de plus de 5 en un calcul = téléportation, pas de mélange.
+- Mesuré sous Linux en marche continue : images où le personnage est figé, 47 % avant et 0 % après (environ 115 images/s) ; à 60, sauts doubles 3,2 % avant et 0 % après. Valeurs réelles bien remises à chaque image contrôlée (entraînement, attaques, ville).
+- Exe Windows testé avec wine : menu, entraînement, marche, attaques. Pas testé : vrai écran rapide, V-Sync, manette, plusieurs joueurs, monture, changement de salle.
+- Version d'avant : `sauvegarde-reanimation`.
+- Suite prévue : barre de vie des ennemis touchés, signal avant les coups lourds, transitions d'animation, objets rapides.
+
+## 24/12 : animations de course et de combo (réunies avec la réanimation et le mouvement lissé)
+- Branche GitHub `animations` : tout le code, réanimation et mouvement lissé compris. **Repartir de cette branche** (ou du .patch, qui ne contient pas PLAYER.DDD, PLAYERSM.DDD ni CONFIG.DAT) avant toute nouvelle livraison, sinon les animations disparaissent.
+- 224 nouvelles images à la fin de PLAYER.DDD et PLAYERSM.DDD (actions 64 à 72), faites par `tools/anim/make.py datadir` à partir des poses de `tools/anim/moves.py`. On peut le relancer : il remplace ses images.
+- 64 course ; 65/66 coupe ; 67/68 fente (dague, épée courte) ; 69/70 revers ; 71/72 saut et coup écrasant (droite/gauche).
+- charact.c : `character_animation()` choisit les images à montrer. Les scripts voient toujours ACTION_WALK, ACTION_SLASH_RIGHT... Option combo coupée = anciennes animations.
+- Portée identique aux anciens coups (`same_reach()`). Mesuré sur mannequin et rat : chaque coup touche, à 4, 4,7 et 5,2 de distance comme avant ; dagues : rien à 4,7, comme avant.
+- Vérifié pose par pose : soldat, sorcier en robe, petit modèle. Exe Windows testé avec wine en combat. Pas testé : main gauche en jeu, plusieurs joueurs, manette.
+- Version d'avant : `sauvegarde-lissage`.

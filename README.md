@@ -39,6 +39,8 @@ Keys are by position, so on an AZERTY keyboard you move with Z Q S D. Everything
 - **Three-blow combo:** hit, then press attack again in rhythm. The third blow is stronger and pushes the enemy.
 - **Better feel in fights:** hits have more impact, attacks turn toward the enemy, and you can jump or block sooner after a blow.
 - **Sprint:** hold a key to move faster.
+- **New animations:** a real running animation, and a different move for each blow of the combo.
+- **Smooth motion:** characters and camera move smoothly on fast screens.
 - **Training room:** try every weapon and spell, call the enemies you want, and measure your damage.
 - **Clearer controls:** one window with readable key names, and mouse buttons.
 - **More options:** V-Sync, FPS counter, master volume, mute in background, camera and cursor speed.
