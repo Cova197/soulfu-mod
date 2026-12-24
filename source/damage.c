@@ -221,6 +221,7 @@ void damage_character(unsigned short character, unsigned char damage_type, unsig
             if(!friendly_fire && character_data[82] < start_hits && character_data[80] < 255)
             {
                 start_hit_impact(character);
+                health_bar_hit(character, start_hits);
             }
 
 

@@ -725,6 +725,8 @@ unsigned char* render_generate_model_world_data(unsigned char* data, unsigned sh
 void render_rdy_shadow(unsigned char* data, unsigned short frame, float x, float y, float z, unsigned char mode);
 void character_button_function(unsigned short character, unsigned char code, unsigned char button, unsigned char axis);
 float room_heightmap_height_slow(unsigned char* data, float x, float y);
+void health_bar_forget(unsigned short character);
+void health_bar_hit(unsigned short character, unsigned char start_hits);
 void smooth_forget_character(unsigned short character);
 void smooth_forget_particle(unsigned short particle);
 void script_matrix_good_bone(unsigned char bone, unsigned char* data_start, unsigned char* data);
