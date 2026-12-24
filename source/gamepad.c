@@ -225,7 +225,7 @@ int pad_window_cursor(int window)
         script = sdf_find_filetype(name[i], SDF_FILE_IS_RUN);
         if(script && main_window_script_start[window] == sdf_index_get_data(script))
         {
-            if(i && player_device_type[pad_first_player(TRUE)] == PLAYER_DEVICE_KEYBOARD && (mouse_x != mouse_last_x || mouse_y != mouse_last_y) && !mouse_down[0] && !mouse_down[1] && !mouse_down[2])
+            if(i && player_device_type[pad_first_player(TRUE)] == PLAYER_DEVICE_KEYBOARD && !mouse_look && (mouse_x != mouse_last_x || mouse_y != mouse_last_y) && !mouse_down[0] && !mouse_down[1] && !mouse_down[2])
             {
                 // Mouse can always use the training menu, even if it was opened with a gamepad...
                 x = (mouse_x - ((float*) main_window_data[window])[X]) / script_window_scale;

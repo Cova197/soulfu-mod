@@ -22,7 +22,7 @@ Plusieurs sessions de Claude travaillent sur ce jeu, sans se voir. GitHub est la
 12. `CLAUDE.md` : ajouter à la fin, sans réécrire ni effacer les notes des autres.
 
 **Numéros déjà pris** (compléter en en prenant un nouveau)
-- CONFIG.DAT : 92 combo, 94 sprint, 96 tampon, 103-104 caméra et curseur, 105 V-Sync, 106 images/s, 107 volume, 108 muet, 109 impact, 110 visée, 111 annulation, 233 écran scindé, 234 mouvement lissé, 235 barre de vie. Par joueur (256+32×joueur) : +29 à +31 sprint. À éviter : 91, 93, 95, 97 (valent 1 d'origine).
+- CONFIG.DAT : 92 combo, 94 sprint, 96 tampon, 103-104 caméra et curseur, 105 V-Sync, 106 images/s, 107 volume, 108 muet, 109 impact, 110 visée, 111 annulation, 233 écran scindé, 234 mouvement lissé, 235 barre de vie, 236 caméra à la souris. Par joueur (256+32×joueur) : +29 à +31 sprint. À éviter : 91, 93, 95, 97 (valent 1 d'origine).
 - Appels SYS_ : 231 KEYNAME, 232 COMBO. Actions d'animation : 64 à 72. Touches : 500 à 504 (souris).
 - PLAYER.DDD et PLAYERSM.DDD sont binaires, git ne sait pas les réunir : les refaire avec `tools/anim/make.py`.
 
@@ -263,3 +263,11 @@ E confort (valeurs par défaut, onglets). Ordre conseillé : A, C, puis D (avec 
 - Testé sous Linux : 2 manettes en même temps (menu F1 et inventaire), clavier + souris avec une manette, manette seule, pause. Exe Windows avec wine : 2 joueurs au clavier, choix d'une arme. Pas testé : 3 ou 4 curseurs, sorts à cible à la souris à plusieurs.
 - Limite : à la manette et à plusieurs, on ne peut pas glisser un objet vers l'inventaire d'un autre joueur.
 - Version d'avant : `sauvegarde-ecran-scinde`.
+
+## 24/12 : la souris tourne la caméra
+- Demande : la caméra ne marchait pas pour le joueur clavier + souris (les deux boutons servent à attaquer, seul le bouton du milieu tenu la tournait).
+- source/input.c, `mouse_look_update()` : si un joueur au clavier a un bouton de souris assigné, bouger la souris tourne sa caméra (celle de sa vue), la molette zoome. Le curseur est rangé hors de l'écran (`MOUSE_LOOK_AWAY`) : les clics attaquent toujours.
+- Le curseur revient en pause, dans son inventaire, le menu F1, l'enchantement et la saisie de texte. Clic du milieu = libérer ou reprendre le curseur.
+- Case « Mouse camera » dans Options 2 = octet 236 de CONFIG.DAT (0 = activé, 1 = ancien comportement). Vitesse : réglette de caméra (octet 103). 237 à 255 restent libres.
+- WSTATUS.SRC prévient avec `SystemSet(SYS_PADCURSOR, joueur, 0, 2)` quand l'inventaire d'un joueur au clavier est ouvert.
+- Testé sous Linux : seul et à deux, clavier joueur 1 ou 2, plein écran et fenêtre, attaque, inventaire, F1, pause, option éteinte. Exe Windows avec wine : la caméra tourne, mais wine sans gestionnaire de fenêtres donne de faux déplacements (distance au centre) en mode relatif ; ils sont justes avec SDL_MOUSE_RELATIVE_MODE_WARP=1. À CONFIRMER sur le vrai Windows de l'utilisateur.

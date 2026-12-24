@@ -728,6 +728,7 @@ void character_button_function(unsigned short character, unsigned char code, uns
 float room_heightmap_height_slow(unsigned char* data, float x, float y);
 void health_bar_forget(unsigned short character);
 void health_bar_hit(unsigned short character, unsigned char start_hits);
+extern unsigned char mouse_look;
 extern int split_count;
 void split_select(int view);
 int split_view_of_player(int player);
