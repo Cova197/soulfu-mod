@@ -1,5 +1,5 @@
 Menu Principal
-Cadres
+Réglages
 Joueur 
 Progrès
 Message
@@ -13,28 +13,28 @@ Coffre
 Serrure
 Piège
 Jeu Local
-Jeu du Réseau
+Jeu en réseau
 Contrôles
 BUY ME
-Quittez
-Acceptez
-Continuez
-Revenez
+Quitter
+Enregistrer
+Continuer
+Retour
 Achat
 Vendez
-24 Close !!!BAD!!!
+Fermer
 Réseau Cassé
-Dimensn:
+Taille :
 Couleur:
 Gamma  :
 Mode   :
 Fenêtre,Plein
 Son    :
 Musique:
-Texte  :
+Echelle:
 Petit,Moyen,Grand,Enorme
-Note:  Vous devez recommencer après que
-       vous fassiez des changements...
+Note:  Redémarrez le jeu pour que
+       tout soit appliqué...
 Vitesse:
 Entrée :
 Aucun,Clavier,Manette1,Manette2,Manette3,Manette4
@@ -47,18 +47,18 @@ Invent.:
 Matéri.:
 Lent   :
 Rapide :
-Dégât:
-Magie:
-NVO:  
+Vie:
+Mana:
+Niveau:
 Exp:
 MAX
 For:
-Vit:
+Dex:
 Int:
 Ver:
-Arg:
-Def:
-Lier...
+Force:
+Dextérité:
+Intelligence:
 Tous droits réservés
 Ceinture
 Tête
@@ -123,12 +123,12 @@ Clavier
 123 Cela était dégoûtant...
 124 GANDALFALFA a toujours faim...
 125 GANDALFALFA n'a plus faim...
-126 GANDALFALFA s’est évanoui!
+126 GANDALFALFA s'est évanoui!
 127 GANDALFALFA ne peut pas lire l'écriture étrange...
 128 GANDALFALFA a achevé son jeûne.
-129 !!!BAD!!! FRENCH!!!  That item couldn't be equipped...
-130 !!!BAD!!! FRENCH!!!  TOO EXPENSIVE
-131 !!!BAD!!! FRENCH!!!  CANT BE SOLD
+129 Impossible de s'équiper de cet objet...
+130 Cet objet est trop cher...
+131 Cet objet ne peut pas être vendu...
 132 GANDALFALFA ne peut pas manger la viande.
 133 Le panneau dit...
 134 Scellé Pour une Bonne Raison
@@ -177,10 +177,10 @@ Clavier
 177 Réservé
 178 Réservé
 179 Réservé
-Charger le jeu
+Charger
 Outils
 Remerciements
-Vous en voulez encore ?
+Encore plus ?!
 Soyez sympas !
 C'est gratuit !
 Meilleurs scores
@@ -189,9 +189,9 @@ Défense contre les coups
 Défense contre le feu
 Défense de glace
 Défense Acide
-Défense Électrique
-JEU TERMINÉ
-RESPAWN PRÊT
+Défense électrique
+PARTIE FINIE
+PRET A REVENIR
 Acheter  (10$)
 Boutique
 Articles
@@ -201,21 +201,21 @@ Spécial
 Tête
 Corps
 Jambes
-Équipement
+Tenue
 Vertu
-Haut-parleurs inversés
+Son G/D inversé
 Rapide et laid
 Jolies ombres
 Jolie eau
-Lignes de terrain
-Lignes des personnages
+Contour décor
+Contour héros
 Mip Map
-Z Bit :
+Z Bit  :
 Test
 Comment se passe la vidéo ?
 Temps restant : 
-Ça a l'air bien
-Sauvegarder le jeu
+C'est bien
+Sauver
 Slot 1,Slot 2,Slot 3,Slot 4,Slot 5,Slot 6,Slot 7,Slot 8,Slot 9,Slot 10,Slot 11,Slot 12
 !BE NICE !
 MERCI !
@@ -238,15 +238,15 @@ Score
 Classe
 Faire pouf
 L'espoir a failli être perdu...  Presque...
-Ne peut pas sauver
-Vous avez vraiment arrêté ?
+Non sauvé
+Vraiment quitter ?
 Boutique de la souris
 Articles :
 ActionR :
 ActionL :
 Caméra
 Déplacer 
-249 Réservé
+ alliés
 250 Réservé
 251 Réservé
 252 Réservé
@@ -256,7 +256,7 @@ Déplacer
 256 Réservé
 257 Réservé
 258 Réservé
-259 Réservé
+Passer l'intro
 "Tous les animaux sont égaux, mais certains sont plus égaux que d'autres." -George_Orwell
 "Les ruses et la trahison sont la pratique des imbéciles, qui n'ont pas le sens de l'honnêteté." -Benjamin_Franklin
 "Ceux qui votent ne décident de rien.  Ceux qui comptent les votes décident de tout."- Joseph Staline

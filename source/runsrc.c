@@ -4697,6 +4697,7 @@ log_message("ERROR:  Membuffer MAPBUFFER requested...");
                         // k is 0 to know if the cursor is moving, 1 to know if the last click came from a gamepad...
                         if(k == 0) i = (mouse_x != mouse_last_x || mouse_y != mouse_last_y);
                         else if(k == 1) i = pad_last_click;
+                        else if(k == 3) i = (pad_items_timer[j&(MAX_LOCAL_PLAYER-1)] > 0);  // 3 is TRUE if player j has the inventory open
                         else i = pad_menu_player;    // 2 is the player who opened the training menu
                         break;
                     case SYS_FASTFUNCTION:
@@ -6078,7 +6079,7 @@ float_stack_head-=num_float_args;
                 if(i == 0)
                 {
                     // Black text should use the book texture...
-                    display_pick_texture(texture_bookfnt);
+                    display_pick_texture(texture_bublfnt ? texture_bublfnt : texture_bookfnt);
                 }
                 else
                 {

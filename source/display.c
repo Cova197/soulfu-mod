@@ -122,6 +122,7 @@ unsigned char temp_texture_data[512*512*4];  // Temporary memory for loading tex
 unsigned int texture_ascii   = 0;
 unsigned int texture_ascii_ptr = 0;  // Used for drawing joint number particles in modeler...
 unsigned int texture_bookfnt = 0;
+unsigned int texture_bublfnt = 0;  // Same as bookfnt, but with accents instead of the drawings
 unsigned int texture_paper[2]= { 0, 0 };
 unsigned int texture_winalt  = 0;
 unsigned int texture_winside = 0;
@@ -1952,6 +1953,7 @@ signed char display_load_texture(unsigned char* index)
     if(strcmp(filename, "=ASCII") == 0)   texture_ascii    = *((unsigned int*) (data+2));
     if(strcmp(filename, "=ASCII") == 0)   { int _fn = sdf_find_index_by_data(data); texture_ascii_ptr = (_fn != 65535) ? (unsigned int)(_fn + 1) : 0; }
     if(strcmp(filename, "=BOOKFNT") == 0) texture_bookfnt  = *((unsigned int*) (data+2));
+    if(strcmp(filename, "=BUBLFNT") == 0) texture_bublfnt  = *((unsigned int*) (data+2));
     if(strcmp(filename, "=PAPER0") == 0)  texture_paper[0] = *((unsigned int*) (data+2));
     if(strcmp(filename, "=PAPER1") == 0)  texture_paper[1] = *((unsigned int*) (data+2));
     if(strcmp(filename, "WINALT") == 0)   texture_winalt   = *((unsigned int*) (data+2));

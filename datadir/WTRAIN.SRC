@@ -368,6 +368,15 @@ Refresh()
 
   opener = SystemGet(SYS_PADCURSOR, 0, 2)
 
+
+  // With 3 or 4 views the damage meter would be over the inventory...
+  if(!opened && CountPlayers() > 2)
+    i = 0
+    while(i < 4)
+      if(SystemGet(SYS_PADCURSOR, i, 3))
+        return 0
+      i++
+
   TitleBar(TRUE, 0.0, 0.0, Text("Entraînement (F1)", "Training (F1)"))
 
 

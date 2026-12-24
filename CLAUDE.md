@@ -285,6 +285,15 @@ E confort (valeurs par défaut, onglets). Ordre conseillé : A, C, puis D (avec 
 - source/input.c : `input_key_glyph()` (dessins : croix, rond, carré, triangle, souris, flèches) et `input_key_short_name()` (4 lettres). Appels : `SystemGet(SYS_KEYNAME, touche, appareil+512)` et `+256`.
 - Case « Action bar » dans Options 2 = octet 237 de CONFIG.DAT (0 = activé). 238 à 255 restent libres.
 - Pièges des scripts : pas de `cos()` ; une ligne avec trop de parenthèses ne se compile pas (calculer avant dans des variables). Si un script échoue, `make` garde l'ancien datafile.sdf : lire « Error: » dans le journal.
-- Testé sous Linux : seul, 2, 3 et 4 joueurs, clavier, souris, fausses DualSense, 4:3 et 16:9, écran scindé coupé, option coupée. Exe Windows avec wine : 2 joueurs au clavier. Pas testé : manette Xbox, jeu en français, réseau.
+- Testé sous Linux : seul, 2, 3 et 4 joueurs, clavier, souris, fausses DualSense, 4:3 et 16:9, écran scindé coupé, option coupée. Exe Windows avec wine : 2 joueurs au clavier. Pas testé : réseau.
 - Idée restante : le nombre de munitions n'est pas montré avec un arc ou un fusil (il est sur l'objet munitions).
 - Suite prévue de l'interface : alertes (vie basse, mana), aide selon la situation, expérience, icônes à la place des points rouges, conseils de départ.
+
+## 25/12 : bugs d'interface corrigés
+- Textes français : source = language/FRENCH.txt (latin-1, une ligne = un texte, 475 lignes, ne pas en ajouter ni en enlever). datadir/*.LAN est fabriqué par make : ne jamais le modifier. StringLanguage(n) = ligne n. Les majuscules accentuées n'existent pas dans la police (écrire Equipement, Ecran).
+- Corrigés : textes qui débordaient (menu, réglages, quitter), « 259 Réservé », mauvais mots de la fiche du héros, Options 2 traduit (fonction Text() comme dans WTRAIN).
+- Bulles : nouvelle police datadir/=BUBLFNT.PCX (=BOOKFNT + accents à la place des dessins), utilisée pour le texte noir (runsrc.c). Les livres gardent =BOOKFNT.
+- WAUTOMAP.SRC : la carte s'ouvre entièrement dans l'écran, à gauche de son icône.
+- WTRAIN.SRC : à 3 ou 4 joueurs, le compteur fermé est caché tant qu'un inventaire est ouvert (`SystemGet(SYS_PADCURSOR, joueur, 3)`).
+- Manette Xbox (simulée) : la barre d'actions montre bien X A B Y.
+- Reste en anglais : noms des objets et dialogues (ils sont dans les scripts, pas dans language/).

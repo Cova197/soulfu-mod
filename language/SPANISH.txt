@@ -246,7 +246,7 @@ ActionR:
 AcciónL:
 Cámara
 Mover 
-249 Reservado
+ ayudantes
 250 Reservado
 251 Reservado
 252 Reservado
@@ -256,7 +256,7 @@ Mover
 256 Reservado
 257 Reservado
 258 Reservado
-259 Reservado
+Saltar intro
 "Todos los animales son iguales, pero algunos son más iguales que otros."
 "Los trucos y la traición son la práctica de los tontos, que no tienen el sentido común de ser honestos." -Benjamin_Franklin
 "Los que emiten los votos no deciden nada.  Los que cuentan los votos lo deciden todo." -Josef_Stalin

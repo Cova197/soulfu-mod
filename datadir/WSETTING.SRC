@@ -19,6 +19,13 @@
 #define button_two        self.stat06h
 
 //-----------------------------------------------------------------------
+// Picks the text for the language of the game...
+int Text(int text_fr, int text_en)
+  if(SystemGet(SYS_USERLANGUAGE, 0, 0) == FRENCH)
+    return text_fr
+  return text_en
+
+//-----------------------------------------------------------------------
 Spawn()
   int self, file, offset
   self = FindSelf()
@@ -115,13 +122,13 @@ Refresh()
 
     old = FileReadByte("FILE:CONFIG.DAT", 106)
     new = WindowYesBox(old, 0.5, 1.0)
-    WindowString(WHITE, 2.0, 1.0, "Show FPS")
+    WindowString(WHITE, 2.0, 1.0, Text("Afficher les FPS", "Show FPS"))
     if(new != old)
       FileWriteByte("FILE:CONFIG.DAT", 106, new)
 
     old = FileReadByte("FILE:CONFIG.DAT", 108)
     new = WindowYesBox(old, 0.5, 2.0)
-    WindowString(WHITE, 2.0, 2.0, "Mute in background")
+    WindowString(WHITE, 2.0, 2.0, Text("Muet en fond", "Mute in background"))
     if(new != old)
       FileWriteByte("FILE:CONFIG.DAT", 108, new)
 
@@ -129,7 +136,7 @@ Refresh()
     if(FileReadByte("FILE:CONFIG.DAT", 234) == 1)
       old = 0
     new = WindowYesBox(old, 0.5, 3.0)
-    WindowString(WHITE, 2.0, 3.0, "Smooth motion")
+    WindowString(WHITE, 2.0, 3.0, Text("Fluidité", "Smooth motion"))
     if(new != old)
       FileWriteByte("FILE:CONFIG.DAT", 234, 1-new)
 
@@ -137,7 +144,7 @@ Refresh()
     if(FileReadByte("FILE:CONFIG.DAT", 109) == 1)
       old = 0
     new = WindowYesBox(old, 0.5, 6.0)
-    WindowString(WHITE, 2.0, 6.0, "Hit impact")
+    WindowString(WHITE, 2.0, 6.0, Text("Impact des coups", "Hit impact"))
     if(new != old)
       FileWriteByte("FILE:CONFIG.DAT", 109, 1-new)
 
@@ -145,7 +152,7 @@ Refresh()
     if(FileReadByte("FILE:CONFIG.DAT", 110) == 1)
       old = 0
     new = WindowYesBox(old, 0.5, 7.0)
-    WindowString(WHITE, 2.0, 7.0, "Aim assist")
+    WindowString(WHITE, 2.0, 7.0, Text("Aide à la visée", "Aim assist"))
     if(new != old)
       FileWriteByte("FILE:CONFIG.DAT", 110, 1-new)
 
@@ -153,7 +160,7 @@ Refresh()
     if(FileReadByte("FILE:CONFIG.DAT", 111) == 1)
       old = 0
     new = WindowYesBox(old, 0.5, 8.0)
-    WindowString(WHITE, 2.0, 8.0, "Attack cancel")
+    WindowString(WHITE, 2.0, 8.0, Text("Annuler l'attaque", "Attack cancel"))
     if(new != old)
       FileWriteByte("FILE:CONFIG.DAT", 111, 1-new)
 
@@ -161,7 +168,7 @@ Refresh()
     if(FileReadByte("FILE:CONFIG.DAT", 96) == 1)
       old = 0
     new = WindowYesBox(old, 0.5, 9.0)
-    WindowString(WHITE, 2.0, 9.0, "Attack buffer")
+    WindowString(WHITE, 2.0, 9.0, Text("Attaque mémorisée", "Attack buffer"))
     if(new != old)
       FileWriteByte("FILE:CONFIG.DAT", 96, 1-new)
 
@@ -169,7 +176,7 @@ Refresh()
     if(FileReadByte("FILE:CONFIG.DAT", 94) == 1)
       old = 0
     new = WindowYesBox(old, 0.5, 10.0)
-    WindowString(WHITE, 2.0, 10.0, "Sprint")
+    WindowString(WHITE, 2.0, 10.0, Text("Course", "Sprint"))
     if(new != old)
       FileWriteByte("FILE:CONFIG.DAT", 94, 1-new)
 
@@ -177,7 +184,7 @@ Refresh()
     if(FileReadByte("FILE:CONFIG.DAT", 92) == 1)
       old = 0
     new = WindowYesBox(old, 0.5, 11.0)
-    WindowString(WHITE, 2.0, 11.0, "Attack combo")
+    WindowString(WHITE, 2.0, 11.0, Text("Combo d'attaques", "Attack combo"))
     if(new != old)
       FileWriteByte("FILE:CONFIG.DAT", 92, 1-new)
 
@@ -185,7 +192,7 @@ Refresh()
     if(FileReadByte("FILE:CONFIG.DAT", 235) == 1)
       old = 0
     new = WindowYesBox(old, 0.5, 12.0)
-    WindowString(WHITE, 2.0, 12.0, "Enemy health")
+    WindowString(WHITE, 2.0, 12.0, Text("Vie des ennemis", "Enemy health"))
     if(new != old)
       FileWriteByte("FILE:CONFIG.DAT", 235, 1-new)
 
@@ -193,7 +200,7 @@ Refresh()
     if(FileReadByte("FILE:CONFIG.DAT", 233) == 1)
       old = 0
     new = WindowYesBox(old, 0.5, 13.0)
-    WindowString(WHITE, 2.0, 13.0, "Split screen")
+    WindowString(WHITE, 2.0, 13.0, Text("Ecran partagé", "Split screen"))
     if(new != old)
       FileWriteByte("FILE:CONFIG.DAT", 233, 1-new)
 
@@ -201,7 +208,7 @@ Refresh()
     if(FileReadByte("FILE:CONFIG.DAT", 236) == 1)
       old = 0
     new = WindowYesBox(old, 0.5, 14.0)
-    WindowString(WHITE, 2.0, 14.0, "Mouse camera")
+    WindowString(WHITE, 2.0, 14.0, Text("Caméra souris", "Mouse camera"))
     if(new != old)
       FileWriteByte("FILE:CONFIG.DAT", 236, 1-new)
 
@@ -209,20 +216,20 @@ Refresh()
     if(FileReadByte("FILE:CONFIG.DAT", 237) == 1)
       old = 0
     new = WindowYesBox(old, 0.5, 15.0)
-    WindowString(WHITE, 2.0, 15.0, "Action bar")
+    WindowString(WHITE, 2.0, 15.0, Text("Barre d'actions", "Action bar"))
     if(new != old)
       FileWriteByte("FILE:CONFIG.DAT", 237, 1-new)
 
     old = FileReadByte("FILE:CONFIG.DAT", 107)
     if(old == 0)
       old = 255
-    WindowString(WHITE, 0.0, 4.0, "Master :")
+    WindowString(WHITE, 0.0, 4.0, Text("Volume :", "Master :"))
     new = WindowSlider(8.0, 4.0, 12, 1, old)
     if(new == 0)
       new = 1
     FileWriteByte("FILE:CONFIG.DAT", 107, new)
 
-    button_two = ButtonImage(button_two, 0.0, 17.0, 20.0, 2.0, "Back")
+    button_two = ButtonImage(button_two, 0.0, 17.0, 20.0, 2.0, Text("Retour", "Back"))
     if(button_two == 250)
       ButtonSound()
       button_two = 0
@@ -248,7 +255,7 @@ Refresh()
 
   // Button images
   button_one = ButtonImage(button_one, 0.0, 17.0, 14.0, 2.0, StringLanguage(20))
-  button_two = ButtonImage(button_two, 14.0, 17.0, 6.0, 2.0, "More")
+  button_two = ButtonImage(button_two, 14.0, 17.0, 6.0, 2.0, Text("Plus", "More"))
   if(button_two == 250)
     ButtonSound()
     button_two = 0
@@ -256,14 +263,14 @@ Refresh()
 
 
   // Mouse camera sensitivity (middle = original speed)
-  WindowString(WHITE, 0.0, 15.0, "Camera :")
+  WindowString(WHITE, 0.0, 15.0, Text("Caméra :", "Camera :"))
   mouse_speed = WindowSlider(8.0, 15.0, 12, 1, mouse_speed)
   if(mouse_speed == 0)
     mouse_speed = 1
   FileWriteByte("FILE:CONFIG.DAT", 103, mouse_speed)
 
   // Cursor speed (full screen only, a window uses the Windows pointer)
-  WindowString(WHITE, 0.0, 16.0, "Cursor :")
+  WindowString(WHITE, 0.0, 16.0, Text("Curseur:", "Cursor :"))
   cursor_speed = WindowSlider(8.0, 16.0, 12, 1, cursor_speed)
   if(cursor_speed == 0)
     cursor_speed = 1
