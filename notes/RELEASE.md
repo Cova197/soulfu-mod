@@ -9,6 +9,9 @@ First time? Open **Controls** and click **With mouse** if you want to fight with
 - New animations for the sprint and the combo, smooth motion on fast screens
 - Training room with every weapon and spell, enemies to call and a damage meter
 - One clearer controls window, with mouse buttons
+- Gamepads: PlayStation and Xbox layouts, a cursor for the menus, sprint on R1 (RB)
+- Inventory: equipment and stats without a mouse, and the buttons are shown on screen
+- Health bar above the enemies you hit
 - V-Sync, FPS counter, master volume, mute in background, camera and cursor speed
 
 ### Fixed
