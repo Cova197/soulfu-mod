@@ -4706,7 +4706,10 @@ log_message("ERROR:  Membuffer MAPBUFFER requested...");
                         break;
                     case SYS_KEYNAME:
                         // Returns the name of a key or button...  j is the binding, k is the device type
-                        i = (intptr_t) input_key_name(j, k);
+                        // Add 256 for a short name, or 512 for the number of a drawing...
+                        if(k & 512) i = input_key_glyph(j, k & 255);
+                        else if(k & 256) i = (intptr_t) input_key_short_name(j, k & 255);
+                        else i = (intptr_t) input_key_name(j, k);
                         break;
                     default:
                         i = TRUE;

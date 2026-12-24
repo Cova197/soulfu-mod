@@ -13,6 +13,7 @@ First time? Open **Controls** and click **With mouse** if you want to fight with
 - Inventory: equipment and stats without a mouse, and the buttons are shown on screen
 - Split screen for 2 to 4 players, each with their own camera
 - Mouse camera: move the mouse to look around, wheel to zoom, middle click to free the cursor
+- Action bar: what you hold and the button that uses it
 - Health bar above the enemies you hit
 - V-Sync, FPS counter, master volume, mute in background, camera and cursor speed
 

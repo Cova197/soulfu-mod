@@ -278,3 +278,13 @@ E confort (valeurs par défaut, onglets). Ordre conseillé : A, C, puis D (avec 
 - L'utilisateur a confirmé que la caméra à la souris marche chez lui.
 - Reproduit puis corrigé sous Linux (curseur lent au menu, inventaire ouvert avec le vrai pointeur au bord).
 - L'utilisateur a confirmé le 24/12 que tout marche chez lui (écran scindé, curseurs, caméra, mur invisible).
+
+## 24/12 : barre d'actions
+- datadir/WSTATUS.SRC, `ActionBar()` et `ActionSlot()` : 4 cases (spécial 1, main gauche, main droite, spécial 2) avec l'objet équipé et sa touche. La case s'allume tant que la touche est tenue ; rouge si le joueur n'a pas le niveau.
+- Place : des deux côtés de la vie s'il y a la place, au-dessus du nom sinon (2 joueurs en 4:3), en colonnes dans les vues basses (3 et 4 joueurs). Cachée quand l'inventaire du joueur est ouvert.
+- source/input.c : `input_key_glyph()` (dessins : croix, rond, carré, triangle, souris, flèches) et `input_key_short_name()` (4 lettres). Appels : `SystemGet(SYS_KEYNAME, touche, appareil+512)` et `+256`.
+- Case « Action bar » dans Options 2 = octet 237 de CONFIG.DAT (0 = activé). 238 à 255 restent libres.
+- Pièges des scripts : pas de `cos()` ; une ligne avec trop de parenthèses ne se compile pas (calculer avant dans des variables). Si un script échoue, `make` garde l'ancien datafile.sdf : lire « Error: » dans le journal.
+- Testé sous Linux : seul, 2, 3 et 4 joueurs, clavier, souris, fausses DualSense, 4:3 et 16:9, écran scindé coupé, option coupée. Exe Windows avec wine : 2 joueurs au clavier. Pas testé : manette Xbox, jeu en français, réseau.
+- Idée restante : le nombre de munitions n'est pas montré avec un arc ou un fusil (il est sur l'objet munitions).
+- Suite prévue de l'interface : alertes (vie basse, mana), aide selon la situation, expérience, icônes à la place des points rouges, conseils de départ.

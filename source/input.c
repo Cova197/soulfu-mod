@@ -231,6 +231,73 @@ float joystick_position_xy[MAX_JOYSTICK][5];    // -1.0 to 1.0...
 
 
 //-------------------------------------------------------------------------------------------
+// Buttons that are drawn instead of written in the action bar (see WSTATUS.SRC)...  0 if it has to be written
+int input_key_glyph(int key, int device)
+{
+    // 1 cross, 2 circle, 3 square, 4 triangle, 5 left click, 6 middle click, 7 right click, 8 up, 9 down, 10 left, 11 right
+    const char* name;
+    if(device > PLAYER_DEVICE_KEYBOARD)
+    {
+        if(key >= 20 && key <= 23) return key-20+8;
+        name = pad_button_name(key, device-PLAYER_DEVICE_JOYSTICK_1, FALSE);
+        if(name == NULL) return 0;
+        if(!strcmp(name, "Cross")) return 1;
+        if(!strcmp(name, "Circle")) return 2;
+        if(!strcmp(name, "Square")) return 3;
+        if(!strcmp(name, "Triangle")) return 4;
+        return 0;
+    }
+    if(key >= KEY_MOUSE_FIRST && key < KEY_MOUSE_FIRST+3) return key-KEY_MOUSE_FIRST+5;
+    if(key == SDL_SCANCODE_UP) return 8;
+    if(key == SDL_SCANCODE_DOWN) return 9;
+    if(key == SDL_SCANCODE_LEFT) return 10;
+    if(key == SDL_SCANCODE_RIGHT) return 11;
+    return 0;
+}
+
+//-------------------------------------------------------------------------------------------
+char* input_key_short_name(int key, int device)
+{
+    // 4 letters at most, for the action bar...
+    static char name[32];
+    static const struct { short key; const char* en; const char* fr; } special[] =
+    {
+        { SDL_SCANCODE_RETURN, "Ent", "Ent" }, { SDL_SCANCODE_ESCAPE, "Esc", "Ech" }, { SDL_SCANCODE_BACKSPACE, "Back", "Ret" },
+        { SDL_SCANCODE_SPACE, "Spc", "Esp" }, { SDL_SCANCODE_CAPSLOCK, "Caps", "Verr" },
+        { SDL_SCANCODE_LSHIFT, "Shft", "Maj" }, { SDL_SCANCODE_RSHIFT, "Shft", "Maj" },
+        { SDL_SCANCODE_LCTRL, "Ctrl", "Ctrl" }, { SDL_SCANCODE_RCTRL, "Ctrl", "Ctrl" },
+        { SDL_SCANCODE_LALT, "Alt", "Alt" }, { SDL_SCANCODE_RALT, "Alt", "AltG" },
+        { SDL_SCANCODE_INSERT, "Ins", "Ins" }, { SDL_SCANCODE_DELETE, "Del", "Supp" },
+        { SDL_SCANCODE_HOME, "Home", "Deb" }, { SDL_SCANCODE_END, "End", "Fin" },
+        { SDL_SCANCODE_PAGEUP, "PgUp", "PgH" }, { SDL_SCANCODE_PAGEDOWN, "PgDn", "PgB" },
+        { SDL_SCANCODE_KP_ENTER, "NEnt", "NEnt" }, { SDL_SCANCODE_KP_PLUS, "N+", "N+" }, { SDL_SCANCODE_KP_MINUS, "N-", "N-" },
+        { SDL_SCANCODE_KP_MULTIPLY, "N*", "N*" }, { SDL_SCANCODE_KP_DIVIDE, "N/", "N/" }, { SDL_SCANCODE_KP_PERIOD, "N.", "N." },
+        { SDL_SCANCODE_KP_0, "N0", "N0" }, { KEY_MOUSE_FIRST+3, "M4", "S4" }, { KEY_MOUSE_FIRST+4, "M5", "S5" },
+        { 1024, "RS<", "SD<" }, { 1025, "RS^", "SD^" }, { 1026, "LT", "LT" }, { 1027, "RS>", "SD>" }, { 1028, "RSv", "SDv" }, { 1029, "RT", "RT" },
+    };
+    int i, joystick = (device > PLAYER_DEVICE_KEYBOARD);
+    const char* pad = joystick ? pad_button_name(key, device-PLAYER_DEVICE_JOYSTICK_1, FALSE) : NULL;
+
+    if(pad == NULL && key > 0)
+    {
+        repeat(i, (int) (sizeof(special)/sizeof(special[0])))
+        {
+            if(special[i].key == (joystick ? key+1000 : key))
+            {
+                strcpy(name, (user_language == 1) ? special[i].fr : special[i].en);
+                return name;
+            }
+        }
+        if(joystick) sprintf(name, "B%d", key);
+        else if(key >= SDL_SCANCODE_KP_1 && key <= SDL_SCANCODE_KP_9) sprintf(name, "N%d", key-SDL_SCANCODE_KP_1+1);
+        else strcpy(name, input_key_name(key, device));
+    }
+    else strcpy(name, pad ? pad : "-");
+    name[4] = 0;
+    return name;
+}
+
+//-------------------------------------------------------------------------------------------
 #define input_quick_reset_key_buffer() { key_buffer_read = 0;  key_buffer_write = 0; }
 
 //-----------------------------------------------------------------------------------------------

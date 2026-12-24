@@ -83,6 +83,11 @@
 #define HITS_RED    (224<<16)
 #define POISON_GREEN (192<<8)
 #define MANA_BLUE   (255 | (64<<8))
+#define KEY_DARK    ((24<<16) | (12<<8) | 8)
+#define KEY_BLUE    ((120<<16) | (170<<8) | 255)
+#define KEY_RED     ((255<<16) | (90<<8) | 90)
+#define KEY_PINK    ((255<<16) | (140<<8) | 220)
+#define KEY_GREEN   ((80<<16) | (225<<8) | 170)
 
 
 //-----------------------------------------------------------------------
@@ -1468,6 +1473,152 @@ DrawBuySell(float x, float y, int buy)
 
 
 //-----------------------------------------------------------------------
+// Plain rectangle...
+Box(float lx, float ty, float rx, float by, int color, int alpha)
+  WindowMegaImage(lx,ty,  rx,ty,  rx,by,  lx,by,  0.0,0.0,  1.0,1.0,  color, alpha, NULL)
+
+//-----------------------------------------------------------------------
+// Drawing of a button, see input_key_glyph() in input.c...  x and y are the middle
+KeyGlyph(int glyph, float x, float y)
+  int i
+  float lx, ly, rx, ry
+  float lx2, ly2, rx2, ry2
+  if(glyph == 1)
+    WindowMegaImage(x-0.45,y-0.3,  x-0.3,y-0.45,  x+0.45,y+0.3,  x+0.3,y+0.45,  0.0,0.0,  1.0,1.0,  KEY_BLUE, ALPHA_NONE, NULL)
+    WindowMegaImage(x+0.3,y-0.45,  x+0.45,y-0.3,  x-0.3,y+0.45,  x-0.45,y+0.3,  0.0,0.0,  1.0,1.0,  KEY_BLUE, ALPHA_NONE, NULL)
+  if(glyph == 2)
+    i = 0
+    while(i < 360)
+      lx = x + sin(i+90)*0.5
+      ly = y + sin(i)*0.5
+      rx = x + sin(i+120)*0.5
+      ry = y + sin(i+30)*0.5
+      lx2 = x + sin(i+90)*0.32
+      ly2 = y + sin(i)*0.32
+      rx2 = x + sin(i+120)*0.32
+      ry2 = y + sin(i+30)*0.32
+      WindowMegaImage(lx,ly,  rx,ry,  rx2,ry2,  lx2,ly2,  0.0,0.0,  1.0,1.0,  KEY_RED, ALPHA_NONE, NULL)
+      i = i + 30
+  if(glyph == 3)
+    Box(x-0.45, y-0.45, x+0.45, y-0.27, KEY_PINK, ALPHA_NONE)
+    Box(x-0.45, y+0.27, x+0.45, y+0.45, KEY_PINK, ALPHA_NONE)
+    Box(x-0.45, y-0.27, x-0.27, y+0.27, KEY_PINK, ALPHA_NONE)
+    Box(x+0.27, y-0.27, x+0.45, y+0.27, KEY_PINK, ALPHA_NONE)
+  if(glyph == 4)
+    WindowMegaImage(x,y-0.5,  x,y-0.15,  x-0.27,y+0.25,  x-0.55,y+0.42,  0.0,0.0,  1.0,1.0,  KEY_GREEN, ALPHA_NONE, NULL)
+    WindowMegaImage(x,y-0.5,  x+0.55,y+0.42,  x+0.27,y+0.25,  x,y-0.15,  0.0,0.0,  1.0,1.0,  KEY_GREEN, ALPHA_NONE, NULL)
+    WindowMegaImage(x-0.27,y+0.25,  x+0.27,y+0.25,  x+0.55,y+0.42,  x-0.55,y+0.42,  0.0,0.0,  1.0,1.0,  KEY_GREEN, ALPHA_NONE, NULL)
+  if(glyph >= 5 && glyph <= 7)
+    // Mouse with the button to click...
+    Box(x-0.45, y-0.55, x+0.45, y+0.6, WHITE, ALPHA_NONE)
+    Box(x-0.35, y+0.02, x+0.35, y+0.5, KEY_DARK, ALPHA_NONE)
+    Box(x-0.35, y-0.45, x-0.05, y-0.08, KEY_DARK, ALPHA_NONE)
+    Box(x+0.05, y-0.45, x+0.35, y-0.08, KEY_DARK, ALPHA_NONE)
+    if(glyph == 5)
+      Box(x-0.35, y-0.45, x-0.05, y-0.08, YELLOW, ALPHA_NONE)
+    if(glyph == 6)
+      Box(x-0.12, y-0.45, x+0.12, y-0.08, YELLOW, ALPHA_NONE)
+    if(glyph == 7)
+      Box(x+0.05, y-0.45, x+0.35, y-0.08, YELLOW, ALPHA_NONE)
+  if(glyph == 8)
+    WindowMegaImage(x,y-0.45,  x,y-0.45,  x+0.5,y+0.4,  x-0.5,y+0.4,  0.0,0.0,  1.0,1.0,  WHITE, ALPHA_NONE, NULL)
+  if(glyph == 9)
+    WindowMegaImage(x-0.5,y-0.4,  x+0.5,y-0.4,  x,y+0.45,  x,y+0.45,  0.0,0.0,  1.0,1.0,  WHITE, ALPHA_NONE, NULL)
+  if(glyph == 10)
+    WindowMegaImage(x-0.45,y,  x+0.4,y-0.5,  x+0.4,y+0.5,  x-0.45,y,  0.0,0.0,  1.0,1.0,  WHITE, ALPHA_NONE, NULL)
+  if(glyph == 11)
+    WindowMegaImage(x-0.4,y-0.5,  x+0.45,y,  x+0.45,y,  x-0.4,y+0.5,  0.0,0.0,  1.0,1.0,  WHITE, ALPHA_NONE, NULL)
+
+//-----------------------------------------------------------------------
+// One item of the action bar with its button...  Slot is 0 left, 1 right, 2 and 3 specials.  x is the middle, y the top
+ActionSlot(int slot, float x, float y)
+  int self, binding, item_type, color, key, device, glyph, amount, text
+  float width
+  self = FindSelf()
+  binding = FindBinding()
+  item_type = FileReadByte(binding, 242+slot)
+
+
+  // Lights up while the button is held...
+  if(binding.baxis & (16<<slot))
+    Box(x-1.5, y-0.2, x+1.5, y+2.8, YELLOW, ALPHA_NONE)
+  else
+    Box(x-1.4, y-0.1, x+1.4, y+2.7, KEY_DARK, ALPHA_TRANS | 200)
+
+
+  // Red if the player isn't good enough to use it, same as in the inventory...
+  color = WHITE
+  if(SystemGet(SYS_ITEMREGISTRYFLAGS, item_type, 0) != 65535)
+    if(binding.str < SystemGet(SYS_ITEMREGISTRYSTR, item_type, 0) || binding.dex < SystemGet(SYS_ITEMREGISTRYDEX, item_type, 0))
+      color = DARK_RED
+    if(binding.int < SystemGet(SYS_ITEMREGISTRYINT, item_type, 0) || binding.manamax < SystemGet(SYS_ITEMREGISTRYMANA, item_type, 0))
+      color = DARK_RED
+  WindowMegaImage(x-1.3,y,  x+1.3,y,  x+1.3,y+2.6,  x-1.3,y+2.6,  0.0,0.0,  1.0,1.0,  color, ALPHA_NONE, SystemGet(SYS_ITEMREGISTRYICON, item_type, 0))
+  if(SystemGet(SYS_ITEMREGISTRYOVERLAY, item_type, 0))
+    DrawOverlay(x-0.2, y-0.2, 0, SystemGet(SYS_ITEMREGISTRYOVERLAY, item_type, 0), 255, color, 1.0)
+
+
+  // Arrows left...
+  amount = SystemGet(SYS_ITEMREGISTRYAMMO, item_type, 0)
+  if(amount > 0)
+    StringClear(String(0))
+    StringAppendNumber(String(0), amount, 3)
+    WindowString(WHITE, x+1.3-StringLength(String(0)), y+0.1, String(0))
+
+
+  // The button...
+  key = SystemGet(SYS_PLAYERDEVICE, player, slot)
+  device = SystemGet(SYS_PLAYERDEVICE, player, PLAYER_DEVICE_TYPE)
+  glyph = SystemGet(SYS_KEYNAME, key, device+512)
+  if(glyph)
+    Box(x-0.8, y+2.4, x+0.8, y+3.9, KEY_DARK, ALPHA_TRANS | 230)
+    KeyGlyph(glyph, x, y+3.13)
+  else
+    text = SystemGet(SYS_KEYNAME, key, device+256)
+    width = StringLength(text)*0.5
+    Box(x-width-0.2, y+2.6, x+width+0.2, y+3.9, KEY_DARK, ALPHA_TRANS | 230)
+    WindowString(WHITE, x-width, y+2.75, text)
+
+//-----------------------------------------------------------------------
+// Shows what each button does...  On both sides of the hits if there's enough room, or else above the name
+ActionBar()
+  int self, i, count
+  float scale, room
+  self = FindSelf()
+  scale = ((SystemGet(SYS_WINDOWSCALE, 0, 0) * 0.00166666666) + 6.0)
+  WindowBorder(FALSE, -8.5, 0.0, 0, 0, 0)
+  count = 1
+  if(SystemGet(SYS_SCREENPARAMS, 0, 10) < 2)
+    // Everybody is side by side...
+    count = 0
+    i = 0
+    while(i < 4)
+      if(FindByIndex(SystemGet(SYS_LOCALPLAYER, i, 0)))
+        count++
+      i++
+  room = self.x - SystemGet(SYS_SCREENPARAMS, player, 6)
+  if(SystemGet(SYS_SCREENPARAMS, player, 8) - self.x < room)
+    room = SystemGet(SYS_SCREENPARAMS, player, 8) - self.x
+  if(count < 2 && room > (16.8*scale))
+    ActionSlot(2, -6.35, -1.3)
+    ActionSlot(0, -2.85, -1.3)
+    ActionSlot(1, 19.85, -1.3)
+    ActionSlot(3, 23.35, -1.3)
+  else
+    i = SystemGet(SYS_SCREENPARAMS, player, 9) - SystemGet(SYS_SCREENPARAMS, player, 7)
+    if(count < 2 && room > (12.5*scale) && i < 200)
+      // Small view...  Above the name would hide the character
+      ActionSlot(2, -2.5, -5.5)
+      ActionSlot(0, -2.5, -1.3)
+      ActionSlot(3, 19.5, -5.5)
+      ActionSlot(1, 19.5, -1.3)
+    else
+      ActionSlot(2, 3.25, -6.8)
+      ActionSlot(0, 6.75, -6.8)
+      ActionSlot(1, 10.25, -6.8)
+      ActionSlot(3, 13.75, -6.8)
+
+//-----------------------------------------------------------------------
 Spawn()
   int    self
   self = FindSelf()
@@ -2695,6 +2846,12 @@ Refresh()
         SystemSet(SYS_LOCALPLAYERINPUT, player, 0, TRUE)
 
 
+
+
+    // Action bar...  Not with the inventory, since it's all in there
+    if(!gem0 && !gem1 && !gem2 && !gem3 && binding.hits > 0)
+      if(FileReadByte("FILE:CONFIG.DAT", 237) != 1)
+        ActionBar()
 
 
     // Help for the pages...
