@@ -375,11 +375,20 @@ static void mouse_look_update(void)
         if(!menu && mouse_pressed[BUTTON1] && !input_mouse_is_bound(BUTTON1)) mouse_look_flip = !mouse_look_flip;
         look = !menu && !mouse_look_flip;
     }
+
+
+    // In full screen the cursor is moved by the game...  The real pointer has to stay out of it, or else it reaches the
+    // side of the screen before the cursor does, and the cursor stops in the middle as if there was a wall.
+    // The cursor keeps the speed and acceleration of Windows, the camera doesn't
+    if(look != mouse_look || (SDL_GetRelativeMouseMode() == SDL_TRUE) != (look || display_full_screen))
+    {
+        SDL_SetHint(SDL_HINT_MOUSE_RELATIVE_SYSTEM_SCALE, look ? "0" : "1");
+        SDL_SetRelativeMouseMode((look || display_full_screen) ? SDL_TRUE : SDL_FALSE);
+    }
     if(look == mouse_look) return;
 
 
     mouse_look = look;
-    SDL_SetRelativeMouseMode(look ? SDL_TRUE : SDL_FALSE);
     mouse_look_xy[X] = 0.0f;
     mouse_look_xy[Y] = 0.0f;
     mouse_look_first = TRUE;

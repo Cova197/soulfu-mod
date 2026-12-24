@@ -271,3 +271,9 @@ E confort (valeurs par défaut, onglets). Ordre conseillé : A, C, puis D (avec 
 - Case « Mouse camera » dans Options 2 = octet 236 de CONFIG.DAT (0 = activé, 1 = ancien comportement). Vitesse : réglette de caméra (octet 103). 237 à 255 restent libres.
 - WSTATUS.SRC prévient avec `SystemSet(SYS_PADCURSOR, joueur, 0, 2)` quand l'inventaire d'un joueur au clavier est ouvert.
 - Testé sous Linux : seul et à deux, clavier joueur 1 ou 2, plein écran et fenêtre, attaque, inventaire, F1, pause, option éteinte. Exe Windows avec wine : la caméra tourne, mais wine sans gestionnaire de fenêtres donne de faux déplacements (distance au centre) en mode relatif ; ils sont justes avec SDL_MOUSE_RELATIVE_MODE_WARP=1. À CONFIRMER sur le vrai Windows de l'utilisateur.
+
+## 24/12 : curseur bloqué par un « mur invisible »
+- Cause : en plein écran le jeu dessine son propre curseur à partir des déplacements du pointeur Windows (caché). Les deux se décalaient (vitesse du curseur, curseur replacé par le jeu, manette) ; quand le vrai pointeur touchait le bord de l'écran, celui du jeu s'arrêtait.
+- source/input.c, `mouse_look_update()` : en plein écran, mode relatif SDL tout le temps (plus de bord). `SDL_HINT_MOUSE_RELATIVE_SYSTEM_SCALE` garde la vitesse de Windows pour le curseur, pas pour la caméra. En fenêtre, rien ne change.
+- L'utilisateur a confirmé que la caméra à la souris marche chez lui.
+- Reproduit puis corrigé sous Linux (curseur lent au menu, inventaire ouvert avec le vrai pointeur au bord).
