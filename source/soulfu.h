@@ -93,6 +93,7 @@ SF_EXTERN unsigned char update_performed; // =FALSE;   // Do any files need deco
 #define CFG_ENEMY_HEALTH     235   // "Enemy health", 0 = on
 #define CFG_MOUSE_CAMERA     236   // "Mouse camera", 0 = on
 #define CFG_ACTION_BAR       237   // "Action bar", 0 = on
+#define CFG_NEW_EYES         238   // "New eyes", 0 = on
 
 
 

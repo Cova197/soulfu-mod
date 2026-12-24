@@ -845,6 +845,27 @@ int ModelSetup()
   STANDARD.EyeSetup(self+MODEL_EYES_TEX3, self.team)
   ModelAssign(self+MODEL_EYES_COLOR, WHITE)
 
+  // New eyes: one coloured pair per hero class, with a matching eyebrow.
+  // Heroes and their recruited companions only (monsters keep their own).
+  // Options 2, "New eyes" (CFG_NEW_EYES, 0 = on).
+  if((self.team == TEAM_NEUTRAL || self.team == TEAM_GOOD) && FileReadByte("FILE:CONFIG.DAT", CFG_NEW_EYES) == 0)
+    if(self.class == CLASS_SOLDIER)
+      ModelAssign(self+MODEL_EYES_TEX3, "FILE:=EYC0.RGB")
+    if(self.class == CLASS_WIZARD)
+      ModelAssign(self+MODEL_EYES_TEX3, "FILE:=EYC1.RGB")
+    if(self.class == CLASS_HEALER)
+      ModelAssign(self+MODEL_EYES_TEX3, "FILE:=EYC2.RGB")
+    if(self.class == CLASS_GNOME)
+      ModelAssign(self+MODEL_EYES_TEX3, "FILE:=EYC3.RGB")
+    if(self.class == CLASS_ELF)
+      ModelAssign(self+MODEL_EYES_TEX3, "FILE:=EYC4.RGB")
+    if(self.class == CLASS_MYSTIC)
+      ModelAssign(self+MODEL_EYES_TEX3, "FILE:=EYC5.RGB")
+    if(self.class == CLASS_DWARF)
+      ModelAssign(self+MODEL_EYES_TEX3, "FILE:=EYC6.RGB")
+    if(self.class == CLASS_HUBBIN)
+      ModelAssign(self+MODEL_EYES_TEX3, "FILE:=EYC7.RGB")
+
 
 
 
