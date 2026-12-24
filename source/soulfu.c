@@ -92,6 +92,7 @@ unsigned short onscreen_draw_count;
 #include "charact.c"
 #include "network.c"
 #include "runsrc.c"
+#include "smooth.c"
 static void apply_live_options(void);
 static void draw_fps(void);
 
@@ -102,6 +103,7 @@ void main_loop(void)
   int i, j;
   float x, y, brx, bry;
   char* alt_text;
+  unsigned char smooth;
 
 
   log_message("INFO:   Starting main loop");
@@ -173,6 +175,8 @@ void main_loop(void)
       // !!!BAD!!!
 
       // Move characters around...
+      smooth = smooth_active();
+      if(!smooth) smooth_forget_all();
       main_frame_skip = 0;
       if(main_timer_length >= 16)
       {
@@ -181,6 +185,7 @@ void main_loop(void)
         // to catch up on...)
         while(main_timer_length >= 16 && main_frame_skip < 4)
         {
+          if(smooth) smooth_begin_update();
           character_local_player_control();
           if(!pause_active)
           {
@@ -202,7 +207,20 @@ void main_loop(void)
 
           main_timer_length-=16;
           main_game_frame++;
-          main_frame_skip++;
+          if(smooth)
+          {
+            // Camera moves at the same speed as the game, so it doesn't depend on the screen...
+            main_frame_skip++;
+            i = main_frame_skip;
+            main_frame_skip = 1;
+            display_camera_position(1, 0.95f, 0.99f);
+            main_frame_skip = i;
+            smooth_end_update();
+          }
+          else
+          {
+            main_frame_skip++;
+          }
         }
       }
       else
@@ -217,7 +235,8 @@ void main_loop(void)
 
 
       // Figure out the camera position...
-      display_camera_position(main_frame_skip, 0.95f, 0.99f);
+      if(smooth) smooth_draw_start();
+      else display_camera_position(main_frame_skip, 0.95f, 0.99f);
 
 
       // Rotate the camera...
@@ -267,6 +286,7 @@ if(map_room_data[map_current_room][13] & MAP_ROOM_FLAG_OUTSIDE) {
         particle_draw_above_water();
       }
       character_draw_all(FALSE, TRUE);
+      if(smooth) smooth_draw_end();
 
 
 
@@ -296,6 +316,7 @@ if(map_room_data[map_current_room][13] & MAP_ROOM_FLAG_OUTSIDE) {
       pause_active = FALSE;
       display_clear_buffers();
       character_bone_frame_clear();
+      smooth_forget_all();
       main_frame_skip = 0;
       while(main_timer_length >= 16)
       {

@@ -80,10 +80,13 @@ void timer_end()
 //-----------------------------------------------------------------------------------------------
 unsigned int main_timer_length = 0;
 unsigned int main_timer_start_time;
+float main_timer_fraction = 0.0f;       // Part of a msec to add to main_timer_length
+Uint64 main_timer_start_count;
 void main_timer_start()
 {
     // <ZZ> This function is for figuring out how many frames to update...
     main_timer_start_time = SDL_GetTicks();
+    main_timer_start_count = SDL_GetPerformanceCounter();
 }
 
 //-----------------------------------------------------------------------------------------------
@@ -94,7 +97,10 @@ void main_timer_end()
     // <ZZ> This function is for figuring out how slow things are...
     main_timer_end_time = SDL_GetTicks();
     timer_end_length = (main_timer_end_time-main_timer_start_time);
-    main_timer_length += timer_end_length;
+    // SDL_GetTicks() is only exact to 1 msec, which is too much on a fast screen...
+    main_timer_fraction += (float) ((SDL_GetPerformanceCounter()-main_timer_start_count)*1000.0/SDL_GetPerformanceFrequency());
+    main_timer_length += (unsigned int) main_timer_fraction;
+    main_timer_fraction -= (unsigned int) main_timer_fraction;
 
 
     // Do FPS calculations
