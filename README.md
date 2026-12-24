@@ -44,6 +44,7 @@ Keys are by position, so on an AZERTY keyboard you move with Z Q S D. Everything
 - **Training room:** try every weapon and spell, call the enemies you want, and measure your damage.
 - **Enemy health bars:** a small bar appears above an enemy you hit.
 - **Gamepads:** PlayStation and Xbox layouts, with sprint on R1. In menus, the right stick moves the cursor and Cross (A) clicks. Options (Start) pauses.
+- **Better inventory:** reach your equipment and stats without a mouse, with the name of each button on screen.
 - **Clearer controls:** one window with readable key names, and mouse buttons.
 - **More options:** V-Sync, FPS counter, master volume, mute in background, camera and cursor speed.
 

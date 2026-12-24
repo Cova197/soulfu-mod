@@ -230,3 +230,14 @@ E confort (valeurs par défaut, onglets). Ordre conseillé : A, C, puis D (avec 
 - CONFIG.DAT : l'octet course manette (+31) vaut maintenant bouton+128. Plus petit que 128 = ancien réglage, remplacé par les boutons par défaut.
 - Testé sous Linux avec une fausse DualSense (mêmes axes) : menus, Contrôles, réassignation, salle, course, caméra, pause, inventaire. Exe Windows testé avec wine au clavier et à la souris. Pas testé : vraie DualSense, manette Xbox, plusieurs manettes.
 - Version d'avant : `sauvegarde-curseur-manette`.
+
+## 24/12 : inventaire à la manette et au clavier
+- L'utilisateur a confirmé que sa vraie DualSense marche avec la version d'avant.
+- datadir/WSTATUS.SRC. Inventaire ouvert = curseur au stick droit (`SystemSet(SYS_PADCURSOR, joueur, 0, 2)`), pour la manette de ce joueur seulement. L'objet survolé devient l'objet choisi. Croix : appui court = même effet que le bouton, maintenu = glisser. Si le stick gauche ou la croix directionnelle a bougé en dernier, le curseur ne clique plus (`pad_cursor_last`).
+- Équipement accessible (`equip_sel` 242 à 248) : à côté des objets si un seul joueur et assez de place (`equip_side`), sinon page à part. N'importe quel bouton enlève l'objet.
+- Bouton de course = page suivante (`PLAYER_DEVICE_BUTTON_PAGE` 10, `SetPage()`, `NextPage()`) : objets, équipement, caractéristiques + vertus.
+- Potions, nourriture : les 2 boutons de main utilisent, les 2 boutons d'action équipent (avant : impossible à équiper sans souris).
+- Aide affichée (`ItemTip()`, `TipLine()`), avec les vrais noms des boutons, en français ou en anglais. Souris : le nom s'affiche au survol.
+- Nouvelles lectures : `SystemGet(SYS_PADCURSOR, 0, 0/1)` curseur bouge / dernier clic manette ; `SystemGet(SYS_FASTFUNCTION, script, n)` = le script a cette fonction. Variables de fenêtre prises : stat09 et stat10. String(2) et String(3) servent à l'aide.
+- Testé sous Linux avec une fausse DualSense : survol, utiliser, équiper, enlever, glisser, jeter, acheter, montée de niveau, écran large ; au clavier : navigation et pages. Exe Windows testé avec wine au clavier. Boutique testée en la forçant dans la salle d'entraînement. Pas testé : plusieurs joueurs, boutique d'une vraie ville, animaux à vendre.
+- Version d'avant : `sauvegarde-manette`.

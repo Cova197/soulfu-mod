@@ -44,8 +44,10 @@
 #define shop_x    self.stat06w
 #define shop_y    self.stat07w
 #define dead_timer self.stat08w    // Frames since defeat, training room only
-// stat09w unused
-// stat10w unused
+#define equip_sel self.stat09l      // Equipment slot chosen with the joystick or the keys (242 to 248), 0 if it's an item
+#define equip_side self.stat09h     // 1 if equipment is drawn on the left of the items, 2 on the right, 0 above
+#define page_mode self.stat10l      // TRUE if a page without items was opened with the page button
+#define pick_timer self.stat10h     // Time since an item was picked up
 #define icon_from self.stat11w
 #define button2   self.stat12l
 #define button3   self.stat12h
@@ -426,6 +428,332 @@ GetSlotFlags(int slot)
   return 65535
 
 //-----------------------------------------------------------------------
+// Name of the button or key that a player uses...  Only valid until the next call
+int KeyLabel(int button)
+  int self
+  self = FindSelf()
+  return SystemGet(SYS_KEYNAME, SystemGet(SYS_PLAYERDEVICE, player, button), SystemGet(SYS_PLAYERDEVICE, player, PLAYER_DEVICE_TYPE))
+
+//-----------------------------------------------------------------------
+// Some characters can't wear all of the armor...
+int EquipAllowed(int slot)
+  int binding
+  binding = FindBinding()
+  if(slot == 246)
+    return (binding.sflags & SCRIPT_ALLOW_HELM)
+  if(slot == 247)
+    return (binding.sflags & SCRIPT_ALLOW_BODY)
+  if(slot == 248)
+    return (binding.sflags & SCRIPT_ALLOW_LEGS)
+  return TRUE
+
+//-----------------------------------------------------------------------
+// Finds an armor slot on a row, or the closest one...  0 if there aren't any
+int ArmorSlot(int row)
+  if(EquipAllowed(246+row))
+    return (246+row)
+  if(EquipAllowed(247))
+    return 247
+  if(EquipAllowed(246))
+    return 246
+  if(EquipAllowed(248))
+    return 248
+  return 0
+
+//-----------------------------------------------------------------------
+// Goes from the equipment to the items next to it, or to the other end if they aren't shown...
+LeaveEquipment(int row, int going_left)
+  int self
+  self = FindSelf()
+  if(gem3)
+    equip_sel = 0
+    joy_y = 5+row
+    joy_x = 0
+    if(going_left)
+      joy_x = 5
+  else
+    equip_sel = 242
+    if(row > 0)
+      equip_sel = 244
+    if(going_left)
+      equip_sel = ArmorSlot(row)
+      if(equip_sel == 0)
+        equip_sel = 243
+
+//-----------------------------------------------------------------------
+// Goes from the items to the armor...
+EnterEquipment(int row, int going_left)
+  int self
+  self = FindSelf()
+  equip_sel = 242
+  if(row > 0)
+    equip_sel = 244
+  if(going_left)
+    equip_sel = ArmorSlot(row)
+    if(equip_sel == 0)
+      equip_sel = 243
+
+//-----------------------------------------------------------------------
+// Moves the selection in the equipment...  2 columns for the hands & specials, 1 for the armor
+MoveEquipment(int dirx, int diry)
+  int self, old, i
+  self = FindSelf()
+  old = equip_sel
+  if(dirx > 0)
+    if(old == 242 || old == 244)
+      equip_sel = old+1
+    else
+      if(old < 246)
+        i = 0
+        if(old == 245)
+          i = 1
+        equip_sel = ArmorSlot(i)
+        if(equip_sel == 0)
+          LeaveEquipment(i, FALSE)
+      else
+        LeaveEquipment(old-246, FALSE)
+  if(dirx < 0)
+    if(old == 243 || old == 245)
+      equip_sel = old-1
+    else
+      if(old < 246)
+        i = 0
+        if(old == 244)
+          i = 1
+        LeaveEquipment(i, TRUE)
+      else
+        equip_sel = 245
+        if(old == 246)
+          equip_sel = 243
+  if(diry != 0)
+    if(old < 244)
+      equip_sel = old+2
+    else
+      if(old < 246)
+        equip_sel = old-2
+      else
+        i = 0
+        while(i < 3)
+          old = old+diry
+          if(old > 248)
+            old = 246
+          if(old < 246)
+            old = 248
+          if(EquipAllowed(old))
+            equip_sel = old
+            i = 3
+          i++
+
+//-----------------------------------------------------------------------
+// Picks a page of the inventory for the joystick or the keys...
+// 0 is items (with the equipment next to it if there's room), 1 is equipment, 2 is stats & virtues
+SetPage(int new_page)
+  int self, i, count
+  float scale, screenx
+  self = FindSelf()
+  gem0 = FALSE
+  gem1 = FALSE
+  gem2 = FALSE
+  gem3 = FALSE
+  equip_sel = 0
+  equip_side = 0
+  page_mode = TRUE
+  joy_timer = 0
+  if(new_page == 0)
+    page_mode = FALSE
+    gem3 = TRUE
+    if(joy_x > 5)
+      joy_x = 5
+    if(joy_y < 5)
+      joy_y = 5
+    if(joy_y > 7)
+      joy_y = 7
+    // The other players need the room for their own windows...
+    count = 0
+    i = 0
+    while(i < 4)
+      if(FindByIndex(SystemGet(SYS_LOCALPLAYER, i, 0)))
+        count++
+      i++
+    if(count < 2)
+      scale = ((SystemGet(SYS_WINDOWSCALE, 0, 0) * 0.00166666666) + 6.0)
+      screenx = SystemGet(SYS_SCREENPARAMS, 0, 2)
+      if(self.x + (27.8*scale) < screenx)
+        equip_side = 2
+      if(self.x - (27.8*scale) > 0.0)
+        equip_side = 1
+      if(equip_side)
+        gem2 = TRUE
+  if(new_page == 1)
+    gem2 = TRUE
+    equip_sel = 242
+  if(new_page == 2)
+    gem0 = TRUE
+    gem1 = TRUE
+    joy_x = 0
+    joy_y = 0
+  JustifyVertical(self, TRUE)
+
+//-----------------------------------------------------------------------
+NextPage()
+  int self
+  self = FindSelf()
+  if(gem3)
+    if(gem2)
+      SetPage(2)
+    else
+      SetPage(1)
+  else
+    if(gem2)
+      SetPage(2)
+    else
+      SetPage(0)
+
+//-----------------------------------------------------------------------
+// One line of help, kept inside of the screen...  x is the middle, offset is where the panel starts
+TipLine(float x, float y, float offset, int color, int text)
+  int self
+  float lx, rx, scale, edge
+  self = FindSelf()
+  scale = ((SystemGet(SYS_WINDOWSCALE, 0, 0) * 0.00166666666) + 6.0)
+  lx = x - (StringLength(text)*0.5) - 0.5
+  edge = (SystemGet(SYS_SCREENPARAMS, 0, 2) - self.x)/scale - offset - StringLength(text) - 1.0
+  if(lx > edge)
+    lx = edge
+  edge = (0.0 - self.x)/scale - offset
+  if(lx < edge)
+    lx = edge
+  rx = lx + StringLength(text) + 1.0
+  WindowMegaImage(lx,y,  lx+0.5,y,  lx+0.5,y+1.25,  lx,y+1.25,  0.0,0.0,  0.02,1.0,  WHITE, ALPHA_TRANS | 230, "FILE:WINALT.RGB")
+  WindowMegaImage(lx+0.5,y,  rx-0.5,y,  rx-0.5,y+1.25,  lx+0.5,y+1.25,  0.02,0.0,  0.98,1.0,  WHITE, ALPHA_TRANS | 230, "FILE:WINALT.RGB")
+  WindowMegaImage(rx-0.5,y,  rx,y,  rx,y+1.25,  rx-0.5,y+1.25,  0.98,0.0,  1.00,1.0,  WHITE, ALPHA_TRANS | 230, "FILE:WINALT.RGB")
+  WindowString(color, lx+0.5, y+0.125, text)
+
+//-----------------------------------------------------------------------
+// TRUE if an item is used right away from the inventory...  Spells are always equipped with the joystick or the keys
+int IsUsable(int item_type)
+  if(item_type >= ITEM_AMMO_10 && item_type < ITEM_LETTER)
+    return FALSE
+  if(SystemGet(SYS_ITEMREGISTRYMANA, item_type, 0) > 0)
+    return FALSE
+  return SystemGet(SYS_FASTFUNCTION, SystemGet(SYS_ITEMREGISTRYSCRIPT, item_type, 0), FAST_FUNCTION_DIRECTUSAGE)
+
+//-----------------------------------------------------------------------
+// FALSE for the items that are drawn in red...
+int CanEquip(int item_type, int flags)
+  int binding
+  binding = FindBinding()
+  if(binding.str < SystemGet(SYS_ITEMREGISTRYSTR, item_type, 0) || binding.dex < SystemGet(SYS_ITEMREGISTRYDEX, item_type, 0))
+    return FALSE
+  if(binding.int < SystemGet(SYS_ITEMREGISTRYINT, item_type, 0) || binding.manamax < SystemGet(SYS_ITEMREGISTRYMANA, item_type, 0))
+    return FALSE
+  if((flags & ITEM_FLAG_HELM) && !EquipAllowed(246))
+    return FALSE
+  if((flags & ITEM_FLAG_BODY) && !EquipAllowed(247))
+    return FALSE
+  if((flags & ITEM_FLAG_LEGS) && !EquipAllowed(248))
+    return FALSE
+  return TRUE
+
+//-----------------------------------------------------------------------
+// Adds "Button: " to the help...
+TipButton(int button)
+  if(StringLength(String(2)) > 0)
+    StringAppend(String(2), "  ", 256)
+  StringAppend(String(2), KeyLabel(button), 256)
+  StringAppend(String(2), WTRAIN.Text(" : ", ": "), 256)
+
+//-----------------------------------------------------------------------
+// Name of the chosen item, and what the buttons do with it...  x & y are the corner of its icon
+ItemTip(float x, float y, float offset, int slot, int above)
+  int self, binding, item_type, price, flags, i, found
+
+  self = FindSelf()
+  binding = FindBinding()
+  if(slot < 224)
+    item_type = FileReadByte(self, slot)
+  else
+    item_type = ITEM_NONE
+    if(slot < 254)
+      item_type = FileReadByte(binding, slot)
+  StringClear(String(2))
+  StringClear(NAME_STRING)
+  if(item_type != ITEM_NONE)
+    SystemGet(SYS_ITEMREGISTRYNAME, item_type, 0)
+    price = SystemGet(SYS_ITEMREGISTRYPRICE, item_type, 0)
+    flags = SystemGet(SYS_ITEMREGISTRYFLAGS, item_type, 0)
+    if(shop_on && gem3)
+      if(price < 0)
+        StringAppend(NAME_STRING, WTRAIN.Text(" (invendable)", " (can't sell)"), 256)
+      else
+        if(slot >= 224 && item_type != ITEM_GOLD_BAR)
+          price = price>>1
+        StringAppend(NAME_STRING, " ($", 256)
+        StringAppendNumber(NAME_STRING, price, 256)
+        StringAppend(NAME_STRING, ")", 256)
+        TipButton(PLAYER_DEVICE_BUTTON_LEFT)
+        if(slot < 224)
+          StringAppend(String(2), WTRAIN.Text("acheter", "buy"), 256)
+        else
+          StringAppend(String(2), WTRAIN.Text("vendre", "sell"), 256)
+    else
+      if(garbage_mode)
+        if(price >= 0 && slot < 240)
+          TipButton(PLAYER_DEVICE_BUTTON_SPECIAL2)
+          StringAppend(String(2), WTRAIN.Text("jeter", "throw away"), 256)
+      else
+        if(slot > 241)
+          TipButton(PLAYER_DEVICE_BUTTON_LEFT)
+          StringAppend(String(2), WTRAIN.Text("enlever", "take off"), 256)
+        else
+          if(IsUsable(item_type))
+            TipButton(PLAYER_DEVICE_BUTTON_LEFT)
+            StringAppend(String(2), WTRAIN.Text("utiliser", "use"), 256)
+            TipButton(PLAYER_DEVICE_BUTTON_SPECIAL1)
+            StringAppend(String(2), WTRAIN.Text("équiper", "equip"), 256)
+          else
+            if(!CanEquip(item_type, flags))
+              StringAppend(String(2), WTRAIN.Text("Impossible à équiper", "Can't be equipped"), 256)
+            else
+              if(flags & (ITEM_FLAG_HELM | ITEM_FLAG_BODY | ITEM_FLAG_LEGS))
+                TipButton(PLAYER_DEVICE_BUTTON_LEFT)
+                StringAppend(String(2), WTRAIN.Text("porter", "wear"), 256)
+              else
+                // Each button equips its own slot...
+                found = 0
+                i = 0
+                while(i < 4)
+                  if(flags & GetSlotFlags(242+i))
+                    found++
+                  i++
+                if(found == 4)
+                  StringAppend(String(2), WTRAIN.Text("Un des 4 boutons : équiper", "Any of the 4 buttons: equip"), 256)
+                else
+                  i = 0
+                  while(i < 4)
+                    if(flags & GetSlotFlags(242+i))
+                      if(StringLength(String(2)) > 0)
+                        StringAppend(String(2), " / ", 256)
+                      StringAppend(String(2), KeyLabel(i), 256)
+                    i++
+                  StringAppend(String(2), WTRAIN.Text(" : équiper", ": equip"), 256)
+  else
+    if(slot == 254 && !shop_on)
+      StringAppend(NAME_STRING, WTRAIN.Text("Poubelle", "Trash"), 256)
+      StringAppend(String(2), WTRAIN.Text("Sur un objet, maintenir ", "On an item, hold "), 256)
+      StringAppend(String(2), KeyLabel(PLAYER_DEVICE_BUTTON_ITEMS), 256)
+
+  // The buttons are drawn at the top of the window, so they don't hide the other items...
+  StringClear(String(3))
+  StringAppend(String(3), String(2), 256)
+  x = x+1.5
+  y = y+3.6
+  if(above)
+    y = y-5.35
+  if(StringLength(NAME_STRING) > 0)
+    TipLine(x, y, offset, WHITE, NAME_STRING)
+
+//-----------------------------------------------------------------------
 int IconSwap(int icon1, int icon2)
   // Actually switches inventory/equipment items for the
   // character...  Return code tells whether it worked or not...
@@ -696,7 +1024,33 @@ int RowIcon(int icon_index, float x, float y)
 
   // Figure funky stuff for joystick/keyboard access mode...
   joy_index = 0
-  if(joy_mode)
+  if(joy_mode && icon_drag == 0)
+    // The cursor chooses items too...
+    msx = SystemGet(SYS_CURSORPOS, 0, 0) * 0.01
+    msy = SystemGet(SYS_CURSORPOS, 0, 1) * 0.01
+    if(msx > x && msy > y && msx < (x+3.0) && msy < (y+3.0))
+      if(SystemGet(SYS_PADCURSOR, 0, 0))
+        equip_sel = 0
+        if(icon_index < 224)
+          joy_x = icon_index-140
+          joy_y = 8
+        if(icon_index >= 224 && icon_index < 230)
+          joy_x = icon_index-224
+          joy_y = 5
+        if(icon_index >= 230 && icon_index < 236)
+          joy_x = icon_index-230
+          joy_y = 6
+        if(icon_index >= 236 && icon_index < 240)
+          joy_x = icon_index-235
+          joy_y = 7
+        if(icon_index > 253)
+          joy_x = (icon_index-254)*5
+          joy_y = 7
+        if(icon_index > 241 && icon_index < 249)
+          equip_sel = icon_index
+  if(joy_mode && equip_sel)
+    joy_index = equip_sel
+  if(joy_mode && !equip_sel)
     if(joy_x >= 0 && joy_x <= 5)
       if(joy_y >= 5 && joy_y <= 8)
         joy_index = 224 + joy_x + ((joy_y-5)*6)
@@ -780,7 +1134,7 @@ int RowIcon(int icon_index, float x, float y)
 
 
 
-  if(icon_drag == icon_index || icon_index == joy_index)
+  if(icon_drag == icon_index || (mouseover && icon_drag == 0 && icon_index != joy_index))
     if(SystemGet(SYS_ITEMREGISTRYNAME, item_type, 0))
       if(shop_on && gem3)
         price = SystemGet(SYS_ITEMREGISTRYPRICE, item_type, 0)
@@ -799,6 +1153,9 @@ int RowIcon(int icon_index, float x, float y)
 
 
 
+  if(mouseover && name_valid && icon_drag == 0 && !joy_mode)
+    // Show the name under the mouse, without having to pick the item up...
+    SystemSet(SYS_MOUSETEXT, 0, 0, NAME_STRING)
   if(icon_drag == icon_index)
     // Write the item name into the mouse text, but not if
     // we're pointin' at a character...
@@ -816,13 +1173,10 @@ int RowIcon(int icon_index, float x, float y)
     offx = 0.5
     offy = 2.5
   else
-    if(mouseover || (icon_index == joy_index))
+    if((mouseover && (!joy_mode || icon_drag)) || (icon_index == joy_index))
       WindowMegaImage(x-0.5,y-0.5,  x+3.5,y-0.5,  x+3.5,y+3.5,  x-0.5,y+3.5,  0.0,0.0,  1.0,1.0,  color, ALPHA_NONE, image_file)
       click = WindowImage(x-0.5, y-0.5, 4.0, 4.0, NULL, NULL, 0)
       if(icon_index == joy_index)
-        if(name_valid)
-          // Draw a Mouse Text looking thing under the icon...
-          MockText(x+1.5, y+4.0, NAME_STRING)
         DrawHighlight(x-0.5, y-0.5, timer, color)
         if(garbage_mode)
           // Draw a little garbage can over icon...
@@ -830,6 +1184,9 @@ int RowIcon(int icon_index, float x, float y)
         if(shop_on && gem3)
           // Draw a little buy/sell thing over icon...
           draw_coins = TRUE
+          price = -1
+          if(item_type != ITEM_NONE)
+            price = SystemGet(SYS_ITEMREGISTRYPRICE, item_type, 0)
       offx = 0.5
       offy = 2.5
     else
@@ -874,6 +1231,10 @@ int RowIcon(int icon_index, float x, float y)
       icon_drop = FALSE
       if(icon_pick != icon_index || icon_from != 65535)
         IconSwap(icon_pick, icon_index)
+      else
+        if(joy_mode && icon_index == joy_index && pick_timer < 20 && SystemGet(SYS_PADCURSOR, 0, 1))
+          // Tapped with the cursor of a gamepad...  Same thing as choosing it with the stick
+          joy_hit = PLAYER_DEVICE_BUTTON_LEFT
 
 
 
@@ -891,6 +1252,7 @@ int RowIcon(int icon_index, float x, float y)
         icon_drag = icon_index
         icon_drop = FALSE
         icon_from = 65535
+        pick_timer = 0
         ButtonSound()
   else
     if(joy_hit < 4 && joy_index == icon_index && icon_drag != icon_index)
@@ -930,12 +1292,30 @@ int RowIcon(int icon_index, float x, float y)
                 icon_from = 65535 // Just in case
                 IconSwap(icon_index, 140)
             else
-              // Try to do the direct usage for this item...
-              SystemSet(SYS_ITEMINDEX, 0, 0, item_type)
-              item_script = SystemGet(SYS_ITEMREGISTRYSCRIPT, item_type, 0)
-              SystemSet(SYS_KEEPITEM, 0, 0, TRUE)
-              SystemSet(SYS_FASTFUNCTION, self, item_script, FAST_FUNCTION_DIRECTUSAGE)
-              if(SystemGet(SYS_FASTFUNCTIONFOUND, 0, 0))
+              if(icon_index > 241)
+                // Take off a piece of equipment...  Look for an open slot
+                i = 224
+                while(i < 240)
+                  if(FileReadByte(binding, i) == ITEM_NONE)
+                    icon_from = 65535 // Just in case
+                    IconSwap(icon_index, i)
+                    i = 250
+                  i++
+                if(i == 240)
+                  // No room left in inventory...
+                  BuzzerSound()
+                return item_type
+
+
+              // Try to do the direct usage for this item...  But the last 2 buttons always equip
+              worked = FALSE
+              if(joy_hit < 2 || !IsUsable(item_type))
+                SystemSet(SYS_ITEMINDEX, 0, 0, item_type)
+                item_script = SystemGet(SYS_ITEMREGISTRYSCRIPT, item_type, 0)
+                SystemSet(SYS_KEEPITEM, 0, 0, TRUE)
+                SystemSet(SYS_FASTFUNCTION, self, item_script, FAST_FUNCTION_DIRECTUSAGE)
+                worked = SystemGet(SYS_FASTFUNCTIONFOUND, 0, 0)
+              if(worked)
                 // Use up the item if DirectUsage said it's a one use type of thing...
                 if(SystemGet(SYS_KEEPITEM, 0, 0) == FALSE)
                   FileWriteByte(binding, icon_index, ITEM_NONE)
@@ -1097,6 +1477,10 @@ Spawn()
   joy_timer = 0
   garbage_mode = FALSE
   garbage_timer = 0
+  equip_sel = 0
+  equip_side = 0
+  page_mode = FALSE
+  pick_timer = 0
   self.binding = SystemGet(SYS_LOCALPLAYER, player, 0)
   JustifyVertical(self, TRUE)
 
@@ -1168,7 +1552,7 @@ JustifyVertical(int self, int force)
   size = size + 0.75
   if(gem1)
     size = size+7.75
-  if(gem2)
+  if(gem2 && !equip_side)
     size = size+11.75
   if(gem3)
     size = size+11.75
@@ -1213,6 +1597,8 @@ int SpecialDragDropStuff()
   if(binding)
     icon_drop = FALSE
     if(icon_drag)
+      if(pick_timer < 100)
+        pick_timer = pick_timer + SystemGet(SYS_MAINFRAMESKIP, 0, 0)
       x = SystemGet(SYS_CURSORPOS, 0, 0)*0.01
       y = SystemGet(SYS_CURSORPOS, 0, 1)*0.01
       c = SystemGet(SYS_CURSORBUTTONDOWN, 0, 0)
@@ -1439,6 +1825,9 @@ Refresh()
 
     // Inventory access with keyboard/joystick...  Can you say funky?
     if(SystemGet(SYS_LOCALPLAYERINPUT, player, PLAYER_DEVICE_BUTTON_ITEMS) && spawn_delay == 0)
+      equip_sel = 0
+      equip_side = 0
+      page_mode = FALSE
       if(shop_on && gem3)
         garbage_timer = 0
         if(joy_mode)
@@ -1489,16 +1878,7 @@ Refresh()
             gem3 = FALSE
           else
             // Inventory Access
-            if(joy_x > 5)
-              joy_x = 5
-            if(joy_y < 5)
-              joy_y = 5
-            if(joy_y > 7)
-              joy_y = 7
-            gem0 = FALSE
-            gem1 = FALSE
-            gem2 = FALSE
-            gem3 = TRUE
+            SetPage(0)
           JustifyVertical(self, TRUE)
 
 
@@ -1530,13 +1910,30 @@ Refresh()
             garbage_timer = 255
             JustifyVertical(self, TRUE)
     else
-      if(joy_mode && !gem3 && !shop_on && (binding.statpts == 0 || !gem0))
+      if(joy_mode && !gem3 && !shop_on && !page_mode && (binding.statpts == 0 || !gem0))
         gem0 = FALSE
         gem1 = FALSE
         gem2 = FALSE
         joy_mode = FALSE
         JustifyVertical(self, TRUE)
         SystemSet(SYS_LOCALPLAYERINPUT, player, 0, TRUE)
+
+
+
+
+    StringClear(String(3))
+    if(!joy_mode || shop_on)
+      equip_sel = 0
+      equip_side = 0
+      page_mode = FALSE
+    if(joy_mode)
+      // Let gamepads move the cursor...
+      SystemSet(SYS_PADCURSOR, player, 0, 2)
+      if(SystemGet(SYS_LOCALPLAYERINPUT, player, PLAYER_DEVICE_BUTTON_PAGE) && !shop_on && icon_drag == 0)
+        ButtonSound()
+        NextPage()
+    if(!gem2)
+      equip_sel = 0
 
 
 
@@ -1561,38 +1958,68 @@ Refresh()
         joy_hit = PLAYER_DEVICE_BUTTON_SPECIAL2
       x = SystemGet(SYS_LOCALPLAYERINPUT, player, PLAYER_DEVICE_BUTTON_MOVE_LEFT)
       y = SystemGet(SYS_LOCALPLAYERINPUT, player, PLAYER_DEVICE_BUTTON_MOVE_UP)
+      if(icon_drag)
+        // Don't lose the item that's being dragged...
+        x = 0.0
+        y = 0.0
       if(joy_timer > 20)
-        lowy = 5
-        highy = 4
-        if(gem0 && binding.statpts > 0)
-          lowy = 0
-        if(gem3)
-          highy = 7
-        if(shop_on && gem3)
-          highy = 9
-        if(joy_y >= 5)
+        // Goes faster when the stick is held...
+        temp = 1
+        if(joy_timer < 50)
+          temp = 11
+        if(equip_sel)
           if(x < -50.0)
-            joy_timer = 1
-            joy_x--
-            if(joy_x > 128)
-              joy_x = 5
-          if(x > 50.0)
-            joy_timer = 1
-            joy_x++
-            if(joy_x > 5)
-              joy_x = 0
-        if(y < -50.0)
-          joy_timer = 1
-          if(joy_y-1 < lowy)
-            joy_y = highy
+            joy_timer = temp
+            MoveEquipment(-1, 0)
           else
-            joy_y--
-        if(y > 50.0)
-          joy_timer = 1
-          if(joy_y+1 > highy)
-            joy_y = lowy
-          else
-            joy_y++
+            if(x > 50.0)
+              joy_timer = temp
+              MoveEquipment(1, 0)
+            else
+              if(y < -50.0)
+                joy_timer = temp
+                MoveEquipment(0, -1)
+              if(y > 50.0)
+                joy_timer = temp
+                MoveEquipment(0, 1)
+        else
+          lowy = 5
+          highy = 4
+          if(gem0 && binding.statpts > 0)
+            lowy = 0
+          if(gem3)
+            highy = 7
+          if(shop_on && gem3)
+            highy = 9
+          if(joy_y >= 5)
+            if(x < -50.0)
+              joy_timer = temp
+              if(joy_x == 0 && equip_side && joy_y < 8)
+                EnterEquipment(joy_y-5, TRUE)
+              else
+                joy_x--
+                if(joy_x > 128)
+                  joy_x = 5
+            if(x > 50.0)
+              joy_timer = temp
+              if(joy_x == 5 && equip_side && joy_y < 8)
+                EnterEquipment(joy_y-5, FALSE)
+              else
+                joy_x++
+                if(joy_x > 5)
+                  joy_x = 0
+          if(y < -50.0)
+            joy_timer = temp
+            if(joy_y-1 < lowy)
+              joy_y = highy
+            else
+              joy_y--
+          if(y > 50.0)
+            joy_timer = temp
+            if(joy_y+1 > highy)
+              joy_y = lowy
+            else
+              joy_y++
       else
         if(x > -50.0 && x < 50.0 && y > -50.0 && y < 50.0)
           // Joystick is center'd...
@@ -1616,7 +2043,7 @@ Refresh()
     y = 0.75+size
     if(gem1)
       y = y+7.75
-    if(gem2)
+    if(gem2 && !equip_side)
       y = y+11.75
     if(gem3)
       y = y+11.75
@@ -1707,6 +2134,8 @@ Refresh()
           RowIcon(icon_index, x, 2.2)
           x = x+3.000
           icon_index++
+        if(joy_mode && joy_y == 8)
+          ItemTip(-0.5 + (joy_x*3.0), 2.2, -8.5, 140+joy_x, FALSE)
 
 
         // Finish up the key stuff...
@@ -1780,6 +2209,19 @@ Refresh()
         icon_index++
 
 
+      // Help for the chosen item...
+      if(joy_mode && !equip_sel && icon_drag == 0)
+        temp = 224 + joy_x + ((joy_y-5)*6)
+        if(joy_y == 7)
+          temp--
+          if(joy_x == 0)
+            temp = 254
+          if(joy_x == 5)
+            temp = 255
+        if(joy_y >= 5 && joy_y < 8)
+          ItemTip(-0.5 + (joy_x*3.0), 2.2 + ((joy_y-5)*3.0), -8.5, temp, joy_y == 7)
+
+
       // New Money
       StringClear(String(0))
       StringAppend(String(0), "$", 256)
@@ -1835,10 +2277,19 @@ Refresh()
 
     // Equipment
     if(gem2)
-      y = y-11.75
-      WindowBorder(FALSE, -8.5, y, 17, 11, BORDER_LOW_TITLE)
+      size = 0.0
+      disy = y
+      if(equip_side)
+        // Next to the items...
+        size = -18.5
+        if(equip_side == 2)
+          size = 18.5
+      else
+        y = y-11.75
+        disy = y
+      WindowBorder(FALSE, size-8.5, disy, 17, 11, BORDER_LOW_TITLE)
 
-      WindowBorder(FALSE, -8.0, y+2.2, 7, 8, BORDER_BOX)
+      WindowBorder(FALSE, size-8.0, disy+2.2, 7, 8, BORDER_BOX)
       CenterString(WHITE, 3.5, 0.0, StringLanguage(199))
       RowIcon(242, 0.5, 1.0)
       RowIcon(243, 3.5, 1.0)
@@ -1851,7 +2302,7 @@ Refresh()
 
 
 
-      WindowBorder(FALSE, 0.0, y+0.2, 8, 10, BORDER_BOX)
+      WindowBorder(FALSE, size, disy+0.2, 8, 10, BORDER_BOX)
       if(binding.sflags & SCRIPT_ALLOW_HELM)
         CenterString(WHITE, 2.5, 1.0, StringLanguage(201))
         RowIcon(246, 5.0, 0.0)  // Helm
@@ -1872,8 +2323,23 @@ Refresh()
 
 
 
-      WindowBorder(FALSE, -9.5, y+0.5, StringLength(StringLanguage(204)), 1, BORDER_FULL)
+      WindowBorder(FALSE, size-9.5, disy+0.5, StringLength(StringLanguage(204)), 1, BORDER_FULL)
       WindowString(WHITE, 0.0, 0.0, StringLanguage(204))
+
+
+      // Help for the chosen slot...  Last, so it's above everything
+      if(joy_mode && equip_sel && icon_drag == 0)
+        WindowBorder(FALSE, size-8.5, disy, 0, 0, 0)
+        disx = 1.0
+        if(equip_sel == 243 || equip_sel == 245)
+          disx = 4.0
+        if(equip_sel < 246)
+          ItemTip(disx, 3.2 + (((equip_sel-242)>>1)*4.0), size-8.5, equip_sel, equip_sel > 243)
+        else
+          ItemTip(13.5, 0.2 + ((equip_sel-246)*3.0), size-8.5, equip_sel, equip_sel == 248)
+      size = 2
+      if(gem0)
+        size = 8
 
 
 
@@ -2160,10 +2626,26 @@ Refresh()
       gem3 = (gem3+1)&1
       ButtonSound()
       if(gem3 == FALSE)
+        if(equip_side)
+          gem2 = FALSE
         joy_mode = FALSE
         SystemSet(SYS_LOCALPLAYERINPUT, player, 0, TRUE)
 
 
+
+
+    // Help for the pages...
+    if(joy_mode)
+      WindowBorder(FALSE, -8.5, 0.0, 0, 0, 0)
+      StringClear(String(2))
+      if(!shop_on && SystemGet(SYS_PLAYERDEVICE, player, PLAYER_DEVICE_BUTTON_SPRINT))
+        TipButton(PLAYER_DEVICE_BUTTON_SPRINT)
+        StringAppend(String(2), WTRAIN.Text("autre page", "other page"), 256)
+      TipButton(PLAYER_DEVICE_BUTTON_ITEMS)
+      StringAppend(String(2), WTRAIN.Text("fermer", "close"), 256)
+      TipLine(8.5, -3.1, -8.5, WHITE, String(2))
+      if(StringLength(String(3)) > 0)
+        TipLine(8.5, -4.35, -8.5, YELLOW, String(3))
 
 
     // Do the special drag/drop stuff...

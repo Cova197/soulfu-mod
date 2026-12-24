@@ -386,12 +386,21 @@ void input_update(void)
         player_device_inventory_toggle[i] = FALSE;
         player_device_inventory_down[i] = FALSE;
         player_device_sprint[i] = FALSE;
+        player_device_page[i] = FALSE;
         if(player_device_type[i] > 1)
         {
             // Joystick controls...
             joystick = (player_device_type[i]-2) & (MAX_JOYSTICK-1);
             player_device_xy[i][X] = joystick_position_xy[joystick][X];
             player_device_xy[i][Y] = joystick_position_xy[joystick][Y];
+            if(!player_device_controls_active[i] && joystick_pad[joystick])
+            {
+                // Inventory is open...  The d-pad moves the selection too
+                if(joystick_button_down[joystick][PAD_DPAD])   player_device_xy[i][Y] = -1.0f;
+                if(joystick_button_down[joystick][PAD_DPAD+1]) player_device_xy[i][Y] = 1.0f;
+                if(joystick_button_down[joystick][PAD_DPAD+2]) player_device_xy[i][X] = -1.0f;
+                if(joystick_button_down[joystick][PAD_DPAD+3]) player_device_xy[i][X] = 1.0f;
+            }
 
 
             // Fill in button presses...  Only set 'em (don't unset 'em here...  unset when used...)
@@ -425,6 +434,7 @@ void input_update(void)
             if(button > 0 && button < MAX_JOYSTICK_BUTTON)
             {
                 player_device_sprint[i] = pad_sprint(i, joystick, button);
+                player_device_page[i] = joystick_button_pressed[joystick][button];
             }
         }
         else
@@ -482,6 +492,7 @@ void input_update(void)
                     player_device_inventory_toggle[i] = key_pressed[button];
                     player_device_inventory_down[i] = key_down[button];
                     player_device_sprint[i] = key_down[player_device_button[i][PLAYER_DEVICE_BUTTON_SPRINT] % MAX_KEY];
+                    player_device_page[i] = player_device_button[i][PLAYER_DEVICE_BUTTON_SPRINT] && key_pressed[player_device_button[i][PLAYER_DEVICE_BUTTON_SPRINT] % MAX_KEY];
                 }
             }
         }
@@ -1175,6 +1186,7 @@ void input_read(void)
                         {
                             mouse_pressed[i] = TRUE;
                             mouse_down[i] = TRUE;
+                            pad_last_click = FALSE;
                         }
                     }
                 }
@@ -1414,6 +1426,7 @@ void input_read(void)
                         {
                             mouse_pressed[i] = TRUE;
                             mouse_down[i] = TRUE;
+                            pad_last_click = FALSE;
                         }
                     }
                     if(event.button.state == SDL_RELEASED)
@@ -1599,7 +1612,7 @@ void input_camera_controls(void)
                 camera_rotation_add_xy[X] += (signed int) (off_x * CAMERA_ROTATION_RATE * main_frame_skip);
 
                 // The right stick turns it more or less fast...  Unless it's moving the cursor
-                if(joystick_pad[joystick] && !pad_cursor_mode)
+                if(joystick_pad[joystick] && !pad_cursor_mode[joystick])
                 {
                     off_stick = 0.0f;
                     if(joystick_rstick_xy[joystick][X] < 0.0f && player_device_button[i][PLAYER_DEVICE_BUTTON_MOVE_LEFT] == PAD_RSTICK_LEFT) off_stick = joystick_rstick_xy[joystick][X];

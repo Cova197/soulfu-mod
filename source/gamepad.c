@@ -24,11 +24,14 @@
 
 SDL_GameController* joystick_pad[MAX_JOYSTICK]; // NULL if SDL doesn't know the layout
 float joystick_rstick_xy[MAX_JOYSTICK][2];      // Right stick, -1.0 to 1.0
-unsigned char pad_cursor_mode = FALSE;          // TRUE if the right stick moves the cursor, FALSE if it turns the camera
-static unsigned char pad_cursor_flip = FALSE;   // R3 swaps the two
+unsigned char pad_cursor_mode[MAX_JOYSTICK];    // TRUE if the right stick moves the cursor, FALSE if it turns the camera
+static unsigned char pad_cursor_flip[MAX_JOYSTICK]; // R3 swaps the two
 static unsigned char pad_menu_timer = 0;        // Set by windows that need the cursor while playing (training room)
+static unsigned char pad_items_timer[MAX_LOCAL_PLAYER]; // Same thing, for the inventory of a player
+static unsigned char pad_cursor_last[MAX_JOYSTICK]; // In the inventory, TRUE if the cursor was moved after the left stick
+unsigned char player_device_page[MAX_LOCAL_PLAYER]; // TRUE if player just pressed the sprint button, to change the inventory page
+unsigned char pad_last_click = FALSE;           // TRUE if the last click came from a gamepad
 static unsigned char pad_hold_joystick = 0;     // Joystick (+1) that's holding the mouse button, 0 for nobody
-static unsigned short pad_hold_button = 0;
 static unsigned char pad_clicked[MAX_JOYSTICK]; // Button that has just clicked a window, so it doesn't attack too
 
 //-------------------------------------------------------------------------------------------
@@ -147,25 +150,18 @@ static void pad_cursor_update(void)
 {
     // Moves the cursor with the right stick, and clicks with the A button (cross).  Called by input_update()
     static Uint32 last_time = 0;
-    static unsigned char last_menu = FALSE;
+    static unsigned char last_menu[MAX_JOYSTICK];
     Uint32 now = SDL_GetTicks();
     float seconds = (now-last_time) * 0.001f;
     float x, y, speed;
-    unsigned char menu;
+    unsigned char menu, items;
     int i, j, player;
-    unsigned short button;
 
     last_time = now;
     if(seconds > 0.05f) seconds = 0.05f;
 
-    // Is there something to click on?
-    menu = !play_game_active || pause_active || enchant_cursor_active || global_block_keyboard_timer > 0 || pad_menu_timer > 0;
-    if(pad_menu_timer > 0) pad_menu_timer--;
-    if(menu != last_menu || !play_game_active) pad_cursor_flip = FALSE;
-    last_menu = menu;
-
     // Let go of the click, even if the cursor has left the window...
-    if(pad_hold_joystick > 0 && !joystick_button_down[pad_hold_joystick-1][pad_hold_button])
+    if(pad_hold_joystick > 0 && !joystick_button_down[pad_hold_joystick-1][PAD_A])
     {
         mouse_unpressed[BUTTON0] = TRUE;
         mouse_down[BUTTON0] = FALSE;
@@ -175,6 +171,7 @@ static void pad_cursor_update(void)
     repeat(i, MAX_JOYSTICK)
     {
         pad_clicked[i] = 0;
+        pad_cursor_mode[i] = FALSE;
         if(joystick_pad[i] == NULL) continue;
 
         // Any gamepad works in the main menu, but only the ones that play during the game...
@@ -185,12 +182,18 @@ static void pad_cursor_update(void)
         }
         if(play_game_active && player == MAX_LOCAL_PLAYER) continue;
 
+        // Is there something to click on?
+        items = play_game_active && !pause_active && pad_items_timer[player] > 0;
+        menu = !play_game_active || pause_active || enchant_cursor_active || global_block_keyboard_timer > 0 || pad_menu_timer > 0 || items;
+        if(menu != last_menu[i] || !play_game_active) pad_cursor_flip[i] = FALSE;
+        last_menu[i] = menu;
         if(play_game_active && joystick_button_pressed[i][PAD_R3] && !pad_button_is_bound(i, PAD_R3))
         {
-            pad_cursor_flip = !pad_cursor_flip;
+            pad_cursor_flip[i] = !pad_cursor_flip[i];
             mouse_idle_timer = 0;
         }
-        if(menu == pad_cursor_flip) continue;
+        if(menu == pad_cursor_flip[i]) continue;
+        pad_cursor_mode[i] = TRUE;
 
         // Slow near the middle to aim, fast at the edge...  Doesn't depend on the speed of the screen
         x = joystick_rstick_xy[i][X];
@@ -203,21 +206,32 @@ static void pad_cursor_update(void)
             clip(0.0f, mouse_x, virtual_x);
             clip(0.0f, mouse_y, virtual_y);
             mouse_idle_timer = 0;
+            pad_cursor_last[i] = TRUE;
         }
+        else if(items)
+        {
+            // The inventory can also be used with the left stick or the d-pad...  Then the cursor doesn't click
+            if(player_device_xy[player][X] != 0.0f || player_device_xy[player][Y] != 0.0f) pad_cursor_last[i] = FALSE;
+        }
+        if(items && !pad_cursor_last[i]) continue;
 
         // Click...
-        button = PAD_A;
-        if(joystick_button_pressed[i][button] && !mouse_down[BUTTON0] && (mouse_last_object || enchant_cursor_active || !play_game_active))
+        if(joystick_button_pressed[i][PAD_A] && !mouse_down[BUTTON0] && (mouse_last_object || enchant_cursor_active || !play_game_active))
         {
             mouse_pressed[BUTTON0] = TRUE;
             mouse_down[BUTTON0] = TRUE;
             mouse_idle_timer = 0;
+            pad_last_click = TRUE;
             pad_hold_joystick = (unsigned char) (i+1);
-            pad_hold_button = button;
-            pad_clicked[i] = (unsigned char) button;
+            pad_clicked[i] = PAD_A;
         }
     }
-    pad_cursor_mode = (menu != pad_cursor_flip);
+    if(pad_menu_timer > 0) pad_menu_timer--;
+    repeat(i, MAX_LOCAL_PLAYER)
+    {
+        if(pad_items_timer[i] > 0) pad_items_timer[i]--;
+        else repeat(j, MAX_JOYSTICK) { if(player_device_type[i] == j + PLAYER_DEVICE_JOYSTICK_1) pad_cursor_last[j] = FALSE; }
+    }
 }
 
 //-------------------------------------------------------------------------------------------
