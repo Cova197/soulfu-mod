@@ -1,84 +1,32 @@
-p='mod/'
-def sub(f,old,new):
-    s=open(p+f,'rb').read().decode('latin-1')
-    if '\r\n' in s: old,new=old.replace('\n','\r\n'),new.replace('\n','\r\n')
-    assert s.count(old)==1,(f,old,s.count(old))
-    open(p+f,'wb').write(s.replace(old,new).encode('latin-1'))
-f='source/charact.c'
-sub(f,'// Aim assist: during a melee attack,','''// Attack cancel: once the blow has been struck, a player can jump or raise a shield without waiting
-// for the end of the swing.  Attacking again still has to wait for the weapon's reload time.
-#define CANCEL_DELAY 4          // Game frames to wait after the last strike of the swing
-unsigned char attack_struck[MAX_CHARACTER];     // 0 = not struck yet, otherwise 1 + frames since the strike
-
-static unsigned char attack_cancel_allowed(unsigned short self, unsigned char button)
-{
-    unsigned char* me = main_character_data[self];
-    unsigned char* config;
-    unsigned char item = me[242+button];
-    int k;
-
-    if(me[65] < ACTION_BASH_LEFT || me[65] > ACTION_SLASH_RIGHT) return FALSE;
-    if(attack_struck[self] <= CANCEL_DELAY) return FALSE;
-    if(item == 1)                                       // ITEM_JUMP...  Only from the ground
-    {
-        if(!((*((unsigned short*) (me+60))) & (CHAR_ON_GROUND | CHAR_ON_PLATFORM))) return FALSE;
-    }
-    else if(!(button == 0 && item >= 48 && item <= 55)) // ITEM_SHIELD, ITEM_MIRROR_SHIELD...  Left hand
-    {
-        return FALSE;
-    }
-    for(k = 0; k < MAX_LOCAL_PLAYER && local_player_character[k] != self; k++) { }
-    if(k == MAX_LOCAL_PLAYER) return FALSE;
-    config = sdf_find_filetype("CONFIG", SDF_FILE_IS_DAT);
-    if(config && ((unsigned char*) sdf_index_get_data(config))[111] == 1) return FALSE;   // Turned off
-    return TRUE;
-}
-
-// Aim assist: during a melee attack,''')
-sub(f,'''                            character_data[67] = (unsigned char) j;
-                            fast_run_script(main_character_script_start[i], FAST_FUNCTION_BUTTONEVENT, character_data);
-''','''                            // Let the item think that the character is ready again...  Goes back to the attack if it wasn't used
-                            cancelled_action = 0;
-                            if(!frozen && attack_cancel_allowed(i, (unsigned char) j))
-                            {
-                                cancelled_action = character_data[65];
-                                character_data[65] = ACTION_STAND;
-                            }
-                            character_data[67] = (unsigned char) j;
-                            fast_run_script(main_character_script_start[i], FAST_FUNCTION_BUTTONEVENT, character_data);
-                            if(cancelled_action && character_data[65] == ACTION_STAND)
-                            {
-                                character_data[65] = cancelled_action;
-                            }
-''')
-sub(f,'    unsigned short facing_before, aim_facing;\n','    unsigned short facing_before, aim_facing;\n    unsigned char cancelled_action;\n')
-sub(f,'''            // Do frame events and callback...
-            if((''','''            // Remember when the blow of the current attack was struck...
-            if(character_data[65] < ACTION_BASH_LEFT || character_data[65] > ACTION_SLASH_RIGHT || action != character_data[65])
-            {
-                attack_struck[i] = 0;
+p='/home/claude/lin/source/charact.c'
+s=open(p,'rb').read().decode('latin-1')
+# test-only driver: at the end of local player control
+i=s.index('void character_local_player_control(void)'); i=s.index('{',i)+1
+drv='''
+    {   /* TEST DRIVER */
+        static int t=0; static int last=-1; unsigned short c=local_player_character[0]; char* m=getenv("SFTEST");
+        if(m && c<MAX_CHARACTER && main_character_on[c]) {
+            unsigned char* d=main_character_data[c]; int phase=t%300; int trial=t/300; int b = (trial&1)?0:2;
+            if(t==0) { fprintf(stderr,"T start eq %d %d %d %d dex %d\\n",d[242],d[243],d[244],d[245],d[212]); }
+            d[242]=48; d[243]=atoi(m); d[244]=1; d[82]=d[80]; 
+            { unsigned char* cf=sdf_find_filetype("CONFIG",SDF_FILE_IS_DAT); cf=sdf_index_get_data(cf); cf[111]=(trial>=2 && trial<4)?1:0; if(trial>=6) cf[111]=0; }
+            if(phase==60) { fprintf(stderr,"T --- trial %d press %s cancel=%s\\n",trial,trial>=4&&trial<6?"none":(b?"jump":"shield"),(trial>=2&&trial<4)?"off":"on"); character_button_function(c,BUTTON_PRESS_AND_HOLD,1,1); }
+            if(phase==65 && !(trial>=4&&trial<6)) character_button_function(c,BUTTON_PRESS_AND_HOLD,b,100);
+            if(d[65]!=last && phase>=55 && phase<200) fprintf(stderr,"T %3d action %d struck %d vz %.2f\\n",phase-60,d[65],attack_struck[c],*((float*)(d+32)));
+            {   static unsigned char* e=NULL; static int hp0; static int sf; float a; int k;
+                if(phase==20) { unsigned char* sc=sdf_find_filetype("CRAT",SDF_FILE_IS_RUN); if(!e && sc) { e=obj_spawn(CHARACTER,*((float*)d)+3,*((float*)(d+4)),*((float*)(d+8)),sdf_index_get_data(sc),MAX_CHARACTER); if(e) {e[78]=TEAM_MONSTER;} fprintf(stderr,"T spawned %d\\n",e!=NULL);} }
+                if(e) {
+                    a=(*((unsigned short*)(d+56)))*2*PI/65536.0f;
+                    if(phase==58) { a+=0.7f; *((float*)e)=*((float*)d)+cos(a)*3.0f; *((float*)(e+4))=*((float*)(d+4))+sin(a)*3.0f; *((float*)(e+8))=*((float*)(d+8)); e[80]=200;e[82]=200;e[81]=0; hp0=200; sf=*((unsigned short*)(d+56)); }
+                    if(phase>58 && phase<100) { k=(d-main_character_data[0]); (void)k; if(e[82]!=hp0) { fprintf(stderr,"T %3d   HIT -%d hp (frozen me=%d turned %d deg)\\n",phase-60,hp0-e[82],hit_freeze[c],(int)((signed short)(*((unsigned short*)(d+56))-sf))*360/65536); hp0=e[82]; if(getenv("SFSTOP")) usleep(1500000);} }
+                }
             }
-            else if(!frozen)
-            {
-                if(frame_event_flags & 8) attack_struck[i] = 1;
-                else if(attack_struck[i] > 0 && attack_struck[i] < 255) attack_struck[i]++;
-            }
+            last=d[65];
+            { static int ls=0; if(ls==0 && attack_struck[c]) fprintf(stderr,"T %3d   STRIKE\\n",phase-60); ls=attack_struck[c]; }
+            t++;
+        }
+    }
+'''
+s=s[:i]+drv+s[i:]
 
-
-            // Do frame events and callback...
-            if((''')
-sub('datadir/WSETTING.SRC','''    old = FileReadByte("FILE:CONFIG.DAT", 107)
-    if(old == 0)
-      old = 255
-''','''    old = 1
-    if(FileReadByte("FILE:CONFIG.DAT", 111) == 1)
-      old = 0
-    new = WindowYesBox(old, 0.5, 8.0)
-    WindowString(WHITE, 2.0, 8.0, "Attack cancel")
-    if(new != old)
-      FileWriteByte("FILE:CONFIG.DAT", 111, 1-new)
-
-    old = FileReadByte("FILE:CONFIG.DAT", 107)
-    if(old == 0)
-      old = 255
-''')
+open(p,'wb').write(s.encode('latin-1'))
