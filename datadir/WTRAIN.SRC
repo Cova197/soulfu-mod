@@ -1,0 +1,479 @@
+// Training room menu...  Weapons, spells, enemies & damage meter
+
+#define page        self.stat00l
+#define opened      self.stat00h
+#define who         self.stat01l
+#define variant     self.stat02w
+#define last_hit    self.stat03w
+#define total       self.stat04w
+#define num_hit     self.stat05w
+#define length      self.stat06w     // Frames from first hit to last hit
+#define since       self.stat07w     // Frames since last hit
+#define immortal    self.stat08l
+#define unlimited   self.stat08h
+#define tab1        self.stat09l
+#define tab2        self.stat09h
+#define tab3        self.stat10l
+#define tab4        self.stat10h
+#define old_hits0   self.stat11l     // Real maximum hits of each player, while immortal
+#define old_hits1   self.stat11h
+#define old_hits2   self.stat12l
+#define old_hits3   self.stat12h
+
+#define KEY_F1      58
+#define COMBO_TIME  180              // Damage meter starts over after 3 seconds without a hit
+
+//-----------------------------------------------------------------------
+// Picks the text for the language of the game...
+int Text(int text_fr, int text_en)
+  if(SystemGet(SYS_USERLANGUAGE, 0, 0) == FRENCH)
+    return text_fr
+  return text_en
+
+//-----------------------------------------------------------------------
+Spawn()
+  int self
+  self = FindSelf()
+  page = 0
+  opened = TRUE
+  who = 0
+  variant = 0
+  last_hit = 0
+  total = 0
+  num_hit = 0
+  length = 0
+  since = 0
+  immortal = FALSE
+  unlimited = TRUE
+  tab1 = 0
+  tab2 = 0
+  tab3 = 0
+  tab4 = 0
+  old_hits0 = 0
+  old_hits1 = 0
+  old_hits2 = 0
+  old_hits3 = 0
+
+//-----------------------------------------------------------------------
+// Pointer to the character of the chosen player, or of the next one who is there
+int ChosenPlayer()
+  int self, i, target
+  self = FindSelf()
+  i = 0
+  while(i < 4)
+    target = FindByIndex(SystemGet(SYS_LOCALPLAYER, who, 0))
+    if(target)
+      return target
+    who = (who+1)&3
+    i++
+  return NULL
+
+//-----------------------------------------------------------------------
+UpdateLook(int target)
+  int index
+  index = FindIndex(target)
+  SystemSet(SYS_CHARFASTFUNCTION, index, 0, FAST_FUNCTION_MODELSETUP)
+  SystemSet(SYS_CHARFASTFUNCTION, index, 0, FAST_FUNCTION_DEFENSERATING)
+
+//-----------------------------------------------------------------------
+// Makes sure that a player has a full quiver or full ammo...
+FillAmmo(int target, int full, int last, int give)
+  int slot, item, found
+  found = FALSE
+  slot = 224
+  while(slot < 240)
+    item = FileReadByte(target, slot)
+    if(item >= full && item <= last)
+      FileWriteByte(target, slot, full)
+      found = TRUE
+    slot++
+  if(give && !found)
+    if(!GiveItemToCharacter(target, full))
+      FileWriteByte(target, 239, full)
+
+//-----------------------------------------------------------------------
+Equip(int slot, int item)
+  int self, target, need
+  self = FindSelf()
+  target = ChosenPlayer()
+  if(target)
+    ButtonSound()
+    // Start the damage meter over, to compare weapons...
+    last_hit = 0
+    total = 0
+    num_hit = 0
+    FileWriteByte(target, slot, item)
+    if(item >= ITEM_BOW && item < ITEM_HELM_1)
+      FillAmmo(target, ITEM_QUIVER_10, ITEM_QUIVER_1, TRUE)
+    if(item == ITEM_GONNE)
+      FillAmmo(target, ITEM_AMMO_10, ITEM_AMMO_1, TRUE)
+    if(item >= ITEM_SPELL_MISSILE)
+      // Spells don't work without enough intelligence and mana...
+      need = SystemGet(SYS_ITEMREGISTRYINT, item, 0)
+      if(target.int < need)
+        target.int = need
+      if(target.manamax < 20)
+        target.manamax = 20
+      target.manatap = 0
+      target.mana = target.manamax
+    UpdateLook(target)
+
+//-----------------------------------------------------------------------
+// Draws an item picture...  Gives it to the player if it's clicked
+ItemIcon(int slot, int item, float x, float y)
+  int self, target, overlay, color, image
+  float msx, msy
+
+  self = FindSelf()
+  target = ChosenPlayer()
+  color = WHITE
+  if(target)
+    if(FileReadByte(target, slot) == item)
+      color = GREEN
+  image = SystemGet(SYS_ITEMREGISTRYICON, item, 0)
+  overlay = SystemGet(SYS_ITEMREGISTRYOVERLAY, item, 0)
+  WindowMegaImage(x,y,  x+3.0,y,  x+3.0,y+3.0,  x,y+3.0,  0.0,0.0,  1.0,1.0,  color, ALPHA_NONE, image)
+  if(overlay)
+    WSTATUS.DrawOverlay(x+0.5, y+0.5, 0, overlay, 255, WHITE, 1.0)
+  if(WindowImage(x, y, 3.0, 3.0, NULL, NULL, 0) == 255)
+    Equip(slot, item)
+  msx = SystemGet(SYS_CURSORPOS, 0, 0) * 0.01
+  msy = SystemGet(SYS_CURSORPOS, 0, 1) * 0.01
+  if(msx > x && msy > y && msx < (x+3.0) && msy < (y+3.0))
+    // GetName() of the items needs our binding to find the strength bonus...
+    self.binding = SystemGet(SYS_LOCALPLAYER, who, 0)
+    if(SystemGet(SYS_ITEMREGISTRYNAME, item, 0))
+      SystemSet(SYS_MOUSETEXT, 0, 0, NAME_STRING)
+
+//-----------------------------------------------------------------------
+SpawnEnemy(int script)
+  int target, child
+  float x, y, distance
+
+  target = ChosenPlayer()
+  if(target)
+    ButtonSound()
+    // In front of the player, but toward the middle of the room if the wall is near...
+    x = target.frontx
+    y = target.fronty
+    distance = sqrt((target.x*target.x) + (target.y*target.y))
+    if(distance > 25.0)
+      x = -target.x/distance
+      y = -target.y/distance
+    x = target.x + (x*7.0)
+    y = target.y + (y*7.0)
+    SetSpawnOwner(65535)
+    SetSpawnTeam(TEAM_MONSTER)
+    SetSpawnSubtype(RollDice(1, 256)-1)
+    child = Spawn(CHARACTER, x, y, RoomHeightXY(x, y), script)
+    if(child)
+      child.team = TEAM_MONSTER
+      child.spin = target.spin+32768
+      child.gotox = child.x
+      child.gotoy = child.y
+      if(script != "FILE:CDUMMY.RUN")
+        child.aitimer = 60
+      SystemSet(SYS_CHARFASTFUNCTION, FindIndex(child), 0, FAST_FUNCTION_MODELSETUP)
+    else
+      BuzzerSound()
+
+//-----------------------------------------------------------------------
+RemoveEnemies()
+  int self, i, target
+  self = FindSelf()
+  ButtonSound()
+  i = 0
+  while(i < MAX_CHARACTER)
+    target = FindByIndex(i)
+    if(target)
+      if(target.team == TEAM_MONSTER || target.team == TEAM_EVIL)
+        self.target = i
+        GoPoof(POOF_TARGET_STUCK_PARTICLES)
+        GoPoof(POOF_TARGET)
+    i++
+
+//-----------------------------------------------------------------------
+// Turns immortality on and off...  A lot of hits which are refilled all the time, so blocking & being hit still work
+SetImmortal(int on)
+  int self, i, target, old
+  self = FindSelf()
+  i = 0
+  while(i < 4)
+    target = FindByIndex(SystemGet(SYS_LOCALPLAYER, i, 0))
+    if(target)
+      if(i == 0)
+        old = old_hits0
+      if(i == 1)
+        old = old_hits1
+      if(i == 2)
+        old = old_hits2
+      if(i == 3)
+        old = old_hits3
+      if(on && old == 0)
+        old = target.hitsmax
+        target.hitsmax = 250
+      if(on)
+        target.hits = target.hitsmax
+        target.hitstap = 0
+      if(!on && old > 0)
+        target.hitsmax = old
+        target.hits = old
+        target.hitstap = 0
+        old = 0
+      if(i == 0)
+        old_hits0 = old
+      if(i == 1)
+        old_hits1 = old
+      if(i == 2)
+        old_hits2 = old
+      if(i == 3)
+        old_hits3 = old
+    i++
+
+//-----------------------------------------------------------------------
+// Reads the damage done to the dummies, and refills the players...
+Update()
+  int self, i, target, damage, skip
+  self = FindSelf()
+  skip = SystemGet(SYS_MAINFRAMESKIP, 0, 0)
+
+  damage = 0
+  i = 0
+  while(i < MAX_CHARACTER)
+    target = FindByIndex(i)
+    if(target)
+      if(SystemGet(SYS_CHARACTERSCRIPTFILE, 0, i) == "FILE:CDUMMY.RUN")
+        damage = damage + target.hitsmax - target.hits
+        target.hits = target.hitsmax
+        target.hitstap = 0
+    i++
+  if(since < 30000)
+    since = since + skip
+  if(damage > 0)
+    if(since > COMBO_TIME || num_hit == 0)
+      total = 0
+      num_hit = 0
+      length = 0
+      since = 0
+    last_hit = damage
+    if(total < 60000)
+      total = total + damage
+    if(length < 30000)
+      length = length + since
+    num_hit++
+    since = 0
+
+  if(immortal)
+    SetImmortal(TRUE)
+  if(unlimited)
+    i = 0
+    while(i < 4)
+      target = FindByIndex(SystemGet(SYS_LOCALPLAYER, i, 0))
+      if(target)
+        target.mana = target.manamax
+        target.manatap = 0
+        FillAmmo(target, ITEM_QUIVER_10, ITEM_QUIVER_1, FALSE)
+        FillAmmo(target, ITEM_AMMO_10, ITEM_AMMO_1, FALSE)
+      i++
+
+//-----------------------------------------------------------------------
+int Tab(int value, float x, float w, int text, int number)
+  int self
+  self = FindSelf()
+  if(page == number)
+    ButtonImage(255, x, 0.0, w, 1.5, text)
+    return 0
+  if(ButtonImage(0, x, 0.0, w, 1.5, text) == 255)
+    ButtonSound()
+    page = number
+  return 0
+
+//-----------------------------------------------------------------------
+int StatSlider(float y, int text, int value, int low)
+  // Stats go from 0 to 50, the slider from 0 to 255...
+  int new
+  WindowString(WHITE, 0.0, y, text)
+  new = WindowSlider(8.0, y, 13, 1, value*5)
+  StringClear(String(0))
+  StringAppendNumber(String(0), value, 256)
+  WindowString(WHITE, 21.5, y, String(0))
+  new = (new+2)/5
+  if(new > 50)
+    new = 50
+  if(new < low)
+    new = low
+  // Leave higher stats alone, unless the slider was moved...
+  if(value > 50 && new == 50)
+    return value
+  return new
+
+//-----------------------------------------------------------------------
+Refresh()
+  int self, target, i, item, slot, new, list
+  float x, y, height
+
+  self = FindSelf()
+  Update()
+
+  // Open & close...
+  if(SystemGet(SYS_KEYPRESSED, KEY_F1, 0))
+    ButtonSound()
+    opened = !opened
+
+  TitleBar(TRUE, 0.0, 0.0, Text("Entraînement (F1)", "Training (F1)"))
+
+
+  // Damage meter
+  height = 2.0
+  if(opened)
+    height = 20.5
+  WindowBorder(FALSE, -12.0, 0.0, 24, height, BORDER_FULL)
+  StringClear(String(0))
+  StringAppend(String(0), Text("Coup ", "Hit "), 256)
+  StringAppendNumber(String(0), last_hit, 256)
+  StringAppend(String(0), "  Total ", 256)
+  StringAppendNumber(String(0), total, 256)
+  WindowString(WHITE, 0.0, 0.0, String(0))
+  StringClear(String(0))
+  StringAppendNumber(String(0), num_hit, 256)
+  StringAppend(String(0), Text(" coups  ", " hits  "), 256)
+  if(num_hit > 1 && length > 0)
+    StringAppendNumber(String(0), (total*60)/length, 256)
+    StringAppend(String(0), Text(" par seconde", " per second"), 256)
+  WindowString(WHITE, 0.0, 1.0, String(0))
+  if(!opened)
+    return 0
+
+
+  // Pages
+  WindowBorder(FALSE, -12.0, 2.5, 24, 18, BORDER_NONE)
+  Tab(0, 0.0, 6.0, Text("Armes", "Arms"), 0)
+  Tab(0, 6.0, 5.5, Text("Sorts", "Magic"), 1)
+  Tab(0,11.5, 7.0, Text("Ennemi", "Enemy"), 2)
+  Tab(0,18.5, 5.5, Text("Héros", "Hero"), 3)
+
+  target = ChosenPlayer()
+  if(!target)
+    return 0
+
+
+  if(page == 0)
+    WindowString(WHITE, 0.0, 2.25, Text("Type :", "Type :"))
+    i = 0
+    while(i < 12)
+      ItemIcon(243, ITEM_DAGGER+(i<<3)+(variant>>8), (i%6)*4.0+0.5, 4.0+((i/6)*3.25))
+      i++
+    // Only the first four variants exist for these...
+    i = (variant>>8)&3
+    ItemIcon(242, ITEM_SHIELD+i,        0.5, 10.5)
+    ItemIcon(242, ITEM_MIRROR_SHIELD+i, 4.5, 10.5)
+    ItemIcon(242, ITEM_BOW+i,           8.5, 10.5)
+    ItemIcon(242, ITEM_LONG_BOW+i,     12.5, 10.5)
+    ItemIcon(243, ITEM_GONNE,          16.5, 10.5)
+    ItemIcon(245, ITEM_GRONNADE,       20.5, 10.5)
+    WindowString(WHITE, 0.0, 14.25, Text("Bouclier, arc : gauche", "Shield, bow: left"))
+    WindowString(WHITE, 0.0, 15.25, Text("Gronnade : action droite", "Gronnade: right action"))
+    // Drawn last, since the list opens over the icons...
+    list = Text("Normal,Magie,Feu,Glace,Foudre,Poison,Sacré,Maudit", "Normal,Magic,Fire,Ice,Volt,Poison,Holy,Unholy")
+    variant = WindowMiniList(7.0, 2.25, 16, 8, variant, list)
+
+
+  if(page == 1)
+    i = 0
+    while(i < 24)
+      ItemIcon(245, ITEM_SPELL_MISSILE+i, (i%6)*4.0+0.5, 2.25+((i/6)*3.25))
+      i++
+    WindowString(WHITE, 0.0, 15.5, Text("Touche : action droite", "Key: right action"))
+
+
+  if(page == 2)
+    if(ButtonImage(0, 0.0, 2.0, 12.0, 1.75, "Mannequin") == 255)
+      SpawnEnemy("FILE:CDUMMY.RUN")
+    if(ButtonImage(0, 12.0, 2.0, 12.0, 1.75, Text("Tout retirer", "Remove all")) == 255)
+      RemoveEnemies()
+    if(ButtonImage(0, 0.0, 4.0, 8.0, 1.5, "Rat") == 255)
+      SpawnEnemy("FILE:CRAT.RUN")
+    if(ButtonImage(0, 8.0, 4.0, 8.0, 1.5, "Bat") == 255)
+      SpawnEnemy("FILE:CBAT.RUN")
+    if(ButtonImage(0, 16.0, 4.0, 8.0, 1.5, "Slime") == 255)
+      SpawnEnemy("FILE:CSLIME.RUN")
+    if(ButtonImage(0, 0.0, 5.5, 8.0, 1.5, "Porc") == 255)
+      SpawnEnemy("FILE:CPORC.RUN")
+    if(ButtonImage(0, 8.0, 5.5, 8.0, 1.5, "Lumpkin") == 255)
+      SpawnEnemy("FILE:CLUMPKIN.RUN")
+    if(ButtonImage(0, 16.0, 5.5, 8.0, 1.5, "Carrion") == 255)
+      SpawnEnemy("FILE:CCARRION.RUN")
+    if(ButtonImage(0, 0.0, 7.0, 8.0, 1.5, "Zombi") == 255)
+      SpawnEnemy("FILE:CZOMBI.RUN")
+    if(ButtonImage(0, 8.0, 7.0, 8.0, 1.5, "Skulton") == 255)
+      SpawnEnemy("FILE:CSKULTON.RUN")
+    if(ButtonImage(0, 16.0, 7.0, 8.0, 1.5, "Golem") == 255)
+      SpawnEnemy("FILE:CGOLEM.RUN")
+    if(ButtonImage(0, 0.0, 8.5, 8.0, 1.5, "Tranch") == 255)
+      SpawnEnemy("FILE:CTRANCH.RUN")
+    if(ButtonImage(0, 8.0, 8.5, 8.0, 1.5, "Gremf") == 255)
+      SpawnEnemy("FILE:CGREMF.RUN")
+    if(ButtonImage(0, 16.0, 8.5, 8.0, 1.5, "Mushi") == 255)
+      SpawnEnemy("FILE:CMUSHI.RUN")
+    if(ButtonImage(0, 0.0, 10.0, 8.0, 1.5, "Snake") == 255)
+      SpawnEnemy("FILE:CSNAKE.RUN")
+    if(ButtonImage(0, 8.0, 10.0, 8.0, 1.5, "Lizzer") == 255)
+      SpawnEnemy("FILE:CLIZZER.RUN")
+    if(ButtonImage(0, 16.0, 10.0, 8.0, 1.5, "Wuff") == 255)
+      SpawnEnemy("FILE:CWUFF.RUN")
+    if(ButtonImage(0, 0.0, 11.5, 8.0, 1.5, "Ogre") == 255)
+      SpawnEnemy("FILE:COGRE.RUN")
+    if(ButtonImage(0, 8.0, 11.5, 8.0, 1.5, "Whelp") == 255)
+      SpawnEnemy("FILE:CWHELP.RUN")
+    if(ButtonImage(0, 16.0, 11.5, 8.0, 1.5, "Dragon") == 255)
+      SpawnEnemy("FILE:CDRAGON.RUN")
+    if(ButtonImage(0, 0.0, 13.0, 8.0, 1.5, "Warlock") == 255)
+      SpawnEnemy("FILE:CWARLOCK.RUN")
+    if(ButtonImage(0, 8.0, 13.0, 8.0, 1.5, "VinMage") == 255)
+      SpawnEnemy("FILE:CVINMAGE.RUN")
+    if(ButtonImage(0, 16.0, 13.0, 8.0, 1.5, "Medusa") == 255)
+      SpawnEnemy("FILE:CMEDUSA.RUN")
+    if(ButtonImage(0, 0.0, 14.5, 8.0, 1.5, "EyeBat") == 255)
+      SpawnEnemy("FILE:CEYEBAT.RUN")
+    if(ButtonImage(0, 8.0, 14.5, 8.0, 1.5, "Wraithe") == 255)
+      SpawnEnemy("FILE:CWRAITHE.RUN")
+    if(ButtonImage(0, 16.0, 14.5, 8.0, 1.5, "Watcher") == 255)
+      SpawnEnemy("FILE:CWATCHER.RUN")
+
+
+  if(page == 3)
+    WindowString(WHITE, 2.0, 2.25, Text("Immortel", "Immortal"))
+    new = WindowYesBox(immortal, 0.5, 2.25)
+    if(new != immortal)
+      immortal = new
+      SetImmortal(new)
+    WindowString(WHITE, 2.0, 3.5, Text("Mana, tirs infinis", "Endless mana and ammo"))
+    unlimited = WindowYesBox(unlimited, 0.5, 3.5)
+
+    target.str = StatSlider(5.5, Text("Force", "Str"), target.str, 0)
+    target.dex = StatSlider(6.75, Text("Dext.", "Dex"), target.dex, 0)
+    target.int = StatSlider(8.0, "Int", target.int, 0)
+    if(!immortal)
+      i = target.hitsmax
+      new = StatSlider(9.25, Text("Vie", "Hits"), i, 1)
+      if(new != i)
+        target.hitsmax = new
+        target.hits = new
+        target.hitstap = 0
+    if(ButtonImage(0, 0.0, 11.0, 12.0, 2.0, Text("Soigner", "Heal")) == 255)
+      ButtonSound()
+      target.hits = target.hitsmax
+      target.hitstap = 0
+      target.mana = target.manamax
+      target.manatap = 0
+      target.pstimer = 0
+    if(NumLocalPlayerActive() > 1)
+      StringClear(String(0))
+      StringAppend(String(0), Text("Joueur ", "Player "), 256)
+      StringAppendNumber(String(0), who+1, 256)
+      if(ButtonImage(0, 12.0, 11.0, 12.0, 2.0, String(0)) == 255)
+        ButtonSound()
+        who = (who+1)&3
+        ChosenPlayer()
+
+//-----------------------------------------------------------------------

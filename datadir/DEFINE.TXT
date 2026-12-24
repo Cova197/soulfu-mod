@@ -140,6 +140,7 @@
 #define PLAYER_DEVICE_BUTTON_MOVE_LEFT 7
 #define PLAYER_DEVICE_BUTTON_MOVE_RIGHT 8
 #define PLAYER_DEVICE_BUTTON_ITEMS_DOWN 9
+#define PLAYER_DEVICE_BUTTON_SPRINT 9
 
 // Event callback codes...
 #define EVENT_HIT_WALL         1
@@ -471,6 +472,8 @@
 #define SYS_LOAD                    228
 #define SYS_SCREENPARAMS            229
 #define SYS_PAUSE                   230
+#define SYS_KEYNAME                 231
+#define SYS_COMBO                   232
 #define SYS_MODELCHECKHACK          255
 
 

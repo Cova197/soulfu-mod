@@ -92,6 +92,8 @@ unsigned short onscreen_draw_count;
 #include "charact.c"
 #include "network.c"
 #include "runsrc.c"
+static void apply_live_options(void);
+static void draw_fps(void);
 
 #ifndef _LIB
 //-----------------------------------------------------------------------------------------------
@@ -589,12 +591,14 @@ if(map_room_data[map_current_room][13] & MAP_ROOM_FLAG_OUTSIDE) {
     display_fade();
     display_shade_off();
     display_zbuffer_on();
+    draw_fps();
 
 
 #ifdef __ANDROID__
     render_mobile_touch_overlay();
 #endif
     // Display everything once it's drawn...
+    apply_live_options();
     display_swap();
 
 
@@ -708,6 +712,90 @@ char* get_path_from_home(const char *filename)
 #ifdef __MINGW32__
 #undef main
 #endif
+
+//-----------------------------------------------------------------------------------------------
+// Options from CONFIG.DAT that take effect while the game runs: 68/72 screen, 105 v-sync,
+// 107 master volume, 108 mute in background
+static void apply_live_options(void)
+{
+    static int last_size = -1, last_full = -1, last_vsync = 0;
+    unsigned char* config = sdf_find_filetype("CONFIG", SDF_FILE_IS_DAT);
+    int size, full, volume, w, h;
+    if(!config) return;
+    config = sdf_index_get_data(config);
+
+    size = config[68] & (MAX_SCREEN_SIZES-1);
+    full = config[72] ? 1 : 0;
+#ifndef __ANDROID__
+    if(last_size >= 0 && (full != last_full || (!full && size != last_size)))
+    {
+        SDL_SetWindowFullscreen(main_window, full ? SDL_WINDOW_FULLSCREEN_DESKTOP : 0);
+        if(!full && screen_sizes_xy[size][0] > 0)
+        {
+            SDL_SetWindowSize(main_window, screen_sizes_xy[size][0], screen_sizes_xy[size][1]);
+            SDL_SetWindowPosition(main_window, SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED);
+        }
+        SDL_SetWindowGrab(main_window, full ? SDL_TRUE : SDL_FALSE);
+        display_full_screen = full;
+        SDL_GetWindowSize(main_window, &w, &h);
+        display_handle_resize(w, h);
+        circle_xyz[1][0] = virtual_x;
+        circle_xyz[2][0] = virtual_x;
+    }
+#endif
+    last_size = size;
+    last_full = full;
+
+    if(config[105] && config[105] != last_vsync)
+    {
+        SDL_GL_SetSwapInterval(config[105] == 2 ? 1 : 0);
+        last_vsync = config[105];
+    }
+
+    volume = config[107] ? config[107] : 255;
+    volume = (volume <= 1) ? 0 : volume+1;
+    if(config[108] && !(SDL_GetWindowFlags(main_window) & SDL_WINDOW_INPUT_FOCUS)) volume = 0;
+    option_master_volume = volume;
+}
+
+//-----------------------------------------------------------------------------------------------
+static void draw_fps(void)
+{
+    static unsigned int last_time = 0, frames = 0, fps = 0;
+    unsigned char text[16];
+    unsigned int now = SDL_GetTicks();
+    unsigned char* config = sdf_find_filetype("CONFIG", SDF_FILE_IS_DAT);
+    frames++;
+    if(now - last_time >= 500)
+    {
+        fps = frames*1000/(now - last_time);
+        frames = 0;
+        last_time = now;
+    }
+    if(!config) return;
+    config = sdf_index_get_data(config);
+    if(!config[106]) return;
+    sprintf((char*) text, "%u FPS", fps);
+    // Draw in its own 2D screen space, whatever the current view is...
+    glPushAttrib(GL_ALL_ATTRIB_BITS);
+    int win_w, win_h; SDL_GL_GetDrawableSize(main_window, &win_w, &win_h);
+    glViewport(0, 0, win_w, win_h);
+    glMatrixMode(GL_PROJECTION);  glPushMatrix();  glLoadIdentity();
+    glOrtho(0.0, 300.0 * win_w / win_h, 300.0, 0.0, -1.0, 1.0);
+    glMatrixMode(GL_MODELVIEW);   glPushMatrix();  glLoadIdentity();
+    display_zbuffer_off();
+    display_cull_off();
+    glDisable(GL_SCISSOR_TEST);
+    display_shade_off();
+    display_texture_on();
+    display_blend_trans();
+    { unsigned char bright[3] = {255, 255, 0}; display_color(bright); }
+    display_pick_texture(texture_ascii);
+    display_string(text, 4.0f, 4.0f, 10.0f);
+    glMatrixMode(GL_PROJECTION);  glPopMatrix();
+    glMatrixMode(GL_MODELVIEW);   glPopMatrix();
+    glPopAttrib();
+}
 
 int main(int argc, char *argv[])
 {
@@ -982,6 +1070,7 @@ unsigned short global_block_keyboard_timer = 0;
 float script_matrix[12];
 unsigned char player_device_type[MAX_LOCAL_PLAYER];  // None, Keyboard, Joystick 1, Joystick 2, Joystick 3, Joystick 4...
 unsigned short player_device_button[MAX_LOCAL_PLAYER][MAX_PLAYER_DEVICE_BUTTON];  // Either keyboard scan codes or joystick button numbers...
+unsigned char player_device_sprint[MAX_LOCAL_PLAYER];
 unsigned char player_device_button_pressed[MAX_LOCAL_PLAYER][4];  // One if button was just pressed, zero if not...
 unsigned char player_device_button_unpressed[MAX_LOCAL_PLAYER][4];  // One if button was just let up, zero if not...
 unsigned char player_device_button_pressed_copy[MAX_LOCAL_PLAYER][4];

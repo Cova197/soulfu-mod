@@ -95,7 +95,7 @@ AddCharacter(int target_index)
   int target, i, target_score, score, scorefile, class, target_class
 
   target = FindByIndex(target_index)
-  if(target && IndexIsLocalPlayer(target_index))
+  if(target && IndexIsLocalPlayer(target_index) && !MAPGEN.IsTraining())
     scorefile = FileOpen("CONFIG.DAT", FILE_NORMAL)
     if(scorefile && !StringCompare(target.name, "Test"))
       scorefile = scorefile+384

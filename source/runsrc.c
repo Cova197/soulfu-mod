@@ -284,6 +284,8 @@ const char ff_map[MAX_FAST_FUNCTION][32] = {
 #define SYS_LOAD                    228
 #define SYS_SCREENPARAMS            229
 #define SYS_PAUSE                   230
+#define SYS_KEYNAME                 231
+#define SYS_COMBO                   232
 #define SYS_MODELCHECKHACK          255
 
 
@@ -1512,7 +1514,7 @@ signed char run_script(unsigned char* address, unsigned char* file_start, unsign
                                         {
                                             repeat(script_temp_k, MAX_PLAYER_DEVICE_BUTTON)
                                             {
-                                                if(player_device_button[script_temp_j][script_temp_k] == m)
+                                                if(m != 0 && player_device_button[script_temp_j][script_temp_k] == m)
                                                 {
                                                     opcode = FALSE;
                                                     script_temp_j = MAX_LOCAL_PLAYER;
@@ -1529,6 +1531,10 @@ signed char run_script(unsigned char* address, unsigned char* file_start, unsign
                                 }
                             }
                         }
+                        break;
+                    case SYS_COMBO:
+                        // Tells that the current blow of a character has hit an enemy...  j is the character
+                        if(j >= 0 && j < MAX_CHARACTER) combo_hit[j] = TRUE;
                         break;
                     case SYS_WINDOWSCALE:
                         script_window_scale = (m/600.0f) + 6.0f;
@@ -4654,6 +4660,14 @@ log_message("ERROR:  Membuffer MAPBUFFER requested...");
                         break;
                     case SYS_PAUSE:
                         i = pause_active;
+                        break;
+                    case SYS_COMBO:
+                        // Returns TRUE if a character is doing the last blow of a combo...  j is the character
+                        i = (j >= 0 && j < MAX_CHARACTER) ? (combo_step[j] == COMBO_LAST) : FALSE;
+                        break;
+                    case SYS_KEYNAME:
+                        // Returns the name of a key or button...  j is the binding, k is the device type
+                        i = (intptr_t) input_key_name(j, k > PLAYER_DEVICE_KEYBOARD);
                         break;
                     default:
                         i = TRUE;

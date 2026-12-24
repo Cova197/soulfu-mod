@@ -18,6 +18,10 @@ int Refresh()
   float spawnx, spawny, spawnz
 
   self = FindSelf()
+  if(MAPGEN.IsTraining())
+    // No waves of monsters in the training room...
+    self.timer = 600
+    return 0
   child = FALSE
   chest = FALSE
   

@@ -169,6 +169,17 @@ int Event()
           if(temp_damage_amount > 0 || temp_wound_amount > 0)
             DamageTarget(damage_type&15, temp_damage_amount, temp_wound_amount)
             PSPARK.Effect(self.x, self.y, self.z, 10, 0)
+          // Attack combo...
+          if(self.flags & PART_STUCK_ON)
+            if(target.team != self.team)
+              if(SystemGet(SYS_COMBO, self.owner, 0))
+                // Last blow pushes...
+                PSPARK.Effect(self.x, self.y, self.z, 20, 0)
+                PlaySound("FILE:BLOCK.RAW", 120, 255)
+                if(!(target.flags & CHAR_NO_BACKSTAB))
+                  target.vx = owner.frontx*0.9
+                  target.vy = owner.fronty*0.9
+              SystemSet(SYS_COMBO, self.owner, 0, TRUE)
           // Undo defwoun inversion...
           target.defwoun = defwoun
           // Allow free moving attack particles to burn guys automatically...
@@ -374,6 +385,9 @@ int FrameEvent(int type, int damage, int wound, int grip, int weapon_range, floa
 
 
   index = FindIndex(self)
+  if(SystemGet(SYS_COMBO, index, 0))
+    // Last blow of a combo does half as much again...
+    damage = ((damage*3)+1)>>1
   SetSpawnTarget(index)
   SetSpawnOwner(index)
   SetSpawnTeam(self.team)

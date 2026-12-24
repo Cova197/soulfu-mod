@@ -1,5 +1,7 @@
 #define button_one    self.stat02l
 #define button_two    self.stat02h
+#define button_three  self.stat03l
+#define start_training      self.stat03h
 
 //-----------------------------------------------------------------------
 Spawn()
@@ -7,6 +9,8 @@ Spawn()
   self = FindSelf()
   button_one = 0
   button_two = 0
+  button_three = 0
+  start_training = FALSE
 
 
 //-----------------------------------------------------------------------
@@ -30,7 +34,13 @@ Refresh()
     Spawn(WINDOW, screenx / 2, 150.0, 1.0, "FILE:WMAIN.RUN")
     SystemSet(SYS_LEAVEGAME, 0, 0, 0)
     GoPoof(POOF_SELF)
-  if(button_two == 250)
+  if(button_three == 250)
+    // Same as a normal game, but in the training room...
+    start_training = TRUE
+    GoPoof(POOF_ALL_CHARACTERS)
+    MAPGEN.TrainingSetup()
+    MAPGEN.SetCurrentRoom(0)
+  if(button_two == 250 || start_training)
     // Spawn the local characters and move them into their
     // starting room...  Convoluted so it functions (?)
     // over the network...
@@ -101,6 +111,10 @@ Refresh()
     SystemSet(SYS_CAMERASPIN, 0, 0, 32000)
 
 
+    if(start_training)
+      Spawn(WINDOW, screenx-(12.7*((SystemGet(SYS_WINDOWSCALE, 0, 0)/600.0)+6.0)), 62.0, 1.0, "FILE:WTRAIN.RUN")
+
+
     // Make a fader window...
     Spawn(WINDOW, screenx / 2, 150.0, 1.0, "FILE:WFADER.RUN")
 
@@ -112,12 +126,13 @@ Refresh()
 
 
   // Main window
-  WindowBorder(FALSE, -18.0, -1.0, 36, 2, BORDER_FULL)
+  WindowBorder(FALSE, -18.0, -3.0, 36, 4, BORDER_FULL)
 
 
   // Button images
-  button_one = ButtonImage(button_one, 0.0, 0.0, 18.0, 2.0, StringLanguage(233))  // Exit Game
-  button_two = ButtonImage(button_two, 18.0, 0.0, 18.0, 2.0, StringLanguage(234))  // Start Game
+  button_one = ButtonImage(button_one, 0.0, 2.0, 18.0, 2.0, StringLanguage(233))  // Exit Game
+  button_three = ButtonImage(button_three, 0.0, 0.0, 36.0, 2.0, WTRAIN.Text("Salle d'entraînement", "Training Room"))
+  button_two = ButtonImage(button_two, 18.0, 2.0, 18.0, 2.0, StringLanguage(234))  // Start Game
 
 
 //-----------------------------------------------------------------------

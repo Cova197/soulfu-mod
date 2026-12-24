@@ -125,6 +125,9 @@ Refresh()
         GoPoof(POOF_SELF)
       curroom = MAPGEN.GetCurrentRoom()
       roomflags = MAPGEN.GetRoomFlags(curroom)
+      if(MAPGEN.IsTraining())
+        // No saving from the training room...
+        roomflags = 0
       if((roomflags & MAP_ROOM_FLAG_TOWN) || CHEAT)
         if(button_two == 250)
           Spawn(WINDOW, midx, 150.0, 1.0, "FILE:WSAVE.RUN")

@@ -777,11 +777,14 @@ void character_draw_all(unsigned char after_water, unsigned char draw_only_doors
 
 
 
+                        // Hit flash: add light on top of the textures for a few frames...
+                        glTexEnvi(GL_TEXTURE_ENV, GL_TEXTURE_ENV_MODE, (hit_flash[i]&2) ? GL_ADD : GL_MODULATE);
                         {
                             unsigned char* _tex[5];
                             model_slot_resolve_textures(model_data, _tex);
                             render_rdy(model_slot_get_ptr(model_data), frame, WIN_3D_MODEL, _tex, alpha, temp_character_bone_frame[i], petrify, eye_frame);
                         }
+                        if(!onscreen_joint_active) glTexEnvi(GL_TEXTURE_ENV, GL_TEXTURE_ENV_MODE, GL_MODULATE);
                         if(onscreen_joint_active)
                         {
                             // Character base model (bones) was onscreen...  Go ahead and actually draw the
@@ -827,6 +830,7 @@ void character_draw_all(unsigned char after_water, unsigned char draw_only_doors
                                 render_rdy(model_slot_get_ptr(model_data), frame, WIN_3D_MODEL, _tex, alpha, temp_character_bone_frame[i], petrify, eye_frame);
                             }
                             model_data+=48;
+                            glTexEnvi(GL_TEXTURE_ENV, GL_TEXTURE_ENV_MODE, GL_MODULATE);
 
 
 
@@ -962,6 +966,225 @@ void char_floor_point(float* position_xyz)
     }
 }
 
+// Sprint: a local player who holds the sprint button walks faster (on a mount too)
+static unsigned char character_is_sprinting(unsigned short self)
+{
+    unsigned char* config;
+    unsigned short rider = *((unsigned short*) (main_character_data[self]+106));
+    int k;
+
+    if(main_character_data[self][65] != ACTION_WALK) return FALSE;
+    repeat(k, MAX_LOCAL_PLAYER)
+    {
+        if(player_device_sprint[k] && player_device_controls_active[k] && local_player_character[k] < MAX_CHARACTER)
+        {
+            if(local_player_character[k] == self || local_player_character[k] == rider)
+            {
+                config = sdf_find_filetype("CONFIG", SDF_FILE_IS_DAT);
+                if(config && ((unsigned char*) sdf_index_get_data(config))[94] == 1) return FALSE;    // Turned off
+                return TRUE;
+            }
+        }
+    }
+    return FALSE;
+}
+
+// Input buffer: a quick press on a melee attack button that comes a bit too early is remembered for a
+// short time, and the attack starts as soon as the weapon is ready.  (Keeping the button down always did that)
+#define ATTACK_BUFFER_TIME 18   // Game frames, counted from the press
+unsigned char attack_buffer[MAX_CHARACTER][4];
+
+static unsigned char attack_buffer_allowed(unsigned short self, unsigned char button)
+{
+    unsigned char* me = main_character_data[self];
+    unsigned char* config;
+    int k;
+
+    if(me[82] == 0) return FALSE;
+    if(me[242+button] < 136 || me[242+button] > 231) return FALSE;      // ITEM_DAGGER to ITEM_WAR_HAMMER...  Melee only
+    for(k = 0; k < MAX_LOCAL_PLAYER && local_player_character[k] != self; k++) { }
+    if(k == MAX_LOCAL_PLAYER) return FALSE;
+    config = sdf_find_filetype("CONFIG", SDF_FILE_IS_DAT);
+    if(config && ((unsigned char*) sdf_index_get_data(config))[96] == 1) return FALSE;    // Turned off
+    return TRUE;
+}
+
+// Attack combo: pressing the same melee button again in rhythm, after a blow that hit an enemy, gives another
+// move.  The third one is stronger and pushes (see PATTACK.SRC), but the weapon takes longer to be ready again
+#define COMBO_WINDOW 30         // Game frames to start the next blow, once the weapon is ready
+#define COMBO_MIN_CYCLE 22      // Shortest time between two blows (swing length), for characters with a high dexterity
+
+static unsigned char attack_combo_allowed(unsigned short self, unsigned char button)
+{
+    unsigned char* me = main_character_data[self];
+    unsigned char* config;
+    int k;
+
+    if(me[242+button] < 136 || me[242+button] > 231) return FALSE;      // ITEM_DAGGER to ITEM_WAR_HAMMER...  Melee only
+    for(k = 0; k < MAX_LOCAL_PLAYER && local_player_character[k] != self; k++) { }
+    if(k == MAX_LOCAL_PLAYER) return FALSE;
+    config = sdf_find_filetype("CONFIG", SDF_FILE_IS_DAT);
+    if(config && ((unsigned char*) sdf_index_get_data(config))[92] == 1) return FALSE;    // Turned off
+    return TRUE;
+}
+
+// Called right after a button was handled...  The weapon's script has already picked its usual move & reload time
+static void attack_combo_start(unsigned short self, unsigned char button)
+{
+    unsigned char* me = main_character_data[self];
+    unsigned short* reload;
+    unsigned char hand = me[65] & 1;
+    unsigned char move = me[65] - hand;
+    int cycle;
+
+    if(me[65] < ACTION_BASH_LEFT || me[65] > ACTION_SLASH_RIGHT) return;
+    if(!attack_combo_allowed(self, button) || !((*((unsigned short*) (me+60))) & (CHAR_ON_GROUND | CHAR_ON_PLATFORM)))
+    {
+        // Jump attacks aren't part of a combo...
+        combo_step[self] = 0;
+        return;
+    }
+    if(combo_step[self] > 0 && combo_step[self] < COMBO_LAST && combo_hit[self] && combo_pressed[self] && combo_button[self] == button)
+    {
+        combo_step[self]++;
+        if(combo_step[self] == COMBO_LAST)
+        {
+            // Heavy blow, then a pause...
+            me[65] = ACTION_BASH_LEFT + hand;
+            reload = (unsigned short*) (me + (hand ? 196 : 194));
+            cycle = (*reload > COMBO_MIN_CYCLE) ? *reload : COMBO_MIN_CYCLE;
+            *reload = (unsigned short) (cycle + (cycle>>1));
+        }
+        else
+        {
+            me[65] = ((move == ACTION_THRUST_LEFT) ? ACTION_SLASH_LEFT : ACTION_THRUST_LEFT) + hand;
+        }
+    }
+    else
+    {
+        combo_step[self] = 1;
+    }
+    combo_hit[self] = FALSE;
+    combo_pressed[self] = FALSE;
+    combo_button[self] = button;
+    combo_timer[self] = COMBO_WINDOW;
+}
+
+// Called every game frame...
+static void attack_combo_update(unsigned short self)
+{
+    unsigned char* me = main_character_data[self];
+    unsigned char action = me[65];
+
+    if(combo_step[self] == 0) return;
+    if(action >= ACTION_BASH_LEFT && action <= ACTION_SLASH_RIGHT) return;
+    if((action >= ACTION_STUN_BEGIN && action <= ACTION_KNOCK_OUT_END) || me[82] == 0) { combo_step[self] = 0; return; }
+    if(*((unsigned short*) (me + ((combo_button[self] == 0) ? 194 : 196))) > 0) return;
+    if(combo_timer[self] > 0) combo_timer[self]--;
+    if(combo_timer[self] == 0) combo_step[self] = 0;
+}
+
+// Attack cancel: once the blow has been struck, a player can jump or raise a shield without waiting
+// for the end of the swing.  Attacking again still has to wait for the weapon's reload time.
+#define CANCEL_DELAY 10         // Game frames to wait after the strike...  Heavy weapons hit up to 8 frames after it
+unsigned char attack_struck[MAX_CHARACTER];     // 0 = not struck yet, otherwise 1 + frames since the strike
+
+static unsigned char attack_cancel_allowed(unsigned short self, unsigned char button)
+{
+    unsigned char* me = main_character_data[self];
+    unsigned char* config;
+    unsigned char item = me[242+button];
+    int k;
+
+    if(me[65] < ACTION_BASH_LEFT || me[65] > ACTION_SLASH_RIGHT) return FALSE;
+    if(attack_struck[self] <= CANCEL_DELAY) return FALSE;
+    if(item == 1)                                       // ITEM_JUMP...  Only from the ground
+    {
+        if(!((*((unsigned short*) (me+60))) & (CHAR_ON_GROUND | CHAR_ON_PLATFORM))) return FALSE;
+    }
+    else if(!(button == 0 && item >= 48 && item <= 55)) // ITEM_SHIELD, ITEM_MIRROR_SHIELD...  Left hand
+    {
+        return FALSE;
+    }
+    for(k = 0; k < MAX_LOCAL_PLAYER && local_player_character[k] != self; k++) { }
+    if(k == MAX_LOCAL_PLAYER) return FALSE;
+    config = sdf_find_filetype("CONFIG", SDF_FILE_IS_DAT);
+    if(config && ((unsigned char*) sdf_index_get_data(config))[111] == 1) return FALSE;   // Turned off
+    return TRUE;
+}
+
+// The blade stops hurting when the swing is cancelled, so a player can't guard and strike together
+static void attack_cancel_retire_blade(unsigned short self)
+{
+    unsigned char* script = sdf_find_filetype("PATTACK", SDF_FILE_IS_RUN);
+    unsigned char* part;
+    int k;
+
+    if(!script) return;
+    script = sdf_index_get_data(script);
+    for(k = 0; k < MAX_PARTICLE; k++)
+    {
+        if(!main_particle_on[k] || main_particle_script_start[k] != script) continue;
+        part = main_particle_data[k];
+        if(*((unsigned short*) (part+76)) != self) continue;                    // Owner
+        if(!(*((unsigned short*) (part+60)) & PART_STUCK_ON)) continue;         // Thrown attacks keep going
+        *((unsigned short*) (part+60)) &= 65535 - PART_CHAR_COLLISION_ON;
+        *((unsigned short*) (part+54)) = 1;                                     // Poof
+    }
+}
+
+// Aim assist: during a melee attack, a player's character turns toward an enemy roughly in front
+#define AIM_RANGE 8.0f          // How far an enemy can be
+#define AIM_HEIGHT 6.0f         // Maximum height difference
+#define AIM_CONE 10923          // 60 degrees on each side
+#define AIM_TURN 2500           // Turn speed (65536 = full circle), per game frame
+
+static unsigned char aim_assist_facing(unsigned short self, unsigned short facing, unsigned short* target_facing)
+{
+    unsigned char* me = main_character_data[self];
+    unsigned char* other;
+    unsigned char* config;
+    unsigned char action = me[65];
+    unsigned short j, angle;
+    float dx, dy, dz, distance, best;
+    int k, difference, found = FALSE;
+
+    if(action < ACTION_BASH_LEFT || action > ACTION_SLASH_RIGHT) return FALSE;
+    for(k = 0; k < MAX_LOCAL_PLAYER && local_player_character[k] != self; k++) { }
+    if(k == MAX_LOCAL_PLAYER) return FALSE;
+    config = sdf_find_filetype("CONFIG", SDF_FILE_IS_DAT);
+    if(config && ((unsigned char*) sdf_index_get_data(config))[110] == 1) return FALSE;   // Turned off
+
+    best = AIM_RANGE*AIM_RANGE;
+    for(j = 0; j < MAX_CHARACTER; j++)
+    {
+        if(j == self || !main_character_on[j]) continue;
+        other = main_character_data[j];
+        if(other[78] == me[78] || other[78] == TEAM_NEUTRAL) continue;   // Friends, barrels, etc.
+        if(other[82] == 0 || other[80] == 255) continue;                 // Dead or invincible
+        dx = *((float*) other) - *((float*) me);
+        dy = *((float*) (other+4)) - *((float*) (me+4));
+        dz = *((float*) (other+8)) - *((float*) (me+8));
+        distance = dx*dx + dy*dy;
+        if(distance >= best || dz > AIM_HEIGHT || dz < -AIM_HEIGHT) continue;
+        angle = (unsigned short)(short) (((float) atan2(dy, dx)) * (65535.0f / (2.0f*PI)));
+        difference = (signed short) (angle - facing);
+        if(difference > AIM_CONE || difference < -AIM_CONE) continue;
+        // Don't fight against a player who is steering away from this enemy...
+        dx = *((float*) (me+12)) - *((float*) me);
+        dy = *((float*) (me+16)) - *((float*) (me+4));
+        if(dx*dx + dy*dy > 1.0f)
+        {
+            difference = (signed short) (angle - (unsigned short)(short) (((float) atan2(dy, dx)) * (65535.0f / (2.0f*PI))));
+            if(difference > 16384 || difference < -16384) continue;
+        }
+        best = distance;
+        *target_facing = angle;
+        found = TRUE;
+    }
+    return found;
+}
+
 //-----------------------------------------------------------------------------------------------
 void character_update_all()
 {
@@ -990,6 +1213,9 @@ void character_update_all()
     float height;
     unsigned char skip;
     unsigned char frame_event_flags;
+    unsigned char frozen;
+    unsigned short facing_before, aim_facing;
+    unsigned char cancelled_action;
     unsigned char in_water;
     unsigned char* mount_data;
     unsigned char* child_data;
@@ -1012,6 +1238,11 @@ void character_update_all()
             if(character_data[216] & ENCHANT_FLAG_HASTE)
             {
                 // Character is hasten'd...  Counts as +25 dexterity...
+                dexterity += 25;
+            }
+            else if(character_is_sprinting(i))
+            {
+                // Same as haste, but only for walking...  They don't add up
                 dexterity += 25;
             }
 
@@ -1170,7 +1401,10 @@ void character_update_all()
             // Model frame stuff...
             frame_event_flags = 0;
             skip = 1;
-            if(character_data[65] != ACTION_BONING && *((unsigned short*) (character_data+42)) == 0)
+            frozen = (hit_freeze[i] > 0);
+            if(frozen) hit_freeze[i]--;
+            if(hit_flash[i] > 0) hit_flash[i]--;
+            if(character_data[65] != ACTION_BONING && *((unsigned short*) (character_data+42)) == 0 && !frozen)
             {
                 // Character is unpetrified and doing a normal action...
                 if(dexterity > 19)
@@ -1425,6 +1659,7 @@ void character_update_all()
             else
             {
                 // Do the button press/unpress/timers script calls...  Only if not petrified...
+                if(*((unsigned short*) (character_data+42)) > 0) memset(attack_buffer[i], 0, 4);
                 if(*((unsigned short*) (character_data+42)) == 0)
                 {
                     repeat(j, 4)
@@ -1444,11 +1679,28 @@ void character_update_all()
                         global_button_handled = FALSE;
                         if(character_data[198] & (1<<j))
                         {
+                            // Let the item think that the character is ready again...  Goes back to the attack if it wasn't used
+                            cancelled_action = 0;
+                            if(!frozen && attack_cancel_allowed(i, (unsigned char) j))
+                            {
+                                cancelled_action = character_data[65];
+                                character_data[65] = ACTION_STAND;
+                            }
                             character_data[67] = (unsigned char) j;
                             fast_run_script(main_character_script_start[i], FAST_FUNCTION_BUTTONEVENT, character_data);
+                            if(cancelled_action && character_data[65] == ACTION_STAND)
+                            {
+                                character_data[65] = cancelled_action;
+                            }
+                            else if(cancelled_action)
+                            {
+                                attack_cancel_retire_blade(i);
+                            }
                             if(global_button_handled)
                             {
+                                attack_buffer[i][j] = 0;
                                 character_data[198] &= 255 - (1<<j);
+                                attack_combo_start(i, (unsigned char) j);
                             }
                         }
 
@@ -1468,6 +1720,24 @@ void character_update_all()
                                 character_data[198] &= 255 - (16<<j);
                             }
                         }
+
+
+                        // Button was released before the weapon was ready...  Try again for a short time
+                        if(attack_buffer[i][j] > 0 && !frozen)
+                        {
+                            attack_buffer[i][j]--;
+                            if(!(character_data[198] & (1<<j)) && attack_buffer_allowed(i, (unsigned char) j))
+                            {
+                                global_button_handled = FALSE;
+                                character_data[67] = (unsigned char) j;
+                                fast_run_script(main_character_script_start[i], FAST_FUNCTION_BUTTONEVENT, character_data);
+                                if(global_button_handled)
+                                {
+                                    attack_buffer[i][j] = 0;
+                                    attack_combo_start(i, (unsigned char) j);
+                                }
+                            }
+                        }
                     }
                 }
 
@@ -1475,6 +1745,7 @@ void character_update_all()
 
 
                 // Rotate to face the desired x, y coordinates
+                facing_before = *((unsigned short*) (character_data+56));
                 turning = FALSE;
                 if(action_can_turn[character_data[65] & (ACTION_MAX-1)] && (*((unsigned short*) (character_data+42)) == 0))
                 {
@@ -1915,6 +2186,16 @@ void character_update_all()
 
 
 
+                // Aim assist overrides the turn above while attacking...
+                if(!frozen && *((unsigned short*) (character_data+42)) == 0 && aim_assist_facing(i, facing_before, &aim_facing))
+                {
+                    j = (unsigned short) (aim_facing - facing_before);
+                    if((signed short) j > AIM_TURN) j = AIM_TURN;
+                    if((signed short) j < -AIM_TURN) j = (unsigned short) -AIM_TURN;
+                    *((unsigned short*) (character_data+56)) = (unsigned short) (facing_before + j);
+                }
+
+
                 // Generate the character's matrix...
                 x = 1.0f;
                 sine = sine_table[(*((unsigned short*) (character_data+56)))>>4];
@@ -2052,8 +2333,23 @@ void character_update_all()
 
 
 
+            if(!frozen) attack_combo_update(i);
+
+
+            // Remember when the blow of the current attack was struck...
+            if(character_data[65] < ACTION_BASH_LEFT || character_data[65] > ACTION_SLASH_RIGHT || action != character_data[65])
+            {
+                attack_struck[i] = 0;
+            }
+            else if(!frozen)
+            {
+                if(frame_event_flags & 8) attack_struck[i] = 1;
+                else if(attack_struck[i] > 0 && attack_struck[i] < 255) attack_struck[i]++;
+            }
+
+
             // Do frame events and callback...
-            if(frame_event_flags&15)
+            if((frame_event_flags&15) && !frozen)
             {
                 character_data[67] = frame_event_flags;
                 fast_run_script(main_character_script_start[i], FAST_FUNCTION_FRAMEEVENT, character_data);
@@ -2062,7 +2358,7 @@ void character_update_all()
 
 
             // Action animations...
-            if(character_data[65] != ACTION_BONING)
+            if(character_data[65] != ACTION_BONING && !frozen)
             {
                 // Start a new action if .action isn't what it was before...  Only allow if not petrified...
                 if(action != character_data[65] && (*((unsigned short*) (character_data+42)) == 0))
@@ -2560,6 +2856,13 @@ void character_button_function(unsigned short character, unsigned char code, uns
         character_data = main_character_data[character];
         button&=3;
         code&=3;
+        if(code == BUTTON_PRESS || code == BUTTON_PRESS_AND_HOLD)
+        {
+            // Only the last button pressed is remembered...
+            memset(attack_buffer[character], 0, 4);
+            attack_buffer[character][button] = ATTACK_BUFFER_TIME;
+            combo_pressed[character] = TRUE;
+        }
         switch(code)
         {
             case BUTTON_PRESS:
@@ -2655,6 +2958,7 @@ void character_local_player_control(void)
                     (*((unsigned short*) (character_data+176))) = 0;
 
                     // Don't allow button presses just yet...
+                    memset(attack_buffer[character], 0, 4);
                     repeat(button, 4)
                     {
                         player_device_button_unpressed[i][button] = FALSE;

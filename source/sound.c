@@ -42,6 +42,7 @@ signed int     sound_buffer[SOUND_BUFFER_SIZE];
 unsigned char sound_flip_pan = FALSE;   // Flip left & right speakers...
 
 unsigned char main_volume;              // For fades...
+int option_master_volume = 256;         // User option, 0 to 256
 unsigned char master_sfx_volume;        // User option
 unsigned char master_music_volume;      // User option
 
@@ -263,6 +264,7 @@ void copy_sound_buffer_to_sdl(void *udata, Uint8 *stream, int len)
         {
             value = sound_buffer[read];
             clip(-32767, value, 32767);
+            value = (value*option_master_volume)>>8;
             *write = (signed short) value;
             write++;
             read++;
@@ -277,6 +279,7 @@ void copy_sound_buffer_to_sdl(void *udata, Uint8 *stream, int len)
             value = sound_buffer[read];
             clip(-32767, value, 32767);
             value = (value*main_volume)>>8;
+            value = (value*option_master_volume)>>8;
             *write = (signed short) value;
             write++;
             read++;

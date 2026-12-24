@@ -71,6 +71,141 @@ signed int last_input_cursor_pos = 0;           // For WindowInput()
 unsigned char mouse_draw = TRUE;                //
 unsigned char mouse_camera_active = FALSE;      //
 
+// Mouse speeds from CONFIG.DAT (byte 103 camera, 104 cursor, 0 = never set)...  0.25x to 3x, 128 is the original speed
+static float mouse_speed_factor(int offset)
+{
+    unsigned char* config = sdf_find_filetype("CONFIG", SDF_FILE_IS_DAT);
+    int value = 128;
+    if(config)
+    {
+        config = sdf_index_get_data(config);
+        if(config[offset]) value = config[offset];
+    }
+    if(value <= 128) return 0.25f + 0.75f*value/128.0f;
+    return 1.0f + 2.0f*(value-128)/127.0f;
+}
+static float mouse_camera_factor(void)
+{
+    // In full screen the cursor speed also scales the drag distance, so cancel it out...
+    if(display_full_screen) return mouse_speed_factor(103) / mouse_speed_factor(104);
+    return mouse_speed_factor(103);
+}
+
+
+//-------------------------------------------------------------------------------------------
+// Mouse buttons can be bound to player actions...  They're stored in the key arrays, after the real keys
+static void input_mouse_key(unsigned char button, unsigned char down)
+{
+    // button is the SDL number (1 is left, 2 is middle, 3 is right)
+    unsigned short key = KEY_MOUSE_FIRST + button - 1;
+    if(button < 1 || button > KEY_MOUSE_COUNT) return;
+    if(down)
+    {
+        if(!mouse_draw || key_down[key]) return;
+        last_key_pressed = key;                 // For the controls window...
+        if(mouse_last_object || mouse_current_object || enchant_cursor_active) return;  // Clicking on a window (or picking a target) isn't an attack...
+        key_down[key] = TRUE;
+        key_pressed[key] = TRUE;
+    }
+    else if(key_down[key])
+    {
+        key_down[key] = FALSE;
+        key_unpressed[key] = TRUE;
+    }
+}
+
+static unsigned char input_mouse_is_bound(unsigned char button)
+{
+    // button is BUTTON0 to BUTTON3...  A mouse button used by a player doesn't move the camera
+    int i, j;
+    repeat(i, MAX_LOCAL_PLAYER)
+    {
+        if(player_device_type[i] == PLAYER_DEVICE_KEYBOARD)
+        {
+            repeat(j, MAX_PLAYER_DEVICE_BUTTON)
+            {
+                if(player_device_button[i][j] == KEY_MOUSE_FIRST + button) return TRUE;
+            }
+        }
+    }
+    return FALSE;
+}
+#define mouse_camera_button(b, state) (state[b] && !input_mouse_is_bound(b))
+
+//-------------------------------------------------------------------------------------------
+char* input_key_name(int key, int joystick)
+{
+    // Readable name of a key, mouse button or joystick button, in the language of the game (french or english)...
+    // Keys are named after the keyboard layout of the computer, so an AZERTY keyboard shows the right letters
+    static char name[32];
+    static const struct { short key; const char* en; const char* fr; } special[] =
+    {
+        { SDL_SCANCODE_RETURN, "Enter", "Entr\xe9""e" }, { SDL_SCANCODE_ESCAPE, "Escape", "Echap" },
+        { SDL_SCANCODE_BACKSPACE, "Backspace", "Retour arr." }, { SDL_SCANCODE_TAB, "Tab", "Tab" },
+        { SDL_SCANCODE_SPACE, "Space", "Espace" }, { SDL_SCANCODE_CAPSLOCK, "Caps Lock", "Verr. maj" },
+        { SDL_SCANCODE_LSHIFT, "Left Shift", "Maj gauche" }, { SDL_SCANCODE_RSHIFT, "Right Shift", "Maj droite" },
+        { SDL_SCANCODE_LCTRL, "Left Ctrl", "Ctrl gauche" }, { SDL_SCANCODE_RCTRL, "Right Ctrl", "Ctrl droite" },
+        { SDL_SCANCODE_LALT, "Left Alt", "Alt" }, { SDL_SCANCODE_RALT, "Right Alt", "Alt Gr" },
+        { SDL_SCANCODE_UP, "Up arrow", "Fl\xe8""che haut" }, { SDL_SCANCODE_DOWN, "Down arrow", "Fl\xe8""che bas" },
+        { SDL_SCANCODE_LEFT, "Left arrow", "Fl\xe8""che g." }, { SDL_SCANCODE_RIGHT, "Right arrow", "Fl\xe8""che d." },
+        { SDL_SCANCODE_INSERT, "Insert", "Inser" }, { SDL_SCANCODE_DELETE, "Delete", "Suppr" },
+        { SDL_SCANCODE_HOME, "Home", "D\xe9""but" }, { SDL_SCANCODE_END, "End", "Fin" },
+        { SDL_SCANCODE_PAGEUP, "Page Up", "Page haut" }, { SDL_SCANCODE_PAGEDOWN, "Page Down", "Page bas" },
+        { SDL_SCANCODE_KP_ENTER, "Pad Enter", "Pav\xe9 Entr." }, { SDL_SCANCODE_KP_PLUS, "Pad +", "Pav\xe9 +" },
+        { SDL_SCANCODE_KP_MINUS, "Pad -", "Pav\xe9 -" }, { SDL_SCANCODE_KP_MULTIPLY, "Pad *", "Pav\xe9 *" },
+        { SDL_SCANCODE_KP_DIVIDE, "Pad /", "Pav\xe9 /" }, { SDL_SCANCODE_KP_PERIOD, "Pad .", "Pav\xe9 ." },
+        { SDL_SCANCODE_KP_0, "Pad 0", "Pav\xe9 0" },
+        { KEY_MOUSE_FIRST, "Left click", "Clic gauche" }, { KEY_MOUSE_FIRST+1, "Mid click", "Clic milieu" },
+        { KEY_MOUSE_FIRST+2, "Right click", "Clic droit" }, { KEY_MOUSE_FIRST+3, "Mouse 4", "Souris 4" },
+        { KEY_MOUSE_FIRST+4, "Mouse 5", "Souris 5" },
+        // Joystick buttons, see input_read()...
+        { 1020, "D-pad up", "Croix haut" }, { 1021, "D-pad down", "Croix bas" },
+        { 1022, "D-pad left", "Croix g." }, { 1023, "D-pad right", "Croix d." },
+        { 1024, "R-stick <", "Stick D g." }, { 1025, "R-stick up", "Stick D h." },
+        { 1026, "L trigger", "G\xe2""chette g." }, { 1027, "R-stick >", "Stick D d." },
+        { 1028, "R-stick dn", "Stick D b." }, { 1029, "R trigger", "G\xe2""chette d." },
+    };
+    const unsigned char* from;
+    int i, french = (user_language == 1);
+
+    strcpy(name, "---");
+    if(key <= 0) return name;
+    if(joystick) key += 1000;
+    repeat(i, (int) (sizeof(special)/sizeof(special[0])))
+    {
+        if(special[i].key == key)
+        {
+            strcpy(name, french ? special[i].fr : special[i].en);
+            return name;
+        }
+    }
+    if(joystick)
+    {
+        if(key < 1020) sprintf(name, french ? "Bouton %d" : "Button %d", key-1000);
+        return name;
+    }
+    if(key >= SDL_SCANCODE_KP_1 && key <= SDL_SCANCODE_KP_9)
+    {
+        sprintf(name, french ? "Pav\xe9 %d" : "Pad %d", key-SDL_SCANCODE_KP_1+1);
+        return name;
+    }
+    if(key < MAX_KEY)
+    {
+        // Convert to the character set of the game (latin 1)...
+        from = (const unsigned char*) SDL_GetKeyName(SDL_GetKeyFromScancode((SDL_Scancode) key));
+        i = 0;
+        while(*from && i < 11)
+        {
+            if(*from < 128) { name[i] = (char) *from; i++; from++; }
+            else if((*from == 0xC2 || *from == 0xC3) && from[1]) { name[i] = (char) (((*from&3)<<6) | (from[1]&63)); i++; from+=2; }
+            else { i = 0; break; }
+        }
+        name[i] = 0;
+        if(i == 0) sprintf(name, french ? "Touche %d" : "Key %d", key);
+    }
+    return name;
+}
+
 
 #define MAX_JOYSTICK 8
 #define MAX_JOYSTICK_BUTTON 30
@@ -232,6 +367,7 @@ void input_update(void)
     {
         player_device_inventory_toggle[i] = FALSE;
         player_device_inventory_down[i] = FALSE;
+        player_device_sprint[i] = FALSE;
         if(player_device_type[i] > 1)
         {
             // Joystick controls...
@@ -262,6 +398,11 @@ void input_update(void)
             {
                 player_device_inventory_toggle[i] = joystick_button_pressed[joystick][button];
                 player_device_inventory_down[i] = joystick_button_down[joystick][button];
+            }
+            button = player_device_button[i][PLAYER_DEVICE_BUTTON_SPRINT];
+            if(button > 0 && button < MAX_JOYSTICK_BUTTON)
+            {
+                player_device_sprint[i] = joystick_button_down[joystick][button];
             }
         }
         else
@@ -318,6 +459,7 @@ void input_update(void)
                     button = player_device_button[i][PLAYER_DEVICE_BUTTON_ITEMS] % MAX_KEY;
                     player_device_inventory_toggle[i] = key_pressed[button];
                     player_device_inventory_down[i] = key_down[button];
+                    player_device_sprint[i] = key_down[player_device_button[i][PLAYER_DEVICE_BUTTON_SPRINT] % MAX_KEY];
                 }
             }
         }
@@ -756,8 +898,8 @@ void input_read(void)
                 mouse_idle_timer = 0;
                 if(display_full_screen)
                 {
-                    mouse_x += event.motion.xrel * 0.625f;
-                    mouse_y += event.motion.yrel * 0.625f;
+                    mouse_x += event.motion.xrel * 0.625f * mouse_speed_factor(104);
+                    mouse_y += event.motion.yrel * 0.625f * mouse_speed_factor(104);
                     clip(0.0f, mouse_x, virtual_x);
                     clip(0.0f, mouse_y, virtual_y);
                 }
@@ -982,6 +1124,7 @@ void input_read(void)
 
             case SDL_MOUSEBUTTONUP:
                 mouse_idle_timer = 0;
+                input_mouse_key(event.button.button, FALSE);
                 i = (event.button.button-1);
                 if(i < MAX_MOUSE_BUTTON)
                 {
@@ -994,6 +1137,7 @@ void input_read(void)
                 break;
             case SDL_MOUSEBUTTONDOWN:
                 mouse_idle_timer = 0;
+                input_mouse_key(event.button.button, TRUE);
                 i = (event.button.button-1);
                 if(i < MAX_MOUSE_BUTTON)
                 {
@@ -1025,6 +1169,11 @@ void input_read(void)
             // Shouldn't happen...
             num_keys = MAX_KEY;
         }
+        if(num_keys > KEY_MOUSE_FIRST)
+        {
+            // Mouse buttons are checked below...
+            num_keys = KEY_MOUSE_FIRST;
+        }
         repeat(key, num_keys)
         {
             if(key_state[key] != key_down[key])
@@ -1053,6 +1202,11 @@ void input_read(void)
     if((main_video_frame & 15) == 8)
     {
         button_state = SDL_GetMouseState(NULL, NULL);
+        repeat(i, KEY_MOUSE_COUNT)
+        {
+            // Only releases...  In case we lost the event
+            if(!((button_state >> i) & 1)) input_mouse_key((unsigned char) (i+1), FALSE);
+        }
         repeat(i, MAX_MOUSE_BUTTON)
         {
             button_down = (button_state >> i) & 1;
@@ -1168,8 +1322,8 @@ void input_read(void)
             case SDL_MOUSEMOTION:
                 if(display_full_screen)
                 {
-                    mouse_x += event.motion.xrel * 0.625f;
-                    mouse_y += event.motion.yrel * 0.625f;
+                    mouse_x += event.motion.xrel * 0.625f * mouse_speed_factor(104);
+                    mouse_y += event.motion.yrel * 0.625f * mouse_speed_factor(104);
                     clip(0.0f, mouse_x, 400.0f);
                     clip(0.0f, mouse_y, 300.0f);
                 }
@@ -1253,7 +1407,6 @@ void input_camera_controls(void)
     unsigned short i;
     unsigned char joystick;
     unsigned short button;
-    SDL_Event event;
 
 
 
@@ -1265,7 +1418,7 @@ void input_camera_controls(void)
             // Also that camera control isn't turn'd off...
             if(mouse_camera_active)
             {
-                if(mouse_down[BUTTON0] || mouse_down[BUTTON1] || mouse_down[BUTTON2])
+                if(mouse_camera_button(BUTTON0, mouse_down) || mouse_camera_button(BUTTON1, mouse_down) || mouse_camera_button(BUTTON2, mouse_down))
                 {
                     // Motion...
                     off_x = (signed short) (mouse_x - mouse_last_x);
@@ -1278,16 +1431,17 @@ void input_camera_controls(void)
                         (Uint16) (mouse_last_y * screen_y / virtual_y));
                     mouse_x = mouse_last_x;
                     mouse_y = mouse_last_y;
-                    // Flush out that last mouse event...
-                    while(SDL_PollEvent(&event));
+                    // Flush out that last mouse motion...  Keep the keys & clicks, or they'd be lost while turning the camera
+                    SDL_PumpEvents();
+                    SDL_FlushEvent(SDL_MOUSEMOTION);
 
 
                     // Count number of buttons pressed...
                     count = 0;
-                    if(mouse_down[BUTTON0]) count++;
-                    if(mouse_down[BUTTON1]) count++;
-                    if(mouse_down[BUTTON2]) count++;
-                    if(mouse_down[BUTTON3]) count++;
+                    if(mouse_camera_button(BUTTON0, mouse_down)) count++;
+                    if(mouse_camera_button(BUTTON1, mouse_down)) count++;
+                    if(mouse_camera_button(BUTTON2, mouse_down)) count++;
+                    if(mouse_camera_button(BUTTON3, mouse_down)) count++;
 
 
                     // Zoom control if two buttons held...
@@ -1307,8 +1461,8 @@ void input_camera_controls(void)
                     else
                     {
                         // Rotational control...
-                        camera_rotation_add_xy[X] += (signed int) (off_x * CAMERA_ROTATION_RATE);
-                        camera_rotation_add_xy[Y] -= (signed int) (off_y * CAMERA_ROTATION_RATE);
+                        camera_rotation_add_xy[X] += (signed int) (off_x * CAMERA_ROTATION_RATE * mouse_camera_factor());
+                        camera_rotation_add_xy[Y] -= (signed int) (off_y * CAMERA_ROTATION_RATE * mouse_camera_factor());
                     }
                 }
                 else
@@ -1320,7 +1474,7 @@ void input_camera_controls(void)
             else
             {
                 // Check for initiation of mouse camera control (clicking on empty area)...
-                if(mouse_pressed[BUTTON0] || mouse_pressed[BUTTON1] || mouse_pressed[BUTTON2])
+                if(mouse_camera_button(BUTTON0, mouse_pressed) || mouse_camera_button(BUTTON1, mouse_pressed) || mouse_camera_button(BUTTON2, mouse_pressed))
                 {
                     // Allow camera movement next time...
                     mouse_camera_active = TRUE;

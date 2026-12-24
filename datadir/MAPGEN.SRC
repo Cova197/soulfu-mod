@@ -313,6 +313,17 @@ AddRoom(float x, float y, int level, int area, int difficulty, int rotation, int
 
 
 //-----------------------------------------------------------------------
+// Training room...  Just the arena, so there's nowhere else to go
+TrainingSetup()
+  Clear()
+  AddRoom(0.0, 0.0, 0, AREA_SUMMON, 0, 0, "FILE:ARENA000.SRF", 65535, FALSE, RollDice(1, 256), 0, MAP_ROOM_FLAG_TOWN | MAP_ROOM_FLAG_FOUND)
+
+//-----------------------------------------------------------------------
+// The real world always has many rooms...
+int IsTraining()
+  return (GetNumberOfRooms() == 1)
+
+//-----------------------------------------------------------------------
 // This function is supposed to build the whole world map...
 Setup()
   int seed, i, flags, difficulty, mine_fork_room, fail

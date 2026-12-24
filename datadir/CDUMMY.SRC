@@ -1,0 +1,70 @@
+// Training dummy...  Never attacks, and WTRAIN refills its hits after reading the damage
+
+//-----------------------------------------------------------------------
+int ButtonEvent()
+  return 0
+
+//-----------------------------------------------------------------------
+int Event()
+  int self
+  self = FindSelf()
+  STANDARD.Event()
+  if(self.event == EVENT_DAMAGED)
+    // Stay in place, so it's always within reach...
+    self.vx = 0.0
+    self.vy = 0.0
+
+//-----------------------------------------------------------------------
+int FrameEvent()
+  return 0
+
+//-----------------------------------------------------------------------
+int ModelSetup()
+  int self
+  self = FindSelf()
+  ModelAssign(self+MODEL_BASE_FILE, "FILE:GOLEM.RDY")
+  ModelAssign(self+MODEL_BASE_TEX0, "FILE:WOODSHIN.RGB")
+  ModelAssign(self+MODEL_BASE_TEX1, "FILE:WOODSHIN.RGB")
+  ModelAssign(self+MODEL_BASE_TEX2, "FILE:WHITE.RGB")
+  STANDARD.EyeSetup(self+MODEL_BASE_TEX3, TEAM_GOOD)
+  ModelAssign(self+MODEL_BASE_COLOR, WHITE)
+
+//-----------------------------------------------------------------------
+int GetName()
+  StringClear(NAME_STRING)
+  StringAppend(NAME_STRING, WTRAIN.Text("MANNEQUIN", "TRAINING DUMMY"), 256)
+
+//-----------------------------------------------------------------------
+int AIScript()
+  int self
+  self = FindSelf()
+  // Walk back to the starting spot...  (Position is saved in exp and money, 30000 is the middle of the room)
+  if(self.daction != ACTION_KNOCK_OUT)
+    self.gotox = (self.exp-30000)*0.01
+    self.gotoy = (self.money-30000)*0.01
+  self.aitimer = 30
+
+//-----------------------------------------------------------------------
+int Refresh()
+  STANDARD.Refresh()
+
+//-----------------------------------------------------------------------
+int Spawn()
+  int self
+  self = FindSelf()
+  self.team = TEAM_MONSTER
+  self.boxsize = 1.4
+  self.height = 5
+  self.flags = CHAR_GRAVITY_ON | CHAR_NO_BACKSTAB
+  self.oflags = OTHER_FLAG_NO_MORPH | OTHER_FLAG_NO_HEARTS
+  self.vspin = 256
+  self.timer = 1
+  self.aitimer = 30
+  self.expgive = 0
+  self.exp = (self.x*100.0)+30000
+  self.money = (self.y*100.0)+30000
+  self.hitsmax = 250
+  self.hits = 250
+  ModelSetup()
+
+//-----------------------------------------------------------------------

@@ -10,6 +10,17 @@
 
 </div>
 
+
+## This version
+This is a modified version of [soulfu-dev/soulfu](https://github.com/soulfu-dev/soulfu) (GPL v3), changed in December 2026. It adds:
+- **Fights:** hit impact, aim assist, attack cancel, attack buffer and a three-blow combo
+- **Moves:** a sprint key
+- **Training room:** try the weapons, spells and enemies, with a damage meter
+- **Controls:** one clearer window, with mouse buttons
+- **Options:** V-Sync, FPS counter, master volume, mute in background, camera and cursor speed
+
+The fight features and the sprint can be turned off in Options 2. Windows builds are in [Releases](../../releases).
+
 ---
 
 ## Why is the subtitle so gloomy?

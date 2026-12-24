@@ -39,6 +39,39 @@ unsigned char damage_color_rgb[MAX_DAMAGE_TYPE][3] = {{200, 0, 0},
 
 unsigned short global_attack_spin = 0;
 unsigned short global_attacker = MAX_CHARACTER;
+
+// Hit impact: short freeze of the two fighters and flash of the one who is hit (in game frames)
+#define HIT_FREEZE_TIME 4
+#define HIT_FLASH_TIME 10
+unsigned char hit_freeze[MAX_CHARACTER];
+unsigned char hit_flash[MAX_CHARACTER];
+
+// Attack combo: see charact.c
+#define COMBO_LAST 3
+#define COMBO_FREEZE_TIME 8                     // Instead of HIT_FREEZE_TIME, for the last blow
+unsigned char combo_step[MAX_CHARACTER];        // 0 = none, 1 to 3 = current blow (stays until the combo is lost)
+unsigned char combo_hit[MAX_CHARACTER];         // TRUE if the current blow has hit an enemy
+unsigned char combo_pressed[MAX_CHARACTER];     // TRUE if an attack was pressed again since the blow started
+unsigned char combo_button[MAX_CHARACTER];
+unsigned char combo_timer[MAX_CHARACTER];       // Time left to start the next blow, once the weapon is ready
+
+static void start_hit_impact(unsigned short character)
+{
+    unsigned char* config = sdf_find_filetype("CONFIG", SDF_FILE_IS_DAT);
+    if(config && ((unsigned char*) sdf_index_get_data(config))[109] == 1) return;   // Turned off
+    hit_flash[character] = HIT_FLASH_TIME;
+    hit_freeze[character] = HIT_FREEZE_TIME;
+    // Only melee attackers freeze (not archers or spell casters)...
+    if(global_attacker < MAX_CHARACTER && global_attacker != character && main_character_on[global_attacker])
+    {
+        unsigned char action = main_character_data[global_attacker][65];
+        if(action >= ACTION_BASH_LEFT && action <= ACTION_SLASH_RIGHT)
+        {
+            if(combo_step[global_attacker] == COMBO_LAST) hit_freeze[character] = COMBO_FREEZE_TIME;
+            hit_freeze[global_attacker] = hit_freeze[character];
+        }
+    }
+}
 signed char global_defense_rating[MAX_DAMAGE_TYPE];
 
 //-----------------------------------------------------------------------------------------------
@@ -183,6 +216,12 @@ void damage_character(unsigned short character, unsigned char damage_type, unsig
 
 
 //log_message("INFO:     Type == %d, Amount == %d, Wound == %d", damage_type, damage_amount, wound_amount);
+
+
+            if(!friendly_fire && character_data[82] < start_hits && character_data[80] < 255)
+            {
+                start_hit_impact(character);
+            }
 
 
             // Spawn the bouncing number particle, but only for things that aren't invincible (255 max hits)

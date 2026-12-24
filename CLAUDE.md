@@ -1,0 +1,143 @@
+# Projet SoulFu : notes pour Claude
+
+## Objectif
+Améliorer le **gameplay** et les **graphismes** de SoulFu (jeu d'enfance), sans dénaturer son style.
+La traduction n'est pas prioritaire.
+
+## Version et fichiers
+- Dépôt : github.com/Cova197/soulfu-mod (public), branche `master`. Issu de github.com/soulfu-dev/soulfu, commit ac68403.
+- Les dossiers `sauvegarde-...` et `SoulFu-Projet` cités plus bas sont sur le PC de l'utilisateur, pas dans le dépôt.
+- L'utilisateur parle français et ne code pas sans IA : expliquer simplement, répondre en français.
+
+## Travailler depuis GitHub
+- Cloner avec les outils : `git submodule update --init ssc sdp slc` (les autres sous-modules ne servent pas).
+- Une branche par demande, puis une pull request : ne pas pousser sur `master` sans accord.
+- Chaque ajout sur `master` lance `.github/workflows/nightly.yml`, qui fabrique la version Windows et la met dans Releases, « Latest ».
+- Compiler sous Linux : `make`. Supprimer d'abord `datadir/*.RUN` si un script a changé.
+- Essayer sur écran virtuel : `notes/tests/ecran.sh`. Pilotes de test dans `notes/tests/` : à appliquer sur une COPIE, jamais dans un commit.
+- Chaque nouveauté de jeu doit garder la difficulté et avoir sa case dans Options 2. Pas de secousse de caméra (écran partagé).
+- Noter chaque modification à la fin de ce fichier. Ne jamais dire « testé » pour ce qui ne l'a pas été.
+
+## Repères dans le code
+- datadir/*.SRC : scripts du jeu (C* personnages, I* objets, P* particules, W* fenêtres)
+- source/ : moteur en C (rendu : render.c, display.c ; personnages : charact.c)
+- Faim : quantité au départ dans CPLAYER.SRC ; nourriture dans IFOOD, IMEAT, IFISH, ICOOKIE, IPORC ;
+  dégâts de faim dans source/charact.c (vers la ligne 2230)
+- Compilation : common.mk (ssc compile les scripts, sdp assemble datafile.sdf)
+
+## État des vérifications
+- Les outils de données (slc, sdp, ssc) compilent.
+- soulfu.exe (Windows 64 bits) compilé sans modification le 2026-12-24 ; lancement validé par l'utilisateur sur son PC.
+- Un script modifié n'a pas encore été réinjecté dans datafile.sdf.
+
+## Règles de travail
+1. Une seule modification à la fois.
+2. Toujours sur la copie de travail, avec la liste des fichiers changés.
+3. Dire clairement ce qui a été vérifié et ce qui reste à tester en jeu.
+4. Préférer les scripts au moteur quand c'est possible.
+5. Sonnet pour les petites tâches ; Opus pour les plans, le rendu, l'IA et les plantages.
+6. Licence : GPL v3 (license.txt). Le manuel d'origine demande aussi de garder intacts l'écran titre,
+   le menu principal, la fenêtre "Be Nice" et son système, avec distribution non commerciale.
+
+## Modèle de demande
+- Ce que j'observe :
+- Ce que je voudrais :
+- Où (salle, personnage, objet) :
+- Capture d'écran si possible :
+
+## Journal (une ligne par modification testée)
+| Date | Modification | Fichiers | Résultat en jeu |
+|---|---|---|---|
+| 2026-12-24 | Mise en place des notes | CLAUDE.md | - |
+| 2026-12-24 | Test de départ de SoulFu-latest | aucun | Version validée |
+| 2026-12-24 | Compilation d'essai, aucun changement du jeu | SoulFu-Mod/soulfu.exe | Fonctionne très bien |
+| 2026-12-24 | Projet déplacé dans "projet soulfu" | CLAUDE.md | - |
+
+## Compilation
+apt install mingw-w64 cmake ; packaging/setup_win64_sysroot.sh (si downloads.xiph.org est bloqué,
+prendre libogg et libvorbis sur github.com/xiph) ; make -f Makefile.mingw64 soulfu.exe
+
+## Curseur "Mouse" (sensibilité caméra souris), 2026-12-24 : À TESTER
+- Menu des réglages ; milieu = vitesse d'origine ; de 0,25x à 3x. Octet 103 de CONFIG.DAT.
+- Fichiers : source/input.c, datadir/WSETTING.SRC (voir camera-souris.patch, qui contient les modifications du code).
+- Construire : make -f Makefile.mingw64 (soulfu.exe + datafile.sdf).
+- La reconstruction de datafile.sdf est fiable : les seuls écarts avec l'officiel sont des adresses remplies au lancement.
+- Plus tard : multijoueur à 4 manettes (4 joueurs locaux prévus par le moteur ; caméra commune).
+
+### Mise à jour (14:56) : À TESTER
+- "Mouse" renommé "Camera" (vu par l'utilisateur ; effet sur la rotation à confirmer).
+- Nouveau curseur "Cursor" (octet 104) : vitesse de la flèche, en plein écran seulement (en fenêtre, c'est le pointeur Windows).
+- Demande de l'utilisateur : pouvoir régler les paramètres habituels des jeux.
+- 14:59 : curseurs Camera et Cursor confirmés "ça fonctionne" par l'utilisateur.
+
+## Lots de réglages proposés
+A souris/caméra (axe vertical inversé, vitesse du zoom) ; B affichage (V-Sync, images/s, sans redémarrage) ;
+C son (volume général, muet en arrière-plan) ; D manette (stick droit, zone morte, sensibilité) ;
+E confort (valeurs par défaut, onglets). Ordre conseillé : A, C, puis D (avec Opus).
+
+## Options 2 : affichage et son (lots B et C, 24/12)
+- Bouton "More" dans Settings : V-Sync, Show FPS, Mute in background, Master, Back.
+- Plein écran/fenêtre et taille d'écran appliqués sans redémarrer.
+- Octets CONFIG.DAT : 105 vsync, 106 FPS, 107 volume général, 108 muet en arrière-plan.
+- Vérifié sur écran virtuel Linux : pages de réglages, case Show FPS, compteur, bouton Back.
+- À tester sur le PC : V-Sync, muet en arrière-plan, volume Master, changement de mode à chaud.
+- Version précédente (caméra/curseur) : SoulFu-Projet\sauvegarde-camera\
+
+## Gameplay : impact des coups (24/12)
+- Micro-pause (4 images de jeu) de la cible et de l'attaquant au corps à corps, flash de la cible (10 images). Pas de secousse caméra (écran partagé, demandé).
+- Case "Hit impact" dans Options 2 (octet 109 : 0 = activé, 1 = coupé). Réglages : HIT_FREEZE_TIME / HIT_FLASH_TIME dans source/damage.c.
+- Pas testé en combat dans le cloud : à juger sur le PC.
+- Version précédente : SoulFu-Projet\sauvegarde-options\
+- Suite choisie : 3 (aide à la visée, Sonnet), puis 4 (annuler la fin d'une attaque, Opus).
+
+## Gameplay : aide à la visée (24/12)
+- Pendant une attaque au corps à corps, le personnage du joueur pivote vers l'ennemi le plus proche devant lui (portée 8, cône de 60° de chaque côté). Coupée si le joueur dirige à plus de 90° de la cible. Arcs et sorts non concernés.
+- Case "Aim assist" dans Options 2 (octet 110 : 0 = activée, 1 = coupée). Réglages AIM_* dans source/charact.c.
+- Pas testée en combat dans le cloud.
+
+## Gameplay : annuler la fin d'une attaque (24/12, Opus)
+- Après le coup (CANCEL_DELAY = 10 images de jeu, source/charact.c), un joueur peut sauter (au sol) ou lever le bouclier (main gauche) sans attendre la fin de l'animation. La lame cesse alors de blesser. Réattaquer attend toujours le rechargement de l'arme.
+- Case "Attack cancel" dans Options 2 (octet 111 : 0 = activé, 1 = coupé).
+- Testé en vraie partie (Linux, écran virtuel) avec un ennemi : épée courte, grande épée, dague, masse. Saut/parade à l'image 17 au lieu de 26 environ quand le coup touche.
+- Le même test a confirmé Hit impact et Aim assist en combat.
+- test-combat.py : pilote de test à appliquer sur une COPIE de source/charact.c, jamais sur la version livrée.
+- S1 (visée des sorts) : rien à faire, PDELAY.SRC vise déjà (précision selon dextérité). Choix de l'utilisateur : ne rien changer aux sorts, arcs, gonne.
+- Version précédente : SoulFu-Projet\sauvegarde-visee\
+
+## 24/12 - Tampon d'attaque (input buffering)
+- charact.c : `attack_buffer[perso][bouton]`, `ATTACK_BUFFER_TIME` = 18 images de jeu, comptées depuis l'appui. Armes de mêlée seulement (objets 136 à 231), joueurs locaux seulement.
+- Le jeu gardait déjà l'appui tant que la touche était maintenue ; le tampon ajoute l'appui bref relâché trop tôt.
+- Le temps de rechargement n'est pas modifié. Seul le dernier bouton appuyé est retenu (un bouclier après une attaque annule l'attaque en attente).
+- Réglage : CONFIG.DAT octet 96 (1 = désactivé), case "Attack buffer" dans Options 2. L'octet 97 vaut 1 d'origine : ne pas l'utiliser pour ce genre de case.
+- Testé sur écran virtuel (Linux) avec épée courte, grande épée et masse. Version Windows compilée mais pas lancée.
+- test-tampon.py : pilote de test, à appliquer sur une COPIE de source/charact.c. Le menu refuse de lancer une partie si aucun clavier n'est réglé (octet 279 = 1).
+- Compilation : si WSETTING.RUN est plus récent que le .SRC, le menu n'est pas recompilé. Supprimer le .RUN.
+- Version précédente : sauvegarde-annulation.
+
+## 24/12 - Salle d'entraînement
+- Accès : Jeu Local, écran du personnage, bouton "Salle d'entraînement" (WLEAVE.SRC). Carte à une seule salle (ARENA000), `MAPGEN.TrainingSetup()`. `MAPGEN.IsTraining()` = la carte n'a qu'une salle.
+- WTRAIN.SRC : menu (F1), pages armes / sorts / ennemis / héros, compteur de dégâts (lit puis remet à 250 les points de vie du mannequin). `Text(français, anglais)` choisit la langue.
+- CDUMMY.SRC : mannequin (modèle du golem), ne frappe pas, ne recule pas.
+- En entraînement : pas de sauvegarde (WFADER), pas de meilleurs scores (WHISCORE), pas de vagues de monstres (PSPAWN).
+- Langage des scripts : ne pas nommer une variable comme une constante de DEFINE.TXT (FRENCH, ENGLISH...), elle est remplacée sans message d'erreur.
+- Testé sur écran virtuel (Linux) avec le datafile.sdf livré, à un joueur. Version Windows pas lancée.
+- Le .patch contient maintenant aussi les scripts datadir. Version précédente : sauvegarde-tampon.
+
+## 24/12 : course (sprint) et nouveau menu Contrôles
+- Sprint : touche à maintenir, `character_is_sprinting()` dans charact.c. Compte comme +25 en dextérité pendant ACTION_WALK seulement (même effet que la Hâte, ne se cumule pas avec elle). Marche aussi sur une monture. Case « Sprint » dans Options 2 = octet 94 de CONFIG.DAT (0 = activé). Ne pas prendre les octets 91, 93, 95, 97 : ils valent 1 par défaut.
+- 10e touche par joueur (`PLAYER_DEVICE_BUTTON_SPRINT` = 9). CONFIG.DAT, à partir de 256+32×joueur : clavier +29/+30, manette +31. Vide dans un ancien fichier = Maj gauche (joueur 1) ou Maj droite (joueur 2).
+- Boutons de souris = touches de codes 500 à 504 (`KEY_MOUSE_FIRST`). Un clic sur une fenêtre du jeu n'attaque pas. Un bouton assigné ne tourne plus la caméra.
+- `SYS_KEYNAME` (231) : nom lisible d'une touche, `input_key_name()` dans input.c.
+- WCONTROL.SRC réécrit : une seule fenêtre pour les 4 joueurs. WSTART utilise `WCONTROL.LoadBindings()`.
+- Piège du langage de script : `return row+5` renvoie `row`. Toujours mettre des parenthèses : `return (row+5)`.
+- Piège : SYS_CURSORLASTPOS n'est juste qu'après WindowBorder.
+- Testé sur écran virtuel à 1 et 2 joueurs (clavier et souris) : marche 0,25, course 0,35 par image. Pas testé : manette, monture, clavier AZERTY, exe Windows.
+- Version d'avant : `sauvegarde-entrainement`.
+
+## 24/12 : combo d'attaque
+- `attack_combo_start()` / `attack_combo_update()` dans charact.c, tableaux `combo_*` dans damage.c. Joueurs locaux, armes de mêlée 136-231, au sol seulement. Option « Attack combo » = octet 92 de CONFIG.DAT (0 = activé).
+- Coup suivant si le coup a touché ET si on a réappuyé, au plus 30 images après la recharge (`COMBO_WINDOW`). Bouton maintenu = pas de combo.
+- Mouvements : habituel, puis estoc (ou tranche pour les armes d'estoc), puis coup lourd. 3e coup : dégâts x1,5 et poussée (PATTACK.SRC), recharge x1,5 (`COMBO_MIN_CYCLE` = 22 pour les héros rapides).
+- `SYS_COMBO` (232) : Get = 3e coup en cours, Set = le coup a touché.
+- Dégâts par seconde mesurés sur le mannequin, combo / sans : épée dex 0 3,35/2,90, dex 25 6,0/5,3, dex 50 8,8/8,6 ; dague dex 0 2,5/2,1 ; marteau de guerre dex 0 5,9/5,4, dex 50 19,7/19,7.
+- Pas testé : exe Windows, deux joueurs. Version d'avant : `sauvegarde-course`.

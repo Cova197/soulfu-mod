@@ -13,6 +13,10 @@
 #define fastandugly_on    self.stat09l
 #define flip_pan_on       self.stat09h
 #define skip_intro_on     self.stat10l
+#define mouse_speed       self.stat10h
+#define cursor_speed      self.stat11l
+#define options_page      self.stat11h
+#define button_two        self.stat06h
 
 //-----------------------------------------------------------------------
 Spawn()
@@ -33,12 +37,20 @@ Spawn()
   cartoon_mode      = FileReadByte(file, 100)
   fastandugly_on    = FileReadByte(file, 101)
   flip_pan_on       = FileReadByte(file, 102)
+  mouse_speed = FileReadByte(file, 103)
+  if(mouse_speed == 0)
+    mouse_speed = 128
+  cursor_speed = FileReadByte(file, 104)
+  if(cursor_speed == 0)
+    cursor_speed = 128
   button_one = 0
+  button_two = 0
+  options_page = 0
 
 //-----------------------------------------------------------------------
 Refresh()
   int    self, file
-  int    i
+  int    i, old, new
   float screenx
 
   screenx = SystemGet(SYS_SCREENPARAMS, 0, 2)
@@ -88,6 +100,96 @@ Refresh()
 
 
 
+  // Second page of options...  Everything here is applied right away
+  if(options_page == 1)
+    TitleBar(FALSE, 0.0, -8.5, "Options 2")
+    WindowBorder(FALSE, -10.0, -8.5, 20, 19, BORDER_FULL)
+
+    old = 0
+    if(FileReadByte("FILE:CONFIG.DAT", 105) == 2)
+      old = 1
+    new = WindowYesBox(old, 0.5, 0.0)
+    WindowString(WHITE, 2.0, 0.0, "V-Sync")
+    if(new != old)
+      FileWriteByte("FILE:CONFIG.DAT", 105, new+1)
+
+    old = FileReadByte("FILE:CONFIG.DAT", 106)
+    new = WindowYesBox(old, 0.5, 1.0)
+    WindowString(WHITE, 2.0, 1.0, "Show FPS")
+    if(new != old)
+      FileWriteByte("FILE:CONFIG.DAT", 106, new)
+
+    old = FileReadByte("FILE:CONFIG.DAT", 108)
+    new = WindowYesBox(old, 0.5, 2.0)
+    WindowString(WHITE, 2.0, 2.0, "Mute in background")
+    if(new != old)
+      FileWriteByte("FILE:CONFIG.DAT", 108, new)
+
+    old = 1
+    if(FileReadByte("FILE:CONFIG.DAT", 109) == 1)
+      old = 0
+    new = WindowYesBox(old, 0.5, 6.0)
+    WindowString(WHITE, 2.0, 6.0, "Hit impact")
+    if(new != old)
+      FileWriteByte("FILE:CONFIG.DAT", 109, 1-new)
+
+    old = 1
+    if(FileReadByte("FILE:CONFIG.DAT", 110) == 1)
+      old = 0
+    new = WindowYesBox(old, 0.5, 7.0)
+    WindowString(WHITE, 2.0, 7.0, "Aim assist")
+    if(new != old)
+      FileWriteByte("FILE:CONFIG.DAT", 110, 1-new)
+
+    old = 1
+    if(FileReadByte("FILE:CONFIG.DAT", 111) == 1)
+      old = 0
+    new = WindowYesBox(old, 0.5, 8.0)
+    WindowString(WHITE, 2.0, 8.0, "Attack cancel")
+    if(new != old)
+      FileWriteByte("FILE:CONFIG.DAT", 111, 1-new)
+
+    old = 1
+    if(FileReadByte("FILE:CONFIG.DAT", 96) == 1)
+      old = 0
+    new = WindowYesBox(old, 0.5, 9.0)
+    WindowString(WHITE, 2.0, 9.0, "Attack buffer")
+    if(new != old)
+      FileWriteByte("FILE:CONFIG.DAT", 96, 1-new)
+
+    old = 1
+    if(FileReadByte("FILE:CONFIG.DAT", 94) == 1)
+      old = 0
+    new = WindowYesBox(old, 0.5, 10.0)
+    WindowString(WHITE, 2.0, 10.0, "Sprint")
+    if(new != old)
+      FileWriteByte("FILE:CONFIG.DAT", 94, 1-new)
+
+    old = 1
+    if(FileReadByte("FILE:CONFIG.DAT", 92) == 1)
+      old = 0
+    new = WindowYesBox(old, 0.5, 11.0)
+    WindowString(WHITE, 2.0, 11.0, "Attack combo")
+    if(new != old)
+      FileWriteByte("FILE:CONFIG.DAT", 92, 1-new)
+
+    old = FileReadByte("FILE:CONFIG.DAT", 107)
+    if(old == 0)
+      old = 255
+    WindowString(WHITE, 0.0, 4.0, "Master :")
+    new = WindowSlider(8.0, 4.0, 12, 1, old)
+    if(new == 0)
+      new = 1
+    FileWriteByte("FILE:CONFIG.DAT", 107, new)
+
+    button_two = ButtonImage(button_two, 0.0, 17.0, 20.0, 2.0, "Back")
+    if(button_two == 250)
+      ButtonSound()
+      button_two = 0
+      options_page = 0
+    return 0
+
+
   // Title bar (no drag)
   TitleBar(FALSE, 0.0, -8.5, StringLanguage(2))   // Settings
 
@@ -95,17 +197,37 @@ Refresh()
 
   // Note window
   i = StringLength(StringLanguage(36))
-  WindowBorder(FALSE, -0.5*i, 10.85, i, 2, BORDER_FULL)
+  WindowBorder(FALSE, -0.5*i, 12.85, i, 2, BORDER_FULL)
   WindowString(WHITE, 0.0, 0.0, StringLanguage(36))
   WindowString(WHITE, 0.0, 1.0, StringLanguage(37))
 
 
   // Main window
-  WindowBorder(FALSE, -10.0, -8.5, 20, 17, BORDER_FULL)
+  WindowBorder(FALSE, -10.0, -8.5, 20, 19, BORDER_FULL)
 
 
   // Button images
-  button_one = ButtonImage(button_one, 0.0, 15.0, 20.0, 2.0, StringLanguage(20))
+  button_one = ButtonImage(button_one, 0.0, 17.0, 14.0, 2.0, StringLanguage(20))
+  button_two = ButtonImage(button_two, 14.0, 17.0, 6.0, 2.0, "More")
+  if(button_two == 250)
+    ButtonSound()
+    button_two = 0
+    options_page = 1
+
+
+  // Mouse camera sensitivity (middle = original speed)
+  WindowString(WHITE, 0.0, 15.0, "Camera :")
+  mouse_speed = WindowSlider(8.0, 15.0, 12, 1, mouse_speed)
+  if(mouse_speed == 0)
+    mouse_speed = 1
+  FileWriteByte("FILE:CONFIG.DAT", 103, mouse_speed)
+
+  // Cursor speed (full screen only, a window uses the Windows pointer)
+  WindowString(WHITE, 0.0, 16.0, "Cursor :")
+  cursor_speed = WindowSlider(8.0, 16.0, 12, 1, cursor_speed)
+  if(cursor_speed == 0)
+    cursor_speed = 1
+  FileWriteByte("FILE:CONFIG.DAT", 104, cursor_speed)
 
 
   // Skip intro on/off
