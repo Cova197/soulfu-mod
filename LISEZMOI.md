@@ -43,6 +43,8 @@ Tout se change dans **Contrôles**.
 - **Nouvelles animations :** une vraie course, et un mouvement différent pour chaque coup du combo.
 - **Mouvement fluide :** personnages et caméra sont fluides sur les écrans rapides.
 - **Salle d'entraînement :** essayez toutes les armes et tous les sorts, faites venir les ennemis de votre choix et mesurez vos dégâts.
+- **Barre de vie des ennemis :** elle apparaît au-dessus de l'ennemi touché.
+- **Menus à la manette :** le stick droit déplace le curseur, le bouton de la main gauche clique.
 - **Contrôles plus clairs :** une seule fenêtre, des noms de touches lisibles, et les boutons de la souris.
 - **Plus d'options :** V-Sync, compteur d'images, volume général, son coupé en arrière-plan, vitesse de la caméra et du curseur.
 

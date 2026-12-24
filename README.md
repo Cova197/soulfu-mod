@@ -42,6 +42,8 @@ Keys are by position, so on an AZERTY keyboard you move with Z Q S D. Everything
 - **New animations:** a real running animation, and a different move for each blow of the combo.
 - **Smooth motion:** characters and camera move smoothly on fast screens.
 - **Training room:** try every weapon and spell, call the enemies you want, and measure your damage.
+- **Enemy health bars:** a small bar appears above an enemy you hit.
+- **Menus with a gamepad:** the right stick moves the cursor, and the left-hand button clicks.
 - **Clearer controls:** one window with readable key names, and mouse buttons.
 - **More options:** V-Sync, FPS counter, master volume, mute in background, camera and cursor speed.
 
