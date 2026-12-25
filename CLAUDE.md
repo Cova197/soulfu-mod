@@ -329,3 +329,12 @@ E confort (valeurs par défaut, onglets). Ordre conseillé : A, C, puis D (avec 
 - Reste un bug mineur, séparé et non corrigé (une seule occurrence, pas répétée) : une lecture de pile non initialisée dans `sdf_load()` (`source/datafile.c:406`). Pas traité cette fois, à signaler si l'utilisateur veut qu'on s'en occupe.
 - Compilation Linux et Windows (croisée) sans erreur. Poussé sur GitHub, branche `animations`, toujours dans la pull request #4 (pas fusionnée sur `master`).
 - Sauvegarde d'avant cette livraison : `SoulFu-Projet\sauvegarde-stabilite`.
+
+## 25/12 : aide à la visée pour les armes à distance (arc, gonne)
+- Demande de l'utilisateur : éviter les « balles perdues » (le tir qui part alors que rien n'est visé) avec l'arc et la gonne. Changement de décision assumé : la règle précédente (« ne rien changer aux sorts, arcs, gonne ») ne s'applique plus pour les armes à distance ; les sorts (PDELAY.SRC, qui vise déjà selon la dextérité) ne sont pas concernés.
+- Même principe que l'aide à la visée au corps à corps (24/12) : pendant que le personnage s'apprête à tirer, il pivote légèrement vers l'ennemi le plus proche devant lui. `source/charact.c` : la fonction a été généralisée (`aim_assist_facing_core`, portée/cône/hauteur en paramètres) puis séparée en deux réglages : corps à corps (portée 8, inchangé) et distance (portée 16, un peu plus longue, cône à 60° comme au corps à corps). Déclenché pour les actions « sur le point de tirer » (`ACTION_FIRE_BEGIN` à `ACTION_FIRE`, arc normal, arc en cloche, gonne), pas pour l'arc sans munitions ni pour la magie.
+- Case « Ranged aim assist » dans Options 2 (octet 239 de CONFIG.DAT, `CFG_RANGED_AIM`, 0 = activée) : 240 à 255 restent libres. Nom ajouté dans `datadir/DEFINE.TXT` et `source/soulfu.h`, comme les autres.
+- Testé en jeu (salle d'entraînement, écran virtuel) avec un pilote de test temporaire (ennemi placé à 12 de distance et 31° de l'axe du regard, hors de portée du corps à corps mais dans celle de la distance, action de tir forcée) : avec l'option activée, le personnage a tourné de 20° vers l'ennemi en une trentaine d'images ; avec l'option coupée, aucune rotation (0°). `notes/tests/test-ranged.py` : pilote de test, à appliquer sur une COPIE de source/charact.c, jamais sur la version livrée.
+- Pas testé avec un vrai tir d'arc ou de gonne en situation (munitions, visée à la souris/manette) ni à plusieurs joueurs. Pas testé : exe Windows.
+- Compilation Linux et Windows (croisée) sans erreur.
+- Sauvegarde d'avant cette livraison : `SoulFu-Projet\sauvegarde-visee-distance`.

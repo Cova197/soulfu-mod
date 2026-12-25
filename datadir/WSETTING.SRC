@@ -221,6 +221,14 @@ Refresh()
     if(new != old)
       FileWriteByte("FILE:CONFIG.DAT", CFG_NEW_EYES, 1-new)
 
+    old = 1
+    if(FileReadByte("FILE:CONFIG.DAT", CFG_RANGED_AIM) == 1)
+      old = 0
+    new = WindowYesBox(old, 0.5, 5.0)
+    WindowString(WHITE, 2.0, 5.0, WTRAIN.Text("Visée à distance", "Ranged aim assist"))
+    if(new != old)
+      FileWriteByte("FILE:CONFIG.DAT", CFG_RANGED_AIM, 1-new)
+
     old = FileReadByte("FILE:CONFIG.DAT", CFG_VOLUME)
     if(old == 0)
       old = 255
