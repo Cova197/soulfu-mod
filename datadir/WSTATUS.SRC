@@ -1862,6 +1862,28 @@ int SpecialDragDropStuff()
           if(worked == TRUE)
             ButtonSound()
           if(worked == FALSE)
+            // Diagnostic temporaire (tache #19, partage d'objets) : note dans LOGFILE.TXT
+            // pourquoi le deplacement entre inventaires a echoue, pour comprendre le bug sans
+            // pouvoir reproduire ici avec deux manettes...  A retirer une fois le bug trouve.
+            StringClear(String(9))
+            StringAppend(String(9), "Partage d'objets: echec, icon_pick=", 64)
+            StringAppendNumber(String(9), icon_pick, 64)
+            StringAppend(String(9), " last_object_est_0=", 64)
+            if(last_object == 0)
+              StringAppend(String(9), "oui", 64)
+            else
+              StringAppend(String(9), "non", 64)
+            StringAppend(String(9), " script_reconnu=", 64)
+            if(last_script == "FILE:WSTATUS.RUN")
+              StringAppend(String(9), "WSTATUS", 64)
+            else
+              if(last_script == "FILE:WHELPER.RUN")
+                StringAppend(String(9), "WHELPER", 64)
+              else
+                StringAppend(String(9), "aucun", 64)
+            StringAppend(String(9), " joueur_source=", 64)
+            StringAppendNumber(String(9), player, 64)
+            LogMessage(String(9))
             BuzzerSound()
 
 //-----------------------------------------------------------------------
