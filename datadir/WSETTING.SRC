@@ -103,166 +103,177 @@ Refresh()
   // Second page of options...  Everything here is applied right away
   if(options_page == 1)
     TitleBar(FALSE, 0.0, -8.5, "Options 2")
-    WindowBorder(FALSE, -10.0, -8.5, 20, 19, BORDER_FULL)
+    WindowBorder(FALSE, -13.0, -8.5, 26, 24, BORDER_FULL)
+
+    // Volume, tout en haut, sur toute la largeur...
+    old = FileReadByte("FILE:CONFIG.DAT", CFG_VOLUME)
+    if(old == 0)
+      old = 255
+    WindowString(WHITE, 0.0, 0.0, WTRAIN.Text("Volume :", "Master :"))
+    new = WindowSlider(8.0, 0.0, 12, 1, old)
+    if(new == 0)
+      new = 1
+    FileWriteByte("FILE:CONFIG.DAT", CFG_VOLUME, new)
+
+    // Colonne de gauche (Affichage, puis Combat)...
+    WindowString(YELLOW, 0.0, 1.0, WTRAIN.Text("- Affichage -", "- Display -"))
 
     old = 0
     if(FileReadByte("FILE:CONFIG.DAT", CFG_VSYNC) == 2)
       old = 1
-    new = WindowYesBox(old, 0.5, 0.0)
-    WindowString(WHITE, 2.0, 0.0, "V-Sync")
+    new = WindowYesBox(old, 0.5, 2.0)
+    WindowString(WHITE, 2.0, 2.0, "V-Sync")
     if(new != old)
       FileWriteByte("FILE:CONFIG.DAT", CFG_VSYNC, new+1)
 
     old = FileReadByte("FILE:CONFIG.DAT", CFG_SHOW_FPS)
-    new = WindowYesBox(old, 0.5, 1.0)
-    WindowString(WHITE, 2.0, 1.0, WTRAIN.Text("Afficher les FPS", "Show FPS"))
+    new = WindowYesBox(old, 0.5, 3.0)
+    WindowString(WHITE, 2.0, 3.0, WTRAIN.Text("Afficher les FPS", "Show FPS"))
     if(new != old)
       FileWriteByte("FILE:CONFIG.DAT", CFG_SHOW_FPS, new)
-
-    old = FileReadByte("FILE:CONFIG.DAT", CFG_MUTE_BACKGROUND)
-    new = WindowYesBox(old, 0.5, 2.0)
-    WindowString(WHITE, 2.0, 2.0, WTRAIN.Text("Muet en fond", "Mute in background"))
-    if(new != old)
-      FileWriteByte("FILE:CONFIG.DAT", CFG_MUTE_BACKGROUND, new)
 
     old = 1
     if(FileReadByte("FILE:CONFIG.DAT", CFG_SMOOTH_MOTION) == 1)
       old = 0
-    new = WindowYesBox(old, 0.5, 3.0)
-    WindowString(WHITE, 2.0, 3.0, WTRAIN.Text("Fluidité", "Smooth motion"))
+    new = WindowYesBox(old, 0.5, 4.0)
+    WindowString(WHITE, 2.0, 4.0, WTRAIN.Text("Fluidité", "Smooth motion"))
     if(new != old)
       FileWriteByte("FILE:CONFIG.DAT", CFG_SMOOTH_MOTION, 1-new)
 
     old = 1
+    if(FileReadByte("FILE:CONFIG.DAT", CFG_MOUSE_CAMERA) == 1)
+      old = 0
+    new = WindowYesBox(old, 0.5, 5.0)
+    WindowString(WHITE, 2.0, 5.0, WTRAIN.Text("Caméra souris", "Mouse camera"))
+    if(new != old)
+      FileWriteByte("FILE:CONFIG.DAT", CFG_MOUSE_CAMERA, 1-new)
+
+    old = FileReadByte("FILE:CONFIG.DAT", CFG_MUTE_BACKGROUND)
+    new = WindowYesBox(old, 0.5, 10.0)
+    WindowString(WHITE, 2.0, 10.0, WTRAIN.Text("Muet en fond", "Mute in background"))
+    if(new != old)
+      FileWriteByte("FILE:CONFIG.DAT", CFG_MUTE_BACKGROUND, new)
+
+    WindowString(YELLOW, 0.0, 11.0, WTRAIN.Text("- Combat -", "- Combat -"))
+
+    old = 1
     if(FileReadByte("FILE:CONFIG.DAT", CFG_HIT_IMPACT) == 1)
       old = 0
-    new = WindowYesBox(old, 0.5, 6.0)
-    WindowString(WHITE, 2.0, 6.0, WTRAIN.Text("Impact des coups", "Hit impact"))
+    new = WindowYesBox(old, 0.5, 12.0)
+    WindowString(WHITE, 2.0, 12.0, WTRAIN.Text("Impact des coups", "Hit impact"))
     if(new != old)
       FileWriteByte("FILE:CONFIG.DAT", CFG_HIT_IMPACT, 1-new)
 
     old = 1
     if(FileReadByte("FILE:CONFIG.DAT", CFG_AIM_ASSIST) == 1)
       old = 0
-    new = WindowYesBox(old, 0.5, 7.0)
-    WindowString(WHITE, 2.0, 7.0, WTRAIN.Text("Aide à la visée", "Aim assist"))
+    new = WindowYesBox(old, 0.5, 13.0)
+    WindowString(WHITE, 2.0, 13.0, WTRAIN.Text("Aide à la visée", "Aim assist"))
     if(new != old)
       FileWriteByte("FILE:CONFIG.DAT", CFG_AIM_ASSIST, 1-new)
 
     old = 1
+    if(FileReadByte("FILE:CONFIG.DAT", CFG_RANGED_AIM) == 1)
+      old = 0
+    new = WindowYesBox(old, 0.5, 14.0)
+    WindowString(WHITE, 2.0, 14.0, WTRAIN.Text("Visée à distance", "Ranged aim assist"))
+    if(new != old)
+      FileWriteByte("FILE:CONFIG.DAT", CFG_RANGED_AIM, 1-new)
+
+    old = 1
     if(FileReadByte("FILE:CONFIG.DAT", CFG_ATTACK_CANCEL) == 1)
       old = 0
-    new = WindowYesBox(old, 0.5, 8.0)
-    WindowString(WHITE, 2.0, 8.0, WTRAIN.Text("Annuler l'attaque", "Attack cancel"))
+    new = WindowYesBox(old, 0.5, 15.0)
+    WindowString(WHITE, 2.0, 15.0, WTRAIN.Text("Annuler l'attaque", "Attack cancel"))
     if(new != old)
       FileWriteByte("FILE:CONFIG.DAT", CFG_ATTACK_CANCEL, 1-new)
 
     old = 1
     if(FileReadByte("FILE:CONFIG.DAT", CFG_ATTACK_BUFFER) == 1)
       old = 0
-    new = WindowYesBox(old, 0.5, 9.0)
-    WindowString(WHITE, 2.0, 9.0, WTRAIN.Text("Attaque mémorisée", "Attack buffer"))
+    new = WindowYesBox(old, 0.5, 16.0)
+    WindowString(WHITE, 2.0, 16.0, WTRAIN.Text("Attaque mémorisée", "Attack buffer"))
     if(new != old)
       FileWriteByte("FILE:CONFIG.DAT", CFG_ATTACK_BUFFER, 1-new)
 
     old = 1
-    if(FileReadByte("FILE:CONFIG.DAT", CFG_SPRINT) == 1)
-      old = 0
-    new = WindowYesBox(old, 0.5, 10.0)
-    WindowString(WHITE, 2.0, 10.0, WTRAIN.Text("Course", "Sprint"))
-    if(new != old)
-      FileWriteByte("FILE:CONFIG.DAT", CFG_SPRINT, 1-new)
-
-    old = 1
     if(FileReadByte("FILE:CONFIG.DAT", CFG_ATTACK_COMBO) == 1)
       old = 0
-    new = WindowYesBox(old, 0.5, 11.0)
-    WindowString(WHITE, 2.0, 11.0, WTRAIN.Text("Combo d'attaques", "Attack combo"))
+    new = WindowYesBox(old, 0.5, 17.0)
+    WindowString(WHITE, 2.0, 17.0, WTRAIN.Text("Combo d'attaques", "Attack combo"))
     if(new != old)
       FileWriteByte("FILE:CONFIG.DAT", CFG_ATTACK_COMBO, 1-new)
 
     old = 1
     if(FileReadByte("FILE:CONFIG.DAT", CFG_ENEMY_HEALTH) == 1)
       old = 0
-    new = WindowYesBox(old, 0.5, 12.0)
-    WindowString(WHITE, 2.0, 12.0, WTRAIN.Text("Vie des ennemis", "Enemy health"))
+    new = WindowYesBox(old, 0.5, 18.0)
+    WindowString(WHITE, 2.0, 18.0, WTRAIN.Text("Vie des ennemis", "Enemy health"))
     if(new != old)
       FileWriteByte("FILE:CONFIG.DAT", CFG_ENEMY_HEALTH, 1-new)
 
     old = 1
+    if(FileReadByte("FILE:CONFIG.DAT", CFG_SPRINT) == 1)
+      old = 0
+    new = WindowYesBox(old, 0.5, 19.0)
+    WindowString(WHITE, 2.0, 19.0, WTRAIN.Text("Course", "Sprint"))
+    if(new != old)
+      FileWriteByte("FILE:CONFIG.DAT", CFG_SPRINT, 1-new)
+
+    // Colonne de droite (Multijoueur, puis Interface), très écartée de la gauche...
+    WindowString(YELLOW, 15.0, 2.0, WTRAIN.Text("- Multijoueur -", "- Multiplayer -"))
+
+    old = 1
     if(FileReadByte("FILE:CONFIG.DAT", CFG_SPLIT_SCREEN) == 1)
       old = 0
-    new = WindowYesBox(old, 0.5, 13.0)
-    WindowString(WHITE, 2.0, 13.0, WTRAIN.Text("Ecran partagé", "Split screen"))
+    new = WindowYesBox(old, 15.0, 3.0)
+    WindowString(WHITE, 16.5, 3.0, WTRAIN.Text("Ecran partagé", "Split screen"))
     if(new != old)
       FileWriteByte("FILE:CONFIG.DAT", CFG_SPLIT_SCREEN, 1-new)
 
     old = 1
-    if(FileReadByte("FILE:CONFIG.DAT", CFG_MOUSE_CAMERA) == 1)
+    if(FileReadByte("FILE:CONFIG.DAT", CFG_ITEM_SHARE) == 1)
       old = 0
-    new = WindowYesBox(old, 0.5, 14.0)
-    WindowString(WHITE, 2.0, 14.0, WTRAIN.Text("Caméra souris", "Mouse camera"))
+    new = WindowYesBox(old, 15.0, 4.0)
+    WindowString(WHITE, 16.5, 4.0, WTRAIN.Text("Partage d'objets", "Item sharing"))
     if(new != old)
-      FileWriteByte("FILE:CONFIG.DAT", CFG_MOUSE_CAMERA, 1-new)
+      FileWriteByte("FILE:CONFIG.DAT", CFG_ITEM_SHARE, 1-new)
+
+    WindowString(YELLOW, 15.0, 5.0, WTRAIN.Text("- Interface -", "- Interface -"))
 
     old = 1
     if(FileReadByte("FILE:CONFIG.DAT", CFG_ACTION_BAR) == 1)
       old = 0
-    new = WindowYesBox(old, 0.5, 15.0)
-    WindowString(WHITE, 2.0, 15.0, WTRAIN.Text("Barre d'actions", "Action bar"))
+    new = WindowYesBox(old, 15.0, 6.0)
+    WindowString(WHITE, 16.5, 6.0, WTRAIN.Text("Barre d'actions", "Action bar"))
     if(new != old)
       FileWriteByte("FILE:CONFIG.DAT", CFG_ACTION_BAR, 1-new)
 
     old = 1
     if(FileReadByte("FILE:CONFIG.DAT", CFG_NEW_EYES) == 1)
       old = 0
-    new = WindowYesBox(old, 0.5, 16.0)
-    WindowString(WHITE, 2.0, 16.0, WTRAIN.Text("Nouveaux yeux", "New eyes"))
+    new = WindowYesBox(old, 15.0, 7.0)
+    WindowString(WHITE, 16.5, 7.0, WTRAIN.Text("Nouveaux yeux", "New eyes"))
     if(new != old)
       FileWriteByte("FILE:CONFIG.DAT", CFG_NEW_EYES, 1-new)
 
     old = 1
-    if(FileReadByte("FILE:CONFIG.DAT", CFG_RANGED_AIM) == 1)
-      old = 0
-    new = WindowYesBox(old, 0.5, 5.0)
-    WindowString(WHITE, 2.0, 5.0, WTRAIN.Text("Visée à distance", "Ranged aim assist"))
-    if(new != old)
-      FileWriteByte("FILE:CONFIG.DAT", CFG_RANGED_AIM, 1-new)
-
-    old = 1
-    if(FileReadByte("FILE:CONFIG.DAT", CFG_ITEM_SHARE) == 1)
-      old = 0
-    new = WindowYesBox(old, 10.5, 0.0)
-    WindowString(WHITE, 12.0, 0.0, WTRAIN.Text("Partage d'objets", "Item sharing"))
-    if(new != old)
-      FileWriteByte("FILE:CONFIG.DAT", CFG_ITEM_SHARE, 1-new)
-
-    old = 1
     if(FileReadByte("FILE:CONFIG.DAT", CFG_MINIMAP) == 1)
       old = 0
-    new = WindowYesBox(old, 10.5, 1.0)
-    WindowString(WHITE, 12.0, 1.0, WTRAIN.Text("Mini-carte compacte", "Compact minimap"))
+    new = WindowYesBox(old, 15.0, 8.0)
+    WindowString(WHITE, 16.5, 8.0, WTRAIN.Text("Mini-carte compacte", "Compact minimap"))
     if(new != old)
       FileWriteByte("FILE:CONFIG.DAT", CFG_MINIMAP, 1-new)
 
     old = 1
     if(FileReadByte("FILE:CONFIG.DAT", CFG_HUNGER_BAR) == 1)
       old = 0
-    new = WindowYesBox(old, 10.5, 10.0)
-    WindowString(WHITE, 12.0, 10.0, WTRAIN.Text("Barre de faim", "Hunger bar"))
+    new = WindowYesBox(old, 15.0, 9.0)
+    WindowString(WHITE, 16.5, 9.0, WTRAIN.Text("Barre de faim", "Hunger bar"))
     if(new != old)
       FileWriteByte("FILE:CONFIG.DAT", CFG_HUNGER_BAR, 1-new)
 
-    old = FileReadByte("FILE:CONFIG.DAT", CFG_VOLUME)
-    if(old == 0)
-      old = 255
-    WindowString(WHITE, 0.0, 4.0, WTRAIN.Text("Volume :", "Master :"))
-    new = WindowSlider(8.0, 4.0, 12, 1, old)
-    if(new == 0)
-      new = 1
-    FileWriteByte("FILE:CONFIG.DAT", CFG_VOLUME, new)
-
-    button_two = ButtonImage(button_two, 0.0, 17.0, 20.0, 2.0, WTRAIN.Text("Retour", "Back"))
+    button_two = ButtonImage(button_two, 0.0, 22.0, 26.0, 2.0, WTRAIN.Text("Retour", "Back"))
     if(button_two == 250)
       ButtonSound()
       button_two = 0
@@ -274,121 +285,122 @@ Refresh()
   TitleBar(FALSE, 0.0, -8.5, StringLanguage(2))   // Settings
 
 
-
-  // Note window
+  // Note window (decalée vers le bas, la fenêtre principale est plus haute qu'avant)
   i = StringLength(StringLanguage(36))
-  WindowBorder(FALSE, -0.5*i, 12.85, i, 2, BORDER_FULL)
+  WindowBorder(FALSE, -0.5*i, 20.85, i, 2, BORDER_FULL)
   WindowString(WHITE, 0.0, 0.0, StringLanguage(36))
   WindowString(WHITE, 0.0, 1.0, StringLanguage(37))
 
 
-  // Main window
-  WindowBorder(FALSE, -10.0, -8.5, 20, 19, BORDER_FULL)
+  // Main window (agrandie, avec rubriques et espacement)
+  WindowBorder(FALSE, -10.0, -8.5, 20, 27, BORDER_FULL)
 
 
   // Button images
-  button_one = ButtonImage(button_one, 0.0, 17.0, 14.0, 2.0, StringLanguage(20))
-  button_two = ButtonImage(button_two, 14.0, 17.0, 6.0, 2.0, WTRAIN.Text("Plus", "More"))
+  button_one = ButtonImage(button_one, 0.0, 25.0, 14.0, 2.0, StringLanguage(20))
+  button_two = ButtonImage(button_two, 14.0, 25.0, 6.0, 2.0, WTRAIN.Text("Plus", "More"))
   if(button_two == 250)
     ButtonSound()
     button_two = 0
     options_page = 1
 
 
-  // Mouse camera sensitivity (middle = original speed)
-  WindowString(WHITE, 0.0, 15.0, WTRAIN.Text("Caméra :", "Camera :"))
-  mouse_speed = WindowSlider(8.0, 15.0, 12, 1, mouse_speed)
-  if(mouse_speed == 0)
-    mouse_speed = 1
-  FileWriteByte("FILE:CONFIG.DAT", CFG_CAMERA_SPEED, mouse_speed)
+  // -- Affichage --
+  WindowString(YELLOW, 0.0, 0.0, WTRAIN.Text("- Affichage -", "- Display -"))
 
-  // Cursor speed (full screen only, a window uses the Windows pointer)
-  WindowString(WHITE, 0.0, 16.0, WTRAIN.Text("Curseur:", "Cursor :"))
-  cursor_speed = WindowSlider(8.0, 16.0, 12, 1, cursor_speed)
-  if(cursor_speed == 0)
-    cursor_speed = 1
-  FileWriteByte("FILE:CONFIG.DAT", CFG_CURSOR_SPEED, cursor_speed)
+  WindowString(WHITE, 0.0, 1.0, StringLanguage(27))
+  screen = WindowMiniList(8.0, 1.0, 12, 11, screen, "320x200,320x240,640x400,640x480,800x600,1024x768,1280x720,1280x1024,1366x768,1600x1200,1920x1080")
+
+  WindowString(WHITE, 0.0, 2.0, StringLanguage(30))
+  mode = WindowMiniList(8.0, 2.0, 12, 2, mode, StringLanguage(31))
+
+  WindowString(WHITE, 0.0, 3.0, StringLanguage(28))
+  rgb_bit = WindowMiniList(8.0, 3.0, 12, 4, rgb_bit, "8 bit,16 bit,24 bit,32 bit")
+
+  WindowString(WHITE, 0.0, 4.0, StringLanguage(213))
+  z_bit = WindowMiniList(8.0, 4.0, 12, 4, z_bit, "8 bit,16 bit,24 bit,32 bit")
+
+  // Window scaling...
+  WindowString(WHITE, 0.0, 5.0, StringLanguage(34))
+  scaling = WindowMiniList(8.0, 5.0, 12, 4, scaling, StringLanguage(35))
+  SystemSet(SYS_WINDOWSCALE, 0, 0, (scaling&768)<<2)
 
 
-  // Skip intro on/off
-  skip_intro_on = WindowYesBox(skip_intro_on, 0.5, 14.0)
-  WindowString(White, 2.0, 14.0, StringLanguage(259))
+  // -- Son --
+  WindowString(YELLOW, 0.0, 7.0, WTRAIN.Text("- Son -", "- Sound -"))
 
-  // Flip speaker pan...
-  flip_pan_on = WindowYesBox(flip_pan_on, 0.5, 13.0)
-  WindowString(White, 2.0, 13.0, StringLanguage(206))
-  SystemSet(SYS_FLIPPAN, 0, 0, flip_pan_on)
+  WindowString(WHITE, 0.0, 8.0, StringLanguage(32))
+  sound_volume = WindowSlider(8.0, 8.0, 12, 1, sound_volume)
+  SystemSet(SYS_SFXVOLUME, 0, 0, sound_volume)
 
+  WindowString(WHITE, 0.0, 9.0, StringLanguage(33))
+  music_volume = WindowSlider(8.0, 9.0, 12, 1, music_volume)
+  SystemSet(SYS_MUSICVOLUME, 0, 0, music_volume)
+
+
+  // -- Qualité graphique --
+  WindowString(YELLOW, 0.0, 11.0, WTRAIN.Text("- Qualité graphique -", "- Graphics quality -"))
+
+  // Mip mapping
+  WindowString(WHITE, 2.0, 12.0, StringLanguage(212))
+  if(WindowYesBox(mip_on, 0.5, 12.0) != mip_on)
+    mip_on = (mip_on+1)&1
+    SystemSet(SYS_MIPMAPACTIVE, 0, 0, mip_on)
+    UpdateFiles(UPDATE_RELOADALLTEXTURES)
+
+  // Character Lines
+  i = WindowYesBox(cartoon_mode&1, 0.5, 13.0)
+  WindowString(White, 2.0, 13.0, StringLanguage(211))
+
+  // Terrain lines
+  i = i | (WindowYesBox(cartoon_mode&2, 0.5, 14.0)<<1)
+  WindowString(White, 2.0, 14.0, StringLanguage(210))
+  cartoon_mode = i
+  SystemSet(SYS_CARTOONMODE, 0, 0, cartoon_mode)
+
+  // Pretty Water
+  pretty_water_on = WindowYesBox(pretty_water_on, 0.5, 15.0)
+  WindowString(White, 2.0, 15.0, StringLanguage(209))
+  SystemSet(SYS_WATERLAYERSACTIVE, 0, 0, pretty_water_on)
+
+  // Pretty Shadows
+  pretty_shadows_on = WindowYesBox(pretty_shadows_on, 0.5, 16.0)
+  WindowString(White, 2.0, 16.0, StringLanguage(208))
+  // maybe I should add runtime switch via SystemSet...
 
   // Fast and Ugly mode
-  WindowString(White, 2.0, 12.0, StringLanguage(207))
-  if(WindowYesBox(fastandugly_on, 0.5, 12.0) != fastandugly_on)
+  WindowString(White, 2.0, 17.0, StringLanguage(207))
+  if(WindowYesBox(fastandugly_on, 0.5, 17.0) != fastandugly_on)
     fastandugly_on = (fastandugly_on+1)&1
     SystemSet(SYS_FASTANDUGLY, 0, 0, fastandugly_on)
     UpdateFiles(UPDATE_RELOADALLTEXTURES)
 
 
-  // Pretty Shadows
-  pretty_shadows_on = WindowYesBox(pretty_shadows_on, 0.5, 11.0)
-  WindowString(White, 2.0, 11.0, StringLanguage(208))
-  // maybe I should add runtime switch via SystemSet...
+  // -- Confort --
+  WindowString(YELLOW, 0.0, 19.0, WTRAIN.Text("- Confort -", "- Comfort -"))
 
-  // Pretty Water
-  pretty_water_on = WindowYesBox(pretty_water_on, 0.5, 10.0)
-  WindowString(White, 2.0, 10.0, StringLanguage(209))
-  SystemSet(SYS_WATERLAYERSACTIVE, 0, 0, pretty_water_on)
+  // Flip speaker pan...
+  flip_pan_on = WindowYesBox(flip_pan_on, 0.5, 20.0)
+  WindowString(White, 2.0, 20.0, StringLanguage(206))
+  SystemSet(SYS_FLIPPAN, 0, 0, flip_pan_on)
 
+  // Skip intro on/off
+  skip_intro_on = WindowYesBox(skip_intro_on, 0.5, 21.0)
+  WindowString(White, 2.0, 21.0, StringLanguage(259))
 
-  // Terrain lines
-  i = (WindowYesBox(cartoon_mode&2, 0.5, 9.0)<<1)
-  WindowString(White, 2.0, 9.0, StringLanguage(210))
+  // Mouse camera sensitivity (middle = original speed)
+  WindowString(WHITE, 0.0, 22.0, WTRAIN.Text("Caméra :", "Camera :"))
+  mouse_speed = WindowSlider(8.0, 22.0, 12, 1, mouse_speed)
+  if(mouse_speed == 0)
+    mouse_speed = 1
+  FileWriteByte("FILE:CONFIG.DAT", CFG_CAMERA_SPEED, mouse_speed)
 
-
-  // Character Lines
-  i = i | WindowYesBox(cartoon_mode&1, 0.5, 8.0)
-  WindowString(White, 2.0, 8.0, StringLanguage(211))
-  cartoon_mode = i
-  SystemSet(SYS_CARTOONMODE, 0, 0, cartoon_mode)
-
-
-  // Mip mapping
-  WindowString(WHITE, 2.0, 7.0, StringLanguage(212))
-  if(WindowYesBox(mip_on, 0.5, 7.0) != mip_on)
-    mip_on = (mip_on+1)&1
-    SystemSet(SYS_MIPMAPACTIVE, 0, 0, mip_on)
-    UpdateFiles(UPDATE_RELOADALLTEXTURES)
-
-
-  // Window scaling...
-  WindowString(WHITE, 0.0, 6.0, StringLanguage(34))
-  scaling = WindowMiniList(8.0, 6.0, 12, 4, scaling, StringLanguage(35))
-  SystemSet(SYS_WINDOWSCALE, 0, 0, (scaling&768)<<2)
-
-
-
-  // Volume sliders
-  WindowString(WHITE, 0.0, 5.0, StringLanguage(33))
-  music_volume = WindowSlider(8.0, 5.0, 12, 1, music_volume)
-  SystemSet(SYS_MUSICVOLUME, 0, 0, music_volume)
-
-
-  WindowString(WHITE, 0.0, 4.0, StringLanguage(32))
-  sound_volume = WindowSlider(8.0, 4.0, 12, 1, sound_volume)
-  SystemSet(SYS_SFXVOLUME, 0, 0, sound_volume)
-
-
-  // Screen settings...
-  WindowString(WHITE, 0.0, 3.0, StringLanguage(30))
-  mode = WindowMiniList(8.0, 3.0, 12, 2, mode, StringLanguage(31))
-
-  WindowString(WHITE, 0.0, 2.0, StringLanguage(213))
-  z_bit = WindowMiniList(8.0, 2.0, 12, 4, z_bit, "8 bit,16 bit,24 bit,32 bit")
-
-  WindowString(WHITE, 0.0, 1.0, StringLanguage(28))
-  rgb_bit = WindowMiniList(8.0, 1.0, 12, 4, rgb_bit, "8 bit,16 bit,24 bit,32 bit")
-
-  WindowString(WHITE, 0.0, 0.0, StringLanguage(27))
-  screen = WindowMiniList(8.0, 0.0, 12, 11, screen, "320x200,320x240,640x400,640x480,800x600,1024x768,1280x720,1280x1024,1366x768,1600x1200,1920x1080")
+  // Cursor speed (full screen only, a window uses the Windows pointer)
+  WindowString(WHITE, 0.0, 23.0, WTRAIN.Text("Curseur:", "Cursor :"))
+  cursor_speed = WindowSlider(8.0, 23.0, 12, 1, cursor_speed)
+  if(cursor_speed == 0)
+    cursor_speed = 1
+  FileWriteByte("FILE:CONFIG.DAT", CFG_CURSOR_SPEED, cursor_speed)
 
 
 //-----------------------------------------------------------------------
