@@ -245,6 +245,14 @@ Refresh()
     if(new != old)
       FileWriteByte("FILE:CONFIG.DAT", CFG_MINIMAP, 1-new)
 
+    old = 1
+    if(FileReadByte("FILE:CONFIG.DAT", CFG_HUNGER_BAR) == 1)
+      old = 0
+    new = WindowYesBox(old, 10.5, 10.0)
+    WindowString(WHITE, 12.0, 10.0, WTRAIN.Text("Barre de faim", "Hunger bar"))
+    if(new != old)
+      FileWriteByte("FILE:CONFIG.DAT", CFG_HUNGER_BAR, 1-new)
+
     old = FileReadByte("FILE:CONFIG.DAT", CFG_VOLUME)
     if(old == 0)
       old = 255

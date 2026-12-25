@@ -97,6 +97,7 @@ SF_EXTERN unsigned char update_performed; // =FALSE;   // Do any files need deco
 #define CFG_RANGED_AIM       239   // "Ranged aim assist", 0 = on
 #define CFG_ITEM_SHARE       240   // "Item sharing", 0 = on
 #define CFG_MINIMAP          241   // "Compact minimap", 0 = on
+#define CFG_HUNGER_BAR        242   // "Hunger bar", 0 = on
 
 
 

@@ -1729,6 +1729,8 @@ JustifyVertical(int self, int force)
   binding = FindByIndex(self.binding)
   bottom = SystemGet(SYS_SCREENPARAMS, player, 9)
   size = 2.0
+  if(FileReadByte("FILE:CONFIG.DAT", CFG_HUNGER_BAR) == 0)
+    size = 3.0
   if(gem0)
     // Text stats window has fixed size...
     size = 8.0
@@ -1868,6 +1870,7 @@ int SpecialDragDropStuff()
 Refresh()
   int    self, c, binding, child, icon_index, max, bubble_string
   int    blue_green, alpha
+  int    food_color
   int    last_object, last_item, last_script, worked, item_type, target, index
   int    lowy, highy, mode, curroom, script_file, temp
   int    statmax
@@ -2257,6 +2260,8 @@ Refresh()
 //    size = ((hits_max + 9) / 10) + ((mana_max + 9) / 10)
 //    if(size < 2)
     size = 2
+    if(FileReadByte("FILE:CONFIG.DAT", CFG_HUNGER_BAR) == 0)
+      size = 3
     if(gem0)
       // Text stats window has fixed size...
       size = 8
@@ -2558,6 +2563,8 @@ Refresh()
         else
           ItemTip(13.5, 0.2 + ((equip_sel-246)*3.0), size-8.5, equip_sel, equip_sel == 248)
       size = 2
+      if(FileReadByte("FILE:CONFIG.DAT", CFG_HUNGER_BAR) == 0)
+        size = 3
       if(gem0)
         size = 8
 
@@ -2698,6 +2705,17 @@ Refresh()
       if(binding.manamax > 0)
         WindowString(WHITE, 1.0, 1.0, StringLanguage(51))
         WSTATUS.DrawStatusBar(6.5, 1.0, MANA_BLUE, binding.mana, binding.manamax, binding.manatap, FALSE)
+
+
+      // Faim (jauge de faim, en plus de l'icone existante)
+      if(FileReadByte("FILE:CONFIG.DAT", CFG_HUNGER_BAR) == 0)
+        food_color = (40<<16) | (200<<8) | 40
+        if(binding.food < 7650)
+          food_color = (220<<16) | (170<<8) | 20
+        if(binding.food < 2550)
+          food_color = (220<<16) | (30<<8) | 20
+        WindowString(WHITE, 1.0, 2.0, WTRAIN.Text("Faim :", "Food:"))
+        WSTATUS.DrawStatusBar(6.5, 2.0, food_color, binding.food, MAX_FOOD, 0, FALSE)
 
 
 
@@ -2897,6 +2915,9 @@ Refresh()
 
       DrawOverlay(6.5 - (0.5 * StringLength(name)), -2.5, timer<<1, "FILE:=OHUNGER.RGB", alpha, blue_green, 1.5)
       DrawOverlay(8.5 + (0.5 * StringLength(name)), -2.5, timer<<1, "FILE:=OHUNGER.RGB", alpha, blue_green, 1.5)
+
+
+
 
     timer = timer + SystemGet(SYS_MAINFRAMESKIP, 0, 0)*900
 
