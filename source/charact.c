@@ -3126,21 +3126,31 @@ void character_local_player_control(void)
                             *((unsigned short*) (character_data+106)) = 65535;        // self.rider = none...
                             CHAR_FLAGS &= ~CHAR_CAN_BE_MOUNTED;
 
-                            // Thrown straight up, like a jump but higher (no forward shove: once airborne, the
-                            // thrown player is in ACTION_JUMP, same as a real jump, so they steer themselves the
-                            // rest of the way with their own controls)...  Strength scales the height, like Dexterity
-                            // scales a jump's height in IJUMP.SRC (vz = 0.65 + dex*0.0025, so peak height = vz^2/0.1
-                            // ranges from 4.2 to 6.0)...  This formula (0.86 + str*0.0033) keeps the same shape but
-                            // aims for a peak height about 1.75x that of this same character's own jump, at every
-                            // Strength value from 0 to 50 -- high enough to be a genuinely useful boost, not just a
-                            // taller hop...
+                            // Thrown straight up, like a real jump but higher (no forward shove: once airborne,
+                            // the thrown player steers themselves the rest of the way)...  Started EXACTLY like
+                            // IJUMP.SRC starts a real jump (action=JUMP_BEGIN, daction=JUMP, CHAR_FALL_ON set,
+                            // CHAR_ON_PLATFORM cleared) so landing works the same way too: when they touch ground,
+                            // the engine's own fall-tracking (charact.c, CHAR_FALL_ON) fires EVENT_HIT_FLOOR, and
+                            // STANDARD.SRC's handler for it (self.daction==ACTION_JUMP) sets them back to
+                            // ACTION_STAND -- the same path every ordinary jump already uses.  (The first version
+                            // of this skipped CHAR_FALL_ON and used plain ACTION_JUMP, which skipped that whole
+                            // landing transition: the thrown player stayed stuck in a raw mid-jump state forever,
+                            // unable to move or attack.  Fixed...)
+                            // Strength scales the height, like Dexterity scales a jump's height in IJUMP.SRC
+                            // (vz = 0.65 + dex*0.0025)...  The game also has a double jump (same file, also
+                            // Dexterity-scaled, a 2nd jump timed at the first one's peak roughly doubles a single
+                            // jump's height): at Dexterity 50 that's a peak of about 12 -- this throw is tuned to
+                            // clear that even at Strength 0 (peak ~17), with more height again for a stronger
+                            // thrower, so it's always a genuine step up from just double-jumping yourself.
                             str = character_data[86];
                             if(str > 50) str = 50;
-                            rider_data[65] = ACTION_JUMP;
+                            rider_data[65] = ACTION_JUMP_BEGIN;
                             rider_data[66] = ACTION_JUMP;
                             rider_data[67] = EVENT_DISMOUNTED;
                             fast_run_script(main_character_script_start[rider_char], FAST_FUNCTION_EVENT, rider_data);
-                            *((float*) (rider_data+32)) = 0.86f + (str * 0.0033f);                       // vz, upward...
+                            *((float*) (rider_data+32)) = 1.3f + (str * 0.012f);                          // vz, upward...
+                            (*((unsigned short*) (rider_data+60))) |= CHAR_FALL_ON;
+                            (*((unsigned short*) (rider_data+60))) &= (65535-CHAR_ON_PLATFORM);
                         }
                     }
                 }
