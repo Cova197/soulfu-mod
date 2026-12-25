@@ -44,17 +44,17 @@ Spawn()
 
 
   // Mip Map Active
-  value = FileReadByte(file, 98)
+  value = FileReadByte(file, CFG_MIP_MAP)
   SystemSet(SYS_MIPMAPACTIVE, 0, 0, value)
 
 
   // Water Layers Active
-  value = FileReadByte(file, 99)
+  value = FileReadByte(file, CFG_PRETTY_WATER)
   SystemSet(SYS_WATERLAYERSACTIVE, 0, 0, value)
 
 
   // Cartoon lines
-  value = FileReadByte(file, 100)
+  value = FileReadByte(file, CFG_CARTOON_LINES)
   SystemSet(SYS_CARTOONMODE, 0, 0, value)
 
 
@@ -62,7 +62,7 @@ Spawn()
 
 
   // Flipped speakers
-  value = FileReadByte(file, 102)
+  value = FileReadByte(file, CFG_FLIP_PAN)
   SystemSet(SYS_FLIPPAN, 0, 0, value)
 
 
@@ -75,9 +75,9 @@ Spawn()
 
 
   // Other stuff
-  SystemSet(SYS_WINDOWSCALE, 0, 0, ((FileReadByte(file, 64)<<8)&768)<<2)
-  SystemSet(SYS_SFXVOLUME, 0, 0, FileReadByte(file, 65))
-  SystemSet(SYS_MUSICVOLUME, 0, 0, FileReadByte(file, 66))
+  SystemSet(SYS_WINDOWSCALE, 0, 0, ((FileReadByte(file, CFG_WINDOW_SCALE)<<8)&768)<<2)
+  SystemSet(SYS_SFXVOLUME, 0, 0, FileReadByte(file, CFG_SFX_VOLUME))
+  SystemSet(SYS_MUSICVOLUME, 0, 0, FileReadByte(file, CFG_MUSIC_VOLUME))
 
 
   // Run some critical setup scripts...

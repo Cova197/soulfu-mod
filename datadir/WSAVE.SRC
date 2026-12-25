@@ -69,7 +69,7 @@ Refresh()
     saved_timer = saved_timer - SystemGet(SYS_MAINFRAMESKIP, 0, 0)
     if(saved_timer < 0)
       saved_timer = 0
-    CenterString(WHITE, 6.0, 13.5, WTRAIN.Text("Partie sauvegardée !", "Game saved!"))
+    CenterString(WHITE, 6.0, 13.5, WTRAIN.Text("Sauvegardé !", "Game saved!"))
   button_one = ButtonImage(button_one,1.0, 15.0, 10.0, 2.0, StringLanguage(218))
   if(CHEAT)
     button_two = ButtonImage(button_two,1.0, 17.0, 10.0, 2.0, StringLanguage(180))
