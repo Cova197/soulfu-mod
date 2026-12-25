@@ -44,6 +44,7 @@ La traduction n'est pas prioritaire.
 - Garder intacts WSPLASH.SRC, WMAIN.SRC, WMONEY.SRC et Manual.htm (demande de l'auteur dans le manuel). README.md (anglais) et LISEZMOI.md (français) disent la même chose : changer les deux.
 - L'exe Windows se teste avec wine : `env -i PATH=$PATH HOME=/tmp/wh DISPLAY=:99 LANG=C.UTF-8 SDL_AUDIODRIVER=dummy /usr/lib/wine/wine64 soulfu.exe`.
 - Compiler sous Linux : `make`. Supprimer d'abord `datadir/*.RUN` si un script a changé.
+- Avant chaque commit : `python3 notes/tests/verifier.py`. Plusieurs manettes sans matériel : `notes/tests/manettes.sh`.
 - Essayer sur écran virtuel : `notes/tests/ecran.sh`. Pilotes de test dans `notes/tests/` : à appliquer sur une COPIE, jamais dans un commit.
 - Chaque nouveauté de jeu doit garder la difficulté et avoir sa case dans Options 2. Pas de secousse de caméra (écran partagé).
 - Noter chaque modification à la fin de ce fichier. Ne jamais dire « testé » pour ce qui ne l'a pas été.
@@ -476,3 +477,40 @@ E confort (valeurs par défaut, onglets). Ordre conseillé : A, C, puis D (avec 
 - Les deux diagnostics temporaires ajoutés dans `WSTATUS.SRC` (`SpecialDragDropStuff()` et `Refresh()`) ont été **entièrement retirés** — fichier revérifié identique (`git diff` vide) à l'état d'avant l'ouverture de cette investigation (commit `9d1484a`). Aucune trace du diagnostic ne reste dans le code.
 - Build Linux + Windows propres, `soulfu.exe` inchangé, lancement en bac à sable sans erreur.
 - **Tâche #19 (partage d'objets à la manette) considérée résolue** : le mécanisme fonctionne tel que conçu, à condition de tenir la touche Inventaire pendant tout le geste. Pas de changement de comportement nécessaire ; possibilité pour plus tard (si demandé) d'ajouter un indice visuel à l'écran rappelant de garder la touche enfoncée, mais rien n'a été fait dans ce sens pour l'instant (pas demandé).
+
+## 25/12 (soir) : diagnostic complet, bugs prouvés, optimisation, nettoyage
+- Demande de l'utilisateur : diagnostic de l'architecture, bugs, optimisation, code et scripts propres, rendu impeccable.
+
+**À corriger dans les notes plus haut**
+- Partage d'objets : il suffit de **garder Inventaire (L1) enfoncé** de la prise au dépôt. « + Action gauche », dit à l'utilisateur pendant l'enquête, était faux. Vérifié ici avec deux fausses manettes : l'objet passe d'un inventaire à l'autre.
+- « Impossible de simuler plusieurs manettes ici » est **faux** : SDL sait créer des manettes sans `/dev/input`. Voir `notes/tests/manettes.sh`.
+- CONFIG.DAT fait **2384** octets, pas 384 : les octets 384 à 2383 sont libres.
+- VERSION.txt du commit 418ea11 donnait une taille fausse pour datafile.sdf (12551418 au lieu de 12548945) ; le sha256 était bon.
+
+**Performances** (mesurées avant/après, même scène à 2 joueurs, rendu logiciel de ce bac à sable)
+- Le jeu était compilé sans aucune optimisation. Les trois Makefile ont maintenant `OPT = -O2 -fno-strict-aliasing -fwrapv -fno-tree-vectorize` (les raisons sont écrites à côté ; ne pas enlever les trois derniers).
+- 37 % du calcul du moteur partait dans `sdf_find_index_by_data()` (~1850 fichiers relus ~290 fois par image). Réponses gardées en mémoire et oubliées dès qu'un fichier change (`sdf_change_file_data()`, seul endroit qui modifie la table). Même idée pour `sdf_find_filetype()`.
+- Fil principal : 9,4 → 6,9 ms par image ; démarrage : 2,1 → 0,9 s de calcul.
+
+**Bugs du moteur corrigés**
+- Débordement de pile au chargement des ciels (`display.c`, `skbx[6]` pour 6 lettres + le zéro), trouvé par AddressSanitizer.
+- `SystemSet(SYS_FILEFTPFLAG)` écrivait à une adresse non initialisée ; la lecture avait le même défaut (`runsrc.c`).
+- `StringGetNumber()` n'écrivait que la moitié du nombre en 64 bits.
+- Journal : ligne de plus de 255 lettres = débordement (`vsnprintf`). JPEG abîmé : `free()` d'une mauvaise adresse. En-tête du datafile lu comme un texte sans fin. Eau, modèles : variables non initialisées.
+- Attraper/lancer : si le coéquipier était décroché autrement que par un lancer, le porteur restait « montable » pour toujours. Mécanique sortie de `charact.c` vers `source/grab.c`.
+
+**Bugs d'interface corrigés (dont trois causés par les réorganisations du 25/12)**
+- La case « Porter un ami » (CFG_GRAB_THROW) avait disparu d'Options 2.
+- Réglages : la note du bas était hors de l'écran et un titre dépassait. Les deux pages sont sur deux colonnes.
+- Boutique : la hauteur ne comptait pas la ligne de faim. Une seule fonction donne maintenant la hauteur : `StatusLines()`. Sans mana, plus de ligne vide avant la faim.
+- L'aide « L1 : fermer » ne s'affiche plus par-dessus la barre d'actions quand rien n'est ouvert ; aide du partage : « Garder L1 : donner », seulement à plusieurs ; compteur FPS plus petit, sous « Message » ; « Sauvegardé ! » et « Vider » tiennent dans leur cadre ; deux citations « NNous ».
+
+**Architecture**
+- `source/options.c` : seul endroit du moteur qui lit les options (`option_is_on()`, `config_byte()`), à la place de 15 recherches copiées.
+- Tous les octets de CONFIG.DAT utilisés par le moteur et les réglages ont un nom `CFG_*`, même liste dans `soulfu.h` et `DEFINE.TXT`.
+- Options 2 : une ligne `OptionBox()` par option dans `OptionsTwo()` ; largeur mesurée, donc bonne dans toutes les langues.
+- `python3 notes/tests/verifier.py` : à lancer avant chaque commit (noms, octets en double, **case oubliée dans Options 2**).
+- Pas fait, exprès : découper l'inclusion des .c dans soulfu.c, et refaire le rendu en OpenGL moderne. Gros risque pour aucun gain visible, à ne faire que si l'utilisateur le demande.
+
+**Testé** : AddressSanitizer + UBSan sans aucune erreur sur 1, 2 et 4 manettes simulées avec monstres et actions au hasard (90 s chacun), 12 changements de salle, mort et retour, sauvegarde puis rechargement ; don d'objet ; attraper/lancer (inventaire ouvert, décroché, mort du porteur) ; les 20 cases d'Options 2 cliquées une à une avec l'octet vérifié ; réglages en français et anglais, 4:3 et 16:9 ; boutique forcée. Exe Windows sous wine : 2 manettes, combat, mort. **Pas testé** : vraies manettes, vraie carte graphique, réseau, vraies boutiques en ville.
+- Sauvegarde d'avant cette livraison : `SoulFu-Projet\sauvegarde-avant-optimisation`.
