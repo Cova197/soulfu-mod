@@ -46,7 +46,7 @@ La traduction n'est pas prioritaire.
 - Compiler sous Linux : `make`. Supprimer d'abord `datadir/*.RUN` si un script a changé.
 - Avant chaque commit : `python3 notes/tests/verifier.py`. Plusieurs manettes sans matériel : `notes/tests/manettes.sh`.
 - Essayer sur écran virtuel : `notes/tests/ecran.sh`. Pilotes de test dans `notes/tests/` : à appliquer sur une COPIE, jamais dans un commit.
-- Chaque nouveauté de jeu doit garder la difficulté et avoir sa case dans Options 2. Pas de secousse de caméra (écran partagé).
+- Difficulté : **une seule, exigeante, pour tout le monde** (règle de l'utilisateur du 25/12, elle remplace « garder la difficulté »). Jamais de mode facile, de choix de difficulté ni de case qui adoucit le jeu. Les règles de combat n'ont pas de case ; Options 2 garde seulement le confort (affichage, son, caméra, commandes), en français et en anglais. Détail dans « Règles de difficulté » à la fin de ce fichier. Pas de secousse de caméra (écran partagé).
 - Noter chaque modification à la fin de ce fichier. Ne jamais dire « testé » pour ce qui ne l'a pas été.
 
 ## Repères dans le code
@@ -514,3 +514,16 @@ E confort (valeurs par défaut, onglets). Ordre conseillé : A, C, puis D (avec 
 
 **Testé** : AddressSanitizer + UBSan sans aucune erreur sur 1, 2 et 4 manettes simulées avec monstres et actions au hasard (90 s chacun), 12 changements de salle, mort et retour, sauvegarde puis rechargement ; don d'objet ; attraper/lancer (inventaire ouvert, décroché, mort du porteur) ; les 20 cases d'Options 2 cliquées une à une avec l'octet vérifié ; réglages en français et anglais, 4:3 et 16:9 ; boutique forcée. Exe Windows sous wine : 2 manettes, combat, mort. **Pas testé** : vraies manettes, vraie carte graphique, réseau, vraies boutiques en ville.
 - Sauvegarde d'avant cette livraison : `SoulFu-Projet\sauvegarde-avant-optimisation`.
+
+## 25/12 : règles de difficulté et mission souls-like (demande de l'utilisateur)
+- Mission : faire de SoulFu Mod un souls-like « donjon et dragon », une étape à la fois. Étape 1 : décortiquer les mécaniques (aucun changement du jeu), dans `notes/mecaniques/`. Étape 2 : technique et fluidité (demander avant tout gros chantier). Étape 3 : 5 à 10 idées classées, l'utilisateur en choisit une ; première à étudier : le verrouillage de cible, qui remplacera les deux aides à la visée.
+- Une branche et une pull request par étape. Jamais de push sur `master` ni de fusion sans son accord. Une session par semaine, le samedi matin (heure de Madagascar). S'il reste une pull request à valider, la lui rappeler et ne pas en ouvrir une autre.
+- **Règles de difficulté** : une seule difficulté, exigeante, pour tout le monde ; jamais de mode facile, de choix de difficulté ni de case qui adoucit le jeu. Dur mais juste : chaque mort doit pouvoir s'expliquer (attaques ennemies lisibles, coups évitables, commandes précises), pas de difficulté faite seulement en gonflant la vie et les dégâts des monstres. Mourir coûte quelque chose, qu'on peut récupérer en revenant. On progresse en apprenant les ennemis, pas seulement en montant de niveau. À plusieurs, le défi reste réel : à 4, le jeu ne doit pas devenir facile.
+- Options 2 garde le confort (affichage, son, caméra, commandes), en français et en anglais. Les règles de combat n'y ont pas de case. Annulation d'attaque et attaque mémorisée : à rendre toujours actives, sans case (à faire dans une étape qu'il aura choisie, pas encore fait).
+- Tout changement de difficulté se fait avec des chiffres avant/après, et l'utilisateur le teste avant la fusion.
+- Avant chaque envoi : `python3 notes/tests/verifier.py`, puis une partie avec `notes/tests/manettes.sh` (1, 2 et 4 joueurs).
+
+## 25/12 : étape 1a, tableaux des monstres (aucun changement du jeu)
+- `notes/mecaniques/monstres.md` : règles communes (difficulté, apparition, défense, dégâts, étourdissement, poison, exp, butin), stats de 22 monstres sur 4 sous-types, attaques et comportement, monstres à valeurs fixes, zones et salles de boss, liste de ce qui est cassé, inutile, trop facile ou trop fort. Chaque valeur cite son fichier et sa ligne (commit `c658f42`).
+- `notes/mecaniques/outils/calcul_monstres.py` recalcule le tableau des stats à partir des formules recopiées des scripts.
+- Rien n'a été vérifié en jeu : ce sont des lectures du code.
