@@ -218,7 +218,6 @@ void split_smooth_remember(void)
 void split_update(void)
 {
     // Finds out who's playing, and changes the views if needed...
-    unsigned char* config = sdf_find_filetype("CONFIG", SDF_FILE_IS_DAT);
     int player[MAX_LOCAL_PLAYER];
     int count = 0;
     int i;
@@ -237,7 +236,7 @@ void split_update(void)
             }
         }
     }
-    if(count < 2 || (config && ((unsigned char*) sdf_index_get_data(config))[233] == 1)) count = 1;
+    if(count < 2 || !option_is_on(CFG_SPLIT_SCREEN)) count = 1;
 
 
     changed = (count != split_count);

@@ -216,8 +216,8 @@ unsigned char ddd_simplify_once(unsigned short* num_vertex_spot, unsigned short*
     // <ZZ> This function determines the best pair of vertices to get rid of, then gets rid of
     //      'em.
     unsigned short i, j, k;
-    unsigned short best_vertex[2];
-    unsigned short best_tex_vertex[2];
+    unsigned short best_vertex[2] = {0, 0};
+    unsigned short best_tex_vertex[2] = {0, 0};
     float best_size;
     float size;
     unsigned char* triangle_data;
@@ -1234,7 +1234,7 @@ void ddd_decode_base_model(unsigned char** olddata_spot, unsigned char** newdata
     unsigned short num_vertex, num_joint, num_bone;
     unsigned short num_triangle, num_points_in_prim;
     unsigned short i, j, k, b;
-    unsigned char mode, alpha, flags;
+    unsigned char mode, alpha = 0, flags = 0;
     unsigned short vertex, tex_vertex;
     float x, y, z;
     unsigned short original_vertex;

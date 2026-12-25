@@ -14,10 +14,15 @@ release: all
 release: FLAGS += -DSDF_PATH="\"/usr/share/soulfu/datafile.sdf\""
 .PHONY: release
 
+# The engine reads and writes the same memory as bytes, shorts and floats, and counts on numbers that wrap
+# around, so the compiler isn't allowed to suppose the opposite when it optimizes.  No vectors either, because
+# they need floats at even addresses and the models don't have that.  "make OPT=-O0" to debug.
+OPT = -O2 -fno-strict-aliasing -fwrapv -fno-tree-vectorize
+
 all: $(TARGET) data
 .PHONY: all
 
 $(TARGET): $(DEP)
-	$(CC) $(FLAGS) -o $@ -Isource $(SRC) $(LDLIBS)
+	$(CC) $(OPT) $(FLAGS) -o $@ -Isource $(SRC) $(LDLIBS)
 
 include common.mk

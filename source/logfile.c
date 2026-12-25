@@ -36,7 +36,7 @@ void log_message(char *format, ...)
     if(logfile)
     {
         va_start(ap, format);
-        vsprintf(log_buffer, format, ap);
+        vsnprintf(log_buffer, sizeof(log_buffer), format, ap);
         va_end(ap);
         fprintf(logfile, "%s\n", log_buffer);
         fflush(logfile);

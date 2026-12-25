@@ -74,6 +74,48 @@
 SF_EXTERN unsigned char update_performed; // =FALSE;   // Do any files need decompressing?
 
 
+// CONFIG.DAT bytes used by the mod. Same names and numbers as datadir/DEFINE.TXT (CFG_*):
+// keep both lists in sync, and never reuse one of these numbers for anything else.
+#define CFG_WINDOW_SCALE     64   // Size of the windows
+#define CFG_SFX_VOLUME       65   // Sound volume
+#define CFG_MUSIC_VOLUME     66   // Music volume
+#define CFG_LANGUAGE         67   // Language, see WMAIN.SRC
+#define CFG_SCREEN_SIZE      68   // Screen size, see screen_sizes_xy
+#define CFG_COLOR_BITS       69   // Color depth
+#define CFG_Z_BITS           70   // Z buffer depth
+#define CFG_SHADOWS_INTRO    71   // Bit 0 = pretty shadows, bit 1 = skip the intro
+#define CFG_FULL_SCREEN      72   // 1 = full screen
+#define CFG_SCREEN_TEST      73   // 1 = the screen has to be tested
+#define CFG_MIP_MAP          98   // Mip mapping
+#define CFG_PRETTY_WATER     99   // Pretty water
+#define CFG_CARTOON_LINES   100   // Bit 0 = character lines, bit 1 = terrain lines
+#define CFG_FAST_AND_UGLY   101   // Fast and ugly mode
+#define CFG_FLIP_PAN        102   // Flip the speakers
+#define CFG_ATTACK_COMBO      92   // "Attack combo", 0 = on
+#define CFG_SPRINT            94   // "Sprint", 0 = on
+#define CFG_ATTACK_BUFFER     96   // "Attack buffer", 0 = on
+#define CFG_CAMERA_SPEED     103   // Camera/cursor speed slider (also used for mouse camera speed)
+#define CFG_CURSOR_SPEED     104   // Gamepad cursor speed slider
+#define CFG_VSYNC            105   // V-Sync (0 = off, 1 = on, 2 = adaptive)
+#define CFG_SHOW_FPS         106   // "Show FPS", 1 = on
+#define CFG_VOLUME           107   // Master volume slider
+#define CFG_MUTE_BACKGROUND  108   // "Mute in background", 1 = on
+#define CFG_HIT_IMPACT       109   // "Hit impact", 0 = on
+#define CFG_AIM_ASSIST       110   // "Aim assist", 0 = on
+#define CFG_ATTACK_CANCEL    111   // "Attack cancel", 0 = on
+#define CFG_SPLIT_SCREEN     233   // "Split screen", 0 = on
+#define CFG_SMOOTH_MOTION    234   // "Smooth motion", 0 = on
+#define CFG_ENEMY_HEALTH     235   // "Enemy health", 0 = on
+#define CFG_MOUSE_CAMERA     236   // "Mouse camera", 0 = on
+#define CFG_ACTION_BAR       237   // "Action bar", 0 = on
+#define CFG_NEW_EYES         238   // "New eyes", 0 = on
+#define CFG_RANGED_AIM       239   // "Ranged aim assist", 0 = on
+#define CFG_ITEM_SHARE       240   // "Item sharing", 0 = on
+#define CFG_MINIMAP          241   // "Compact minimap", 0 = on
+#define CFG_HUNGER_BAR       242   // "Hunger bar", 0 = on
+#define CFG_GRAB_THROW       243   // "Grab teammate", 0 = on
+
+
 
 // Stops player input from keyboard...
 SF_EXTERN unsigned short global_block_keyboard_timer ; // = 0;
@@ -104,7 +146,7 @@ SF_EXTERN float script_matrix[12];
 #define ROOM_MODE_OBJECT_GROUP  112
 
 
-#define MAX_PLAYER_DEVICE_BUTTON 10             // 10 needed for keyboard...
+#define MAX_PLAYER_DEVICE_BUTTON 11             // 11 needed for keyboard...
 SF_EXTERN unsigned char player_device_type[MAX_LOCAL_PLAYER];  // None, Keyboard, Joystick 1, Joystick 2, Joystick 3, Joystick 4...
 #define PLAYER_DEVICE_NONE 0
 #define PLAYER_DEVICE_KEYBOARD 1
@@ -125,10 +167,12 @@ SF_EXTERN unsigned short player_device_button[MAX_LOCAL_PLAYER][MAX_PLAYER_DEVIC
 #define PLAYER_DEVICE_BUTTON_MOVE_RIGHT 8
 #define PLAYER_DEVICE_BUTTON_ITEMS_DOWN 9       // Only for SYS_LOCALPLAYERINPUT, not a binding...
 #define PLAYER_DEVICE_BUTTON_SPRINT 9           // Binding...
-#define PLAYER_DEVICE_BUTTON_PAGE 10            // Only for SYS_LOCALPLAYERINPUT, sprint button changes the inventory page...
+#define PLAYER_DEVICE_BUTTON_GRAB 10            // Binding...  Grab a teammate and throw them upward...
+#define PLAYER_DEVICE_BUTTON_PAGE 11            // Only for SYS_LOCALPLAYERINPUT, sprint button changes the inventory page...
 #define KEY_MOUSE_FIRST 500                     // Mouse buttons are bound like keys, with codes no real key uses...
 #define KEY_MOUSE_COUNT 5
 SF_EXTERN unsigned char player_device_sprint[MAX_LOCAL_PLAYER];  // TRUE if player is holding the sprint button...
+SF_EXTERN unsigned char player_device_grab[MAX_LOCAL_PLAYER];  // TRUE if player is holding the grab button...
 SF_EXTERN unsigned char player_device_button_pressed[MAX_LOCAL_PLAYER][4];  // One if button was just pressed, zero if not...
 SF_EXTERN unsigned char player_device_button_unpressed[MAX_LOCAL_PLAYER][4];  // One if button was just let up, zero if not...
 SF_EXTERN unsigned char player_device_button_pressed_copy[MAX_LOCAL_PLAYER][4];

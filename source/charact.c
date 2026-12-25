@@ -969,7 +969,6 @@ void char_floor_point(float* position_xyz)
 // Sprint: a local player who holds the sprint button walks faster (on a mount too)
 static unsigned char character_is_sprinting(unsigned short self)
 {
-    unsigned char* config;
     unsigned short rider = *((unsigned short*) (main_character_data[self]+106));
     int k;
 
@@ -980,8 +979,7 @@ static unsigned char character_is_sprinting(unsigned short self)
         {
             if(local_player_character[k] == self || local_player_character[k] == rider)
             {
-                config = sdf_find_filetype("CONFIG", SDF_FILE_IS_DAT);
-                if(config && ((unsigned char*) sdf_index_get_data(config))[94] == 1) return FALSE;    // Turned off
+                if(!option_is_on(CFG_SPRINT)) return FALSE;    // Turned off
                 return TRUE;
             }
         }
@@ -997,15 +995,13 @@ unsigned char attack_buffer[MAX_CHARACTER][4];
 static unsigned char attack_buffer_allowed(unsigned short self, unsigned char button)
 {
     unsigned char* me = main_character_data[self];
-    unsigned char* config;
     int k;
 
     if(me[82] == 0) return FALSE;
     if(me[242+button] < 136 || me[242+button] > 231) return FALSE;      // ITEM_DAGGER to ITEM_WAR_HAMMER...  Melee only
     for(k = 0; k < MAX_LOCAL_PLAYER && local_player_character[k] != self; k++) { }
     if(k == MAX_LOCAL_PLAYER) return FALSE;
-    config = sdf_find_filetype("CONFIG", SDF_FILE_IS_DAT);
-    if(config && ((unsigned char*) sdf_index_get_data(config))[96] == 1) return FALSE;    // Turned off
+    if(!option_is_on(CFG_ATTACK_BUFFER)) return FALSE;    // Turned off
     return TRUE;
 }
 
@@ -1017,14 +1013,12 @@ static unsigned char attack_buffer_allowed(unsigned short self, unsigned char bu
 static unsigned char attack_combo_allowed(unsigned short self, unsigned char button)
 {
     unsigned char* me = main_character_data[self];
-    unsigned char* config;
     int k;
 
     if(me[242+button] < 136 || me[242+button] > 231) return FALSE;      // ITEM_DAGGER to ITEM_WAR_HAMMER...  Melee only
     for(k = 0; k < MAX_LOCAL_PLAYER && local_player_character[k] != self; k++) { }
     if(k == MAX_LOCAL_PLAYER) return FALSE;
-    config = sdf_find_filetype("CONFIG", SDF_FILE_IS_DAT);
-    if(config && ((unsigned char*) sdf_index_get_data(config))[92] == 1) return FALSE;    // Turned off
+    if(!option_is_on(CFG_ATTACK_COMBO)) return FALSE;    // Turned off
     return TRUE;
 }
 
@@ -1113,7 +1107,6 @@ unsigned char attack_struck[MAX_CHARACTER];     // 0 = not struck yet, otherwise
 static unsigned char attack_cancel_allowed(unsigned short self, unsigned char button)
 {
     unsigned char* me = main_character_data[self];
-    unsigned char* config;
     unsigned char item = me[242+button];
     int k;
 
@@ -1129,8 +1122,7 @@ static unsigned char attack_cancel_allowed(unsigned short self, unsigned char bu
     }
     for(k = 0; k < MAX_LOCAL_PLAYER && local_player_character[k] != self; k++) { }
     if(k == MAX_LOCAL_PLAYER) return FALSE;
-    config = sdf_find_filetype("CONFIG", SDF_FILE_IS_DAT);
-    if(config && ((unsigned char*) sdf_index_get_data(config))[111] == 1) return FALSE;   // Turned off
+    if(!option_is_on(CFG_ATTACK_CANCEL)) return FALSE;   // Turned off
     return TRUE;
 }
 
@@ -1154,29 +1146,33 @@ static void attack_cancel_retire_blade(unsigned short self)
     }
 }
 
-// Aim assist: during a melee attack, a player's character turns toward an enemy roughly in front
-#define AIM_RANGE 8.0f          // How far an enemy can be
+// Aim assist: during a melee attack or a ranged shot, a player's character turns toward an enemy
+// roughly in front, so the hit (or the arrow/bullet) isn't wasted on empty air. Spells (PDELAY.SRC)
+// already aim on their own and are not touched here, on the user's own request.
+#define AIM_RANGE 8.0f          // Melee: how far an enemy can be
 #define AIM_HEIGHT 6.0f         // Maximum height difference
 #define AIM_CONE 10923          // 60 degrees on each side
 #define AIM_TURN 2500           // Turn speed (65536 = full circle), per game frame
 
-static unsigned char aim_assist_facing(unsigned short self, unsigned short facing, unsigned short* target_facing)
+#define RANGED_AIM_RANGE 16.0f  // Ranged: how far an enemy can be (arrows/bullets reach further than a sword)
+#define RANGED_AIM_HEIGHT 6.0f
+#define RANGED_AIM_CONE 10923   // 60 degrees on each side, same as melee
+#define RANGED_AIM_TURN 2500
+
+static unsigned char aim_assist_facing_core(unsigned short self, unsigned short facing, unsigned short* target_facing,
+                                             float range, float height, int cone, int option)
 {
     unsigned char* me = main_character_data[self];
     unsigned char* other;
-    unsigned char* config;
-    unsigned char action = me[65];
     unsigned short j, angle;
     float dx, dy, dz, distance, best;
     int k, difference, found = FALSE;
 
-    if(action < ACTION_BASH_LEFT || action > ACTION_SLASH_RIGHT) return FALSE;
     for(k = 0; k < MAX_LOCAL_PLAYER && local_player_character[k] != self; k++) { }
     if(k == MAX_LOCAL_PLAYER) return FALSE;
-    config = sdf_find_filetype("CONFIG", SDF_FILE_IS_DAT);
-    if(config && ((unsigned char*) sdf_index_get_data(config))[110] == 1) return FALSE;   // Turned off
+    if(!option_is_on(option)) return FALSE;   // Turned off
 
-    best = AIM_RANGE*AIM_RANGE;
+    best = range*range;
     for(j = 0; j < MAX_CHARACTER; j++)
     {
         if(j == self || !main_character_on[j]) continue;
@@ -1187,10 +1183,10 @@ static unsigned char aim_assist_facing(unsigned short self, unsigned short facin
         dy = *((float*) (other+4)) - *((float*) (me+4));
         dz = *((float*) (other+8)) - *((float*) (me+8));
         distance = dx*dx + dy*dy;
-        if(distance >= best || dz > AIM_HEIGHT || dz < -AIM_HEIGHT) continue;
+        if(distance >= best || dz > height || dz < -height) continue;
         angle = (unsigned short)(short) (((float) atan2(dy, dx)) * (65535.0f / (2.0f*PI)));
         difference = (signed short) (angle - facing);
-        if(difference > AIM_CONE || difference < -AIM_CONE) continue;
+        if(difference > cone || difference < -cone) continue;
         // Don't fight against a player who is steering away from this enemy...
         dx = *((float*) (me+12)) - *((float*) me);
         dy = *((float*) (me+16)) - *((float*) (me+4));
@@ -1204,6 +1200,19 @@ static unsigned char aim_assist_facing(unsigned short self, unsigned short facin
         found = TRUE;
     }
     return found;
+}
+
+static unsigned char aim_assist_facing(unsigned short self, unsigned short facing, unsigned short* target_facing)
+{
+    unsigned char action = main_character_data[self][65];
+
+    if(action >= ACTION_BASH_LEFT && action <= ACTION_SLASH_RIGHT)
+        return aim_assist_facing_core(self, facing, target_facing, AIM_RANGE, AIM_HEIGHT, AIM_CONE, CFG_AIM_ASSIST);
+    if(action >= ACTION_FIRE_BEGIN && action <= ACTION_FIRE)
+        // Bow (normal and arc shot) and gun, up to the moment the shot is fired.  Not ACTION_FIRE_END
+        // (out of ammo: nothing will be fired, no point turning), and not spells (ACTION_MAGIC).
+        return aim_assist_facing_core(self, facing, target_facing, RANGED_AIM_RANGE, RANGED_AIM_HEIGHT, RANGED_AIM_CONE, CFG_RANGED_AIM);
+    return FALSE;
 }
 
 //-----------------------------------------------------------------------------------------------

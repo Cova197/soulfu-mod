@@ -976,7 +976,7 @@ void script_matrix_from_bone(unsigned char bone_name)
     //      data is assumed to be in mainbuffer...
     unsigned short i, bone;
     unsigned char* data;
-    unsigned short joint[2];
+    unsigned short joint[2] = {0, 0};
     unsigned char* joint_data_start;
 
 
@@ -1553,9 +1553,11 @@ signed char run_script(unsigned char* address, unsigned char* file_start, unsign
                     case SYS_PADCURSOR:
                         // Tells that a window needs the cursor while playing, so gamepads move it with the right stick...
                         // m is 1 for all of the players, or 2 for the inventory of player j
-                        // ...or 3 when the training menu starts
+                        // ...or 3 when the training menu starts, or 4 when player j wants to share an item
+                        // (cursor reaches every open inventory, not just player j's own)
                         if(m == 3) pad_menu_player = pad_first_player(TRUE);
                         else if(m == 2) pad_items_timer[j&(MAX_LOCAL_PLAYER-1)] = 3;
+                        else if(m == 4) pad_share_timer[j&(MAX_LOCAL_PLAYER-1)] = 3;
                         else pad_menu_timer = 3;
                         break;
                     case SYS_WINDOWSCALE:
@@ -1586,6 +1588,7 @@ signed char run_script(unsigned char* address, unsigned char* file_start, unsign
                     case SYS_FILEFTPFLAG:
                         if(j < sdf_num_files)
                         {
+                            index = sdf_index + (j<<4);
                             if(m)
                             {
                                 *(index+4) |= SDF_FLAG_NO_UPDATE;
@@ -3302,7 +3305,7 @@ sprintf(DEBUG_STRING, "Autotrim length == %f", autotrim_length);
                             // Save Map
                             repeat(i, num_map_room)
                             {
-                                fprintf(savelog,"Saving room %d:\n", i);
+                                fprintf(savelog,"Saving room %d:\n", (int) i);
                                 file_index = sdf_find_index_by_data(model_slot_get_ptr(map_room_data[i]));
                                 if(file_index != 65535)
                                 {
@@ -3331,7 +3334,7 @@ sprintf(DEBUG_STRING, "Autotrim length == %f", autotrim_length);
                                     }
                                 }
                                 fwrite(map_room_data[i]+4, 1, 36, savefile);
-                                fprintf(savelog,"   Wrote room %d to file\n\n", i);
+                                fprintf(savelog,"   Wrote room %d to file\n\n", (int) i);
                                 size += 36;
                             }
 
@@ -3348,7 +3351,7 @@ sprintf(DEBUG_STRING, "Autotrim length == %f", autotrim_length);
                                 fputc(main_character_on[i], savefile);
                                 fputc(main_character_reserve_on[i], savefile);
                                 fwrite(main_character_data[i], 1, 255, savefile);
-                                fprintf(savelog,"   Character %3d, Script Name: %8s, On: %d, Reserve: %d\n", i, main_character_script_name[i], main_character_on[i], main_character_reserve_on[i]);
+                                fprintf(savelog,"   Character %3d, Script Name: %8s, On: %d, Reserve: %d\n", (int) i, main_character_script_name[i], main_character_on[i], main_character_reserve_on[i]);
                                 size += 265;
                             }
 
@@ -3432,7 +3435,7 @@ sprintf(DEBUG_STRING, "Autotrim length == %f", autotrim_length);
                                     k += 24;
                                 }
 
-                                fprintf(savelog,"   Particle %4d, Script Name: %8s, On: %d, Image1: %8s, Image2: %8s\n", i, main_particle_script_name[i], main_particle_on[i], file_name2, file_name);
+                                fprintf(savelog,"   Particle %4d, Script Name: %8s, On: %d, Image1: %8s, Image2: %8s\n", (int) i, main_particle_script_name[i], main_particle_on[i], file_name2, file_name);
                                 size += sizeof(main_particle_data[i]) + 9;
                             }
 
@@ -3479,7 +3482,7 @@ sprintf(DEBUG_STRING, "Autotrim length == %f", autotrim_length);
                             // Load Map
                             repeat(i, num_map_room)
                             {
-                                fprintf(savelog,"Loading room %d:\n", i);
+                                fprintf(savelog,"Loading room %d:\n", (int) i);
 
                                 // Clear string
                                 str_length = strlen(file_name);
@@ -3524,7 +3527,7 @@ sprintf(DEBUG_STRING, "Autotrim length == %f", autotrim_length);
                                 main_character_on[i] = fgetc(loadfile);
                                 main_character_reserve_on[i] = fgetc(loadfile);
                                 fread(main_character_data[i], 1, 255, loadfile);
-                                fprintf(savelog,"   Character %d, Script Name: %s, On: %d, Reserve: %d\n", i, main_character_script_name[i], main_character_on[i], main_character_reserve_on[i]);
+                                fprintf(savelog,"   Character %d, Script Name: %s, On: %d, Reserve: %d\n", (int) i, main_character_script_name[i], main_character_on[i], main_character_reserve_on[i]);
 
                                 // Find the script start file pointer
                                 index = sdf_find_filetype(main_character_script_name[i], SDF_FILE_IS_RUN);
@@ -3592,7 +3595,7 @@ sprintf(DEBUG_STRING, "Autotrim length == %f", autotrim_length);
                                     }
                                 }
 
-                                fprintf(savelog,"   Particle %4d, Script Name: %8s, On: %d, Image1: %8s, Image2: %8s\n", i, main_particle_script_name[i], main_particle_on[i], file_name, file_name2);
+                                fprintf(savelog,"   Particle %4d, Script Name: %8s, On: %d, Image1: %8s, Image2: %8s\n", (int) i, main_particle_script_name[i], main_particle_on[i], file_name, file_name2);
 
                                 // Find the script start file pointer
                                 index = sdf_find_filetype(main_particle_script_name[i], SDF_FILE_IS_RUN);
@@ -3604,7 +3607,7 @@ sprintf(DEBUG_STRING, "Autotrim length == %f", autotrim_length);
 
                             // Load Extra Stuff
                             fread(camera_rotation_xy, sizeof(short), 1, loadfile);
-                            fprintf(savelog,"   Camera Spin: %hd\n", camera_rotation_xy[X]);
+                            fprintf(savelog,"   Camera Spin: %d\n", camera_rotation_xy[X]);
 
                             // Finish Up
                             fclose(loadfile);
@@ -3746,7 +3749,7 @@ sprintf(DEBUG_STRING, "Autotrim length == %f", autotrim_length);
                             if(opcode != SDF_FILE_IS_UNUSED)
                             {
                                 k = sdf_read_unsigned_int(index+4)&0x00FFFFFF;
-                                sprintf(system_file_name, "%8d", k);
+                                sprintf(system_file_name, "%8d", (int) k);
                                 i = (intptr_t) system_file_name;
                             }
                             else
@@ -3765,6 +3768,7 @@ sprintf(DEBUG_STRING, "Autotrim length == %f", autotrim_length);
                         i = FALSE;
                         if(j < sdf_num_files)
                         {
+                            index = sdf_index + (j<<4);
                             opcode = *(index+4);
                             if((opcode&15) != SDF_FILE_IS_UNUSED)
                             {
@@ -4647,7 +4651,7 @@ log_message("ERROR:  Membuffer MAPBUFFER requested...");
                     case SYS_LOAD:
                         // Check if a file corresponding to the specified load slot exists...
                         slot = j;
-                        sprintf(file,"SAVE%d.DAT",j);
+                        sprintf(file,"SAVE%d.DAT", (int) j);
                         fullpath = get_path_from_home(file);
                         if (!fullpath) fullpath = file;
                         loadfile = fopen(fullpath, "rb");
@@ -4697,6 +4701,7 @@ log_message("ERROR:  Membuffer MAPBUFFER requested...");
                         // k is 0 to know if the cursor is moving, 1 to know if the last click came from a gamepad...
                         if(k == 0) i = (mouse_x != mouse_last_x || mouse_y != mouse_last_y);
                         else if(k == 1) i = pad_last_click;
+                        else if(k == 3) i = (pad_items_timer[j&(MAX_LOCAL_PLAYER-1)] > 0);  // 3 is TRUE if player j has the inventory open
                         else i = pad_menu_player;    // 2 is the player who opened the training menu
                         break;
                     case SYS_FASTFUNCTION:
@@ -4706,7 +4711,10 @@ log_message("ERROR:  Membuffer MAPBUFFER requested...");
                         break;
                     case SYS_KEYNAME:
                         // Returns the name of a key or button...  j is the binding, k is the device type
-                        i = (intptr_t) input_key_name(j, k);
+                        // Add 256 for a short name, or 512 for the number of a drawing...
+                        if(k & 512) i = input_key_glyph(j, k & 255);
+                        else if(k & 256) i = (intptr_t) input_key_short_name(j, k & 255);
+                        else i = (intptr_t) input_key_name(j, k);
                         break;
                     default:
                         i = TRUE;
@@ -4990,8 +4998,10 @@ log_message("ERROR:  Membuffer MAPBUFFER requested...");
             case OPCODE_STRINGGETNUMBER:
                 // Returns the first decimal value found in a string...
                 pop_int_stack_cast(call_address, unsigned char*);
-                sscanf(call_address, "%d", &i);
-                push_int_stack(i);
+                // Through an int, because i has 64 bits and sscanf() would only write half of it...
+                k = 0;
+                if(call_address) k = (int) strtol((char*) call_address, NULL, 10);
+                push_int_stack(k);
                 break;
             case OPCODE_STRINGCLEAR:
                 // Clears a given string...  Should not be used with token strings...
@@ -6075,7 +6085,7 @@ float_stack_head-=num_float_args;
                 if(i == 0)
                 {
                     // Black text should use the book texture...
-                    display_pick_texture(texture_bookfnt);
+                    display_pick_texture(texture_bublfnt ? texture_bublfnt : texture_bookfnt);
                 }
                 else
                 {

@@ -122,6 +122,7 @@ unsigned char temp_texture_data[512*512*4];  // Temporary memory for loading tex
 unsigned int texture_ascii   = 0;
 unsigned int texture_ascii_ptr = 0;  // Used for drawing joint number particles in modeler...
 unsigned int texture_bookfnt = 0;
+unsigned int texture_bublfnt = 0;  // Same as bookfnt, but with accents instead of the drawings
 unsigned int texture_paper[2]= { 0, 0 };
 unsigned int texture_winalt  = 0;
 unsigned int texture_winside = 0;
@@ -1312,6 +1313,7 @@ void display_mini_list(char* options, float x, float y, unsigned char w, unsigne
             display_string(options, x+half, y, scale);
         }
         if(next_option) *next_option = ',';
+        if(next_option == NULL) return;
         options = next_option+1;
     }
 }
@@ -1723,7 +1725,7 @@ signed char display_load_texture(unsigned char* index)
     glBindTexture(GL_TEXTURE_2D, *((unsigned int*) (data+2)));
 
 /* changes for the skyboxing mode by MiR 2008 Block 1*/
-    char skbx[6];
+    char skbx[7];
     int numsky;
     int numtex;
     if(strncmp(filename, "SKYBOX",6) == 0) {
@@ -1732,7 +1734,7 @@ signed char display_load_texture(unsigned char* index)
         glTexParameterf(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP);
         glTexParameterf(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
         glTexParameterf(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
-        sscanf(filename,"%6s%1d%1d",&skbx,&numsky,&numtex);
+        if(sscanf(filename,"%6s%1d%1d",skbx,&numsky,&numtex) != 3) numsky = -1;
         //log_message("found skybox %d %d",numsky,numtex);
         if (numsky>=0&&numsky<10&&numtex>0&&numtex<7) {
             g_skyTexIDs[numsky][numtex-1]=*((unsigned int*) (data+2));
@@ -1952,6 +1954,7 @@ signed char display_load_texture(unsigned char* index)
     if(strcmp(filename, "=ASCII") == 0)   texture_ascii    = *((unsigned int*) (data+2));
     if(strcmp(filename, "=ASCII") == 0)   { int _fn = sdf_find_index_by_data(data); texture_ascii_ptr = (_fn != 65535) ? (unsigned int)(_fn + 1) : 0; }
     if(strcmp(filename, "=BOOKFNT") == 0) texture_bookfnt  = *((unsigned int*) (data+2));
+    if(strcmp(filename, "=BUBLFNT") == 0) texture_bublfnt  = *((unsigned int*) (data+2));
     if(strcmp(filename, "=PAPER0") == 0)  texture_paper[0] = *((unsigned int*) (data+2));
     if(strcmp(filename, "=PAPER1") == 0)  texture_paper[1] = *((unsigned int*) (data+2));
     if(strcmp(filename, "WINALT") == 0)   texture_winalt   = *((unsigned int*) (data+2));

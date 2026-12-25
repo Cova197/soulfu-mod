@@ -83,6 +83,13 @@ unsigned char* sdf_index;       // The datafile index after it has been loaded i
 #define SDF_MAX_FILES (4096 + SDF_EXTRA_INDEX/16)
 static unsigned char* sdf_file_data_ptrs[SDF_MAX_FILES];
 
+// Every change to the table above goes through here, so sdf_find_index_by_data() knows when to look again
+static unsigned int sdf_file_data_version = 1;
+static inline void sdf_change_file_data(int num, unsigned char* data) {
+    sdf_file_data_ptrs[num] = data;
+    sdf_file_data_version++;
+}
+
 // Get file number from index pointer
 static inline int sdf_index_to_num(unsigned char* index) {
     return (int)((index - sdf_index) >> 4);
@@ -98,7 +105,7 @@ unsigned char* sdf_index_get_data(unsigned char* index) {
 // Set file data pointer via index pointer
 void sdf_index_set_data(unsigned char* index, unsigned char* data) {
     int num = sdf_index_to_num(index);
-    if (num >= 0 && num < SDF_MAX_FILES) sdf_file_data_ptrs[num] = data;
+    if (num >= 0 && num < SDF_MAX_FILES) sdf_change_file_data(num, data);
 }
 
 // Get/set by file number
@@ -108,7 +115,7 @@ unsigned char* sdf_get_file_data(int num) {
 }
 
 void sdf_set_file_data(int num, unsigned char* data) {
-    if (num >= 0 && num < SDF_MAX_FILES) sdf_file_data_ptrs[num] = data;
+    if (num >= 0 && num < SDF_MAX_FILES) sdf_change_file_data(num, data);
 }
 char* sdf_read_file = NULL;     // A pointer to the current read position for sdf_open
 int sdf_read_first_line;        // FALSE until sdf_read_line has been called...
@@ -280,7 +287,7 @@ void sdf_unload(void)
             if((flags & 15) != SDF_FILE_IS_UNUSED)
             {
                 memory = sdf_file_data_ptrs[i];
-                sdf_file_data_ptrs[i] = NULL;
+                sdf_change_file_data(i, NULL);
                 free(memory);
             }
         }
@@ -357,7 +364,7 @@ signed char sdf_load(const char *datafile)
   //      if everything loaded okay.  If it worked, several global variables should also be
   //      set, indicating the number of files and stuff like that.
 
-  unsigned char header[SDF_HEADER_SIZE];
+  unsigned char header[SDF_HEADER_SIZE+1];
   unsigned char* filedata;
   unsigned int offset;
   char filename[16];
@@ -400,6 +407,7 @@ signed char sdf_load(const char *datafile)
       {
         // Check the first two lines (31 bytes) of the header to make sure it's okay
         header[31] = 0;
+        header[SDF_HEADER_SIZE] = 0;
         if(strncmp(header, "----------------SOULFU DATA FIL" , 32)== 0)
         {
           // Get the number of files from the third line
@@ -485,7 +493,7 @@ signed char sdf_load(const char *datafile)
 
 
                   // Store the pointer in our separate array (64-bit safe)
-                  sdf_file_data_ptrs[i] = filedata;
+                  sdf_change_file_data(i, filedata);
                 }
                 else
                 {
@@ -665,15 +673,24 @@ unsigned char* sdf_find_index(char* filename)
 }
 
 //-----------------------------------------------------------------------------------------------
+static inline unsigned char sdf_entry_is(int num, char* filename, char filetype)
+{
+    // TRUE if this entry of the index has the given name and type...  Names are 8 letters at most
+    unsigned char* index = sdf_index + (num<<4);
+    return num < sdf_num_files && (index[4]&15) == filetype && strncmp(filename, (char*) index+8, 8) == 0 && strnlen(filename, 9) <= 8;
+}
+
+//-----------------------------------------------------------------------------------------------
 unsigned char* sdf_find_filetype(char* filename, char filetype)
 {
     // <ZZ> This function looks in the sdf_index for a file based on the given filename, without
     //      an extension.  The extension is given using the filetype.  If it finds a matching
     //      entry, it returns a pointer to the start of that entry's 16 byte block.  If not, it
     //      returns NULL.
+    //      The last place of each name is remembered (and checked), so the whole index isn't read each time...
+    static unsigned short last_place[1024];
+    unsigned int slot = (unsigned char) filetype;
     int i;
-    int j;
-    unsigned char* index;
 
     //make sure we have a non-empty archive
     if(NULL==sdf_index)
@@ -683,21 +700,18 @@ unsigned char* sdf_find_filetype(char* filename, char filetype)
     };
 
 
+    for(i = 0; filename[i]; i++) slot = slot*31 + (unsigned char) filename[i];
+    slot &= 1023;
+    if(sdf_entry_is(last_place[slot], filename, filetype)) return sdf_index + (last_place[slot]<<4);
+
+
     // Now look through the index for a matching filetype and filename
     repeat(i, sdf_num_files)
     {
-        index = sdf_index + (i<<4);
-
-        // First look at filetypes
-        if( ((*(index+4)) & 15) == filetype)
+        if(sdf_entry_is(i, filename, filetype))
         {
-            // Now check the name...
-            char strnull[16] = {0};
-            memcpy(strnull, index + 8, 8);
-            if (strcmp(filename, strnull) == 0)
-            {
-                return index;
-            }
+            last_place[slot] = i;
+            return sdf_index + (i<<4);
         }
     }
     return NULL;
@@ -1946,7 +1960,7 @@ void sdf_delete_all_files(unsigned char type_to_delete, unsigned char* prefix_st
     int i;
     unsigned char filename[9];
     unsigned char newfilename[20];
-    unsigned char filetype;
+    unsigned char filetype = 0;
     unsigned short length, j, found_mismatch;
 
 
@@ -1993,7 +2007,7 @@ void sdf_list_all_files(unsigned char type_to_list, unsigned char* prefix_string
     // <ZZ> Lists all files of a given type
     int i;
     unsigned char filename[9];
-    unsigned char filetype;
+    unsigned char filetype = 0;
     unsigned short length, j, found_mismatch;
 
 
@@ -2085,8 +2099,8 @@ void sdf_reorganize_index(void)
         {
           //copy the non-trivial
           memcpy(index_bot, index_top, 16);
-          sdf_file_data_ptrs[i] = sdf_file_data_ptrs[j];
-          sdf_file_data_ptrs[j] = NULL;
+          sdf_change_file_data(i, sdf_file_data_ptrs[j]);
+          sdf_change_file_data(j, NULL);
 
           sdf_num_files--;
           sdf_extra_files++;
@@ -2100,22 +2114,29 @@ int sdf_find_index_by_data(unsigned char* file_start)
 {
     // <ZZ> This function returns the index number of a file, given a pointer to the file's starting
     //      data...  Returns 65535 if no match found...
+    //      Scripts ask for the same textures & models hundreds of times per frame, so the answers are
+    //      remembered until a file is added, moved or deleted...
+    static struct { unsigned char* file_start;  unsigned int version;  int num; } last_found[1024];
+    uintptr_t slot = (uintptr_t) file_start;
     int i;
-    unsigned char* index;
+
+    slot = ((slot>>4) ^ (slot>>14) ^ slot) & 1023;
+    if(last_found[slot].version == sdf_file_data_version && last_found[slot].file_start == file_start)
+    {
+        i = last_found[slot].num;
+        if(i == 65535) return i;
+        if(i < sdf_num_files && (sdf_index[(i<<4)+4]&15) != SDF_FILE_IS_UNUSED) return i;
+    }
 
     repeat(i, sdf_num_files)
     {
-        index = sdf_index + (i<<4);
-
-        if(SDF_FILE_IS_UNUSED != (*(index+4)&15))
-        {
-            if(sdf_file_data_ptrs[i] == file_start)
-            {
-                return i;
-            }
-        }
+        if(sdf_file_data_ptrs[i] == file_start && (sdf_index[(i<<4)+4]&15) != SDF_FILE_IS_UNUSED) break;
     }
-    return 65535;
+    if(i >= sdf_num_files) i = 65535;
+    last_found[slot].file_start = file_start;
+    last_found[slot].version = sdf_file_data_version;
+    last_found[slot].num = i;
+    return i;
 }
 
 //-----------------------------------------------------------------------------------------------

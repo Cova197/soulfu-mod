@@ -1,5 +1,9 @@
 .PHONY: data
 
+# If a recipe below fails partway through writing its target, delete the target
+# instead of leaving a half-written file that looks valid.
+.DELETE_ON_ERROR:
+
 SDP = sdp/sdp
 SLC = slc/slc
 SSC = ssc/ssc
@@ -29,7 +33,12 @@ $(DATADIR)/%.LAN: language/%.txt | $(SLC)
 	$(SLC) --to-lan $< -o $@
 
 $(SCRIPTRUN): $(SCRIPTSRC) | $(SSC)
-	$(SSC) -c -i $(DATADIR)
+	@out="$$($(SSC) -c -i $(DATADIR) 2>&1)"; \
+	echo "$$out"; \
+	if echo "$$out" | grep -qE "Error:|failed for"; then \
+		echo "FATAL: ssc reported a compile error (see above) -- datafile.sdf was NOT rebuilt from this change."; \
+		exit 1; \
+	fi
 
 $(SDP): | sdp
 	make -C sdp

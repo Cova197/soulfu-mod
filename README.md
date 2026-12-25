@@ -47,6 +47,7 @@ Keys are by position, so on an AZERTY keyboard you move with Z Q S D. Everything
 - **Better inventory:** reach your equipment and stats without a mouse, with the name of each button on screen.
 - **Split screen:** 2 to 4 players on one computer, each with their own camera.
 - **Mouse camera:** when you fight with the mouse, moving it turns the camera and the wheel zooms. Middle click frees the cursor.
+- **Action bar:** see what you hold and which button uses it, for the keyboard, the mouse or your gamepad.
 - **Clearer controls:** one window with readable key names, and mouse buttons.
 - **More options:** V-Sync, FPS counter, master volume, mute in background, camera and cursor speed.
 

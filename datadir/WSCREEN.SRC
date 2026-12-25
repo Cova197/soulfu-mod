@@ -10,7 +10,7 @@ Spawn()
 
 
   button_one = 0
-  testing = FileReadByte(file, 73)
+  testing = FileReadByte(file, CFG_SCREEN_TEST)
   if(testing)
     // Give the user some time to click the okay button...
     timer = 1000
@@ -26,8 +26,8 @@ Refresh()
   // Allow us to save data in the window's properties...
   self = FindSelf()
   file = "FILE:CONFIG.DAT"
-  testing = FileReadByte(file, 73)
-  skip_intro = (FileReadByte(file, 71)>>1)&1
+  testing = FileReadByte(file, CFG_SCREEN_TEST)
+  skip_intro = (FileReadByte(file, CFG_SHADOWS_INTRO)>>1)&1
 
   midx = SystemGet(SYS_SCREENPARAMS, 0, 2) / 2
 
@@ -49,7 +49,7 @@ Refresh()
   // Button actions
   if(button_one == 250)
     // User accepted display changes...
-    FileWriteByte(file, 73, 0)   // Testing Off
+    FileWriteByte(file, CFG_SCREEN_TEST, 0)   // Testing Off
     ButtonSound()
     Spawn(WINDOW, midx, 150.0, 1.0, "FILE:WMAIN.RUN")
     GoPoof(POOF_SELF)
@@ -57,11 +57,11 @@ Refresh()
     timer = 0
   if(timer == 0)
     // Time out...  Assume display is broken...  Reset to defaults...
-    FileWriteByte(file, 68, 3)   // 640x480
-    FileWriteByte(file, 69, 16)  // 16 bit rgb
-    FileWriteByte(file, 70, 16)  // 16 bit z buffer
-    FileWriteByte(file, 72, 1)   // Fullscreen on
-    FileWriteByte(file, 73, 0)   // Testing Off
+    FileWriteByte(file, CFG_SCREEN_SIZE, 3)   // 640x480
+    FileWriteByte(file, CFG_COLOR_BITS, 16)  // 16 bit rgb
+    FileWriteByte(file, CFG_Z_BITS, 16)  // 16 bit z buffer
+    FileWriteByte(file, CFG_FULL_SCREEN, 1)   // Fullscreen on
+    FileWriteByte(file, CFG_SCREEN_TEST, 0)   // Testing Off
     SystemSet(SYS_QUITGAME, 0, 0, TRUE)
 
 

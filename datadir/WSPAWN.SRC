@@ -16,6 +16,9 @@
 #define button2        self.stat08h
 #define button3        self.stat09l
 #define button4        self.stat09h
+#define variant        self.stat10l
+#define variant_prev   self.stat11l
+#define variant_next   self.stat11h
 #define player         self.stat12l
 #define class_list     self.stat13w
 #define camx           self.stat14w
@@ -146,12 +149,14 @@ Spawn()
     self.eqcol01 = FileReadByte(file, 16+offset)
     self.eqcol23 = FileReadByte(file, 17+offset)
     rand_seed   = FileReadByte(file, 22+offset)
+    variant     = FileReadByte(file, 25+offset) & 1
   else
     // Give us a random character...
     class_list = (RollDice(1, num_class) - 1) << 8
     self.eqcol01 = RollDice(1, 256)
     self.eqcol23 = RollDice(1, 256)
     rand_seed   = RollDice(1, 256)
+    variant = 0
     // Make minority types occur one fourth of the time...
     if(RollDice(1, 100) < 50)
       self.eqcol01 = self.eqcol01 & 127
@@ -178,6 +183,8 @@ Spawn()
   button2 = 0
   button3 = 0
   button4 = 0
+  variant_prev = 0
+  variant_next = 0
 
 //-----------------------------------------------------------------------
 ClassRandomName(int string_to_overwrite, int class)
@@ -215,6 +222,110 @@ ClassRandomName(int string_to_overwrite, int class)
   if(class == CLASS_HUBBIN)
     StringRandomName(string_to_overwrite, "FILE:HUBBIN0.TXT")
 
+
+//-----------------------------------------------------------------------
+// Variantes de stats par classe : "Classique" (numero 0, inchange) ou une
+// deuxieme repartition des memes points (numero 1), pour un style de jeu
+// different sans changer le total (donc sans changer la difficulte).
+VariantLabel(int string_to_overwrite, int class, int variant_index)
+  StringClear(string_to_overwrite)
+  if(variant_index == 0)
+    StringAppend(string_to_overwrite, "Classique", 64)
+  else
+    if(class == CLASS_SOLDIER)
+      StringAppend(string_to_overwrite, "Colosse", 64)
+    if(class == CLASS_WIZARD)
+      StringAppend(string_to_overwrite, "Mage de guerre", 64)
+    if(class == CLASS_HEALER)
+      StringAppend(string_to_overwrite, "Soigneuse agile", 64)
+    if(class == CLASS_GNOME)
+      StringAppend(string_to_overwrite, "Bricoleur robuste", 64)
+    if(class == CLASS_ELF)
+      StringAppend(string_to_overwrite, "Archer pur", 64)
+    if(class == CLASS_MYSTIC)
+      StringAppend(string_to_overwrite, "Devot", 64)
+    if(class == CLASS_DWARF)
+      StringAppend(string_to_overwrite, "Veteran", 64)
+    if(class == CLASS_HUBBIN)
+      StringAppend(string_to_overwrite, "Malin", 64)
+
+//-----------------------------------------------------------------------
+int VariantDeltaHits(int class)
+  if(class == CLASS_SOLDIER)
+    return 3
+  if(class == CLASS_WIZARD)
+    return 4
+  if(class == CLASS_HEALER)
+    return -4
+  if(class == CLASS_GNOME)
+    return 2
+  if(class == CLASS_MYSTIC)
+    return 3
+  if(class == CLASS_DWARF)
+    return 4
+  if(class == CLASS_HUBBIN)
+    return -2
+  return 0
+
+//-----------------------------------------------------------------------
+int VariantDeltaMana(int class)
+  if(class == CLASS_WIZARD)
+    return -3
+  return 0
+
+//-----------------------------------------------------------------------
+// Force, Dexterite et Intelligence ne descendent jamais, pour une classe,
+// sous ce qu'exige son arme ou son sort de depart (sinon l'objet devient
+// inutilisable : voir STANDARD.SRC, ItemName(), "Item is unuseable").
+// Soldat et Croyant (Guerisseuse) : epee courte/bouclier = Force et/ou
+// Dexterite >= 10 (ils partent pile a 10). G'nome : gonne = Intelligence
+// >= 15 (il part pile a 15, meme seuil que pour fabriquer des munitions
+// dans ITINKER.SRC). Mystique : epee courte = Dexterite >= 10, sort =
+// Intelligence >= 10 et Mana >= 1 (il part pile sur les trois).
+int VariantDeltaStr(int class)
+  if(class == CLASS_WIZARD)
+    return 2
+  if(class == CLASS_GNOME)
+    return 2
+  if(class == CLASS_ELF)
+    return -2
+  if(class == CLASS_MYSTIC)
+    return -3
+  if(class == CLASS_DWARF)
+    return 1
+  if(class == CLASS_HUBBIN)
+    return -2
+  return 0
+
+//-----------------------------------------------------------------------
+int VariantDeltaDex(int class)
+  if(class == CLASS_WIZARD)
+    return 1
+  if(class == CLASS_HEALER)
+    return 4
+  if(class == CLASS_GNOME)
+    return -4
+  if(class == CLASS_ELF)
+    return 3
+  if(class == CLASS_DWARF)
+    return -2
+  if(class == CLASS_HUBBIN)
+    return -2
+  return 0
+
+//-----------------------------------------------------------------------
+int VariantDeltaInt(int class)
+  if(class == CLASS_SOLDIER)
+    return -3
+  if(class == CLASS_WIZARD)
+    return -4
+  if(class == CLASS_ELF)
+    return -1
+  if(class == CLASS_DWARF)
+    return -3
+  if(class == CLASS_HUBBIN)
+    return 6
+  return 0
 
 //-----------------------------------------------------------------------
 int ClassSetup(int class, int getscript)
@@ -381,6 +492,15 @@ Event()
   child = Spawn(CHARACTER, x, y, z, scriptfile)
   if(child)
     child.eqcol23 = self.eqcol23
+    if(!monster_mode && variant == 1)
+      // Repartit les memes points de depart differemment (meme total, donc meme difficulte)...
+      child.hitsmax = child.hitsmax + VariantDeltaHits(class)
+      child.manamax = child.manamax + VariantDeltaMana(class)
+      child.str = child.str + VariantDeltaStr(class)
+      child.dex = child.dex + VariantDeltaDex(class)
+      child.int = child.int + VariantDeltaInt(class)
+      child.hits = child.hitsmax
+      child.mana = child.manamax
     index = FindIndex(child)
     SystemSet(SYS_CHARFASTFUNCTION, index, 0, FAST_FUNCTION_MODELSETUP)
 
@@ -660,6 +780,12 @@ Refresh()
     strength = child.str
     dexterity = child.dex
     intelligence = child.int
+    if(!monster_mode && variant == 1)
+      hits = hits + VariantDeltaHits(class)
+      mana = mana + VariantDeltaMana(class)
+      strength = strength + VariantDeltaStr(class)
+      dexterity = dexterity + VariantDeltaDex(class)
+      intelligence = intelligence + VariantDeltaInt(class)
     GoPoof(POOF_TARGET_STUCK_PARTICLES)
     GoPoof(POOF_TARGET)  
   PreviewString(hits, 50, 0.0, 6.0)
@@ -722,6 +848,21 @@ Refresh()
     class_list = WindowMiniList(0.0, 1.0, 16, num_class, class_list, class_string)
 
 
+  // Variante de depart (classique ou variante alternative, memes points totaux,
+  // donc meme difficulte) : disponible meme si la classe est verrouillee.
+  // Place a droite de l'apercu 3D, pour ne pas le recouvrir.
+  variant_prev = ButtonImageVertical(variant_prev, 22.0, 2.0, 1.0, 1.0, "<")
+  if(variant_prev == 255)
+    variant = (variant+1) & 1
+    ButtonSound()
+  variant_next = ButtonImageVertical(variant_next, 24.0, 2.0, 1.0, 1.0, ">")
+  if(variant_next == 255)
+    variant = (variant+1) & 1
+    ButtonSound()
+  VariantLabel(String(5), class, variant)
+  WindowString(WHITE, 22.0, 3.2, String(5))
+
+
 
   // Restore the random seed...
   SystemSet(SYS_RANDOMSEED, 0, 0, old_seed)
@@ -753,9 +894,11 @@ Refresh()
     FileWriteByte(file, offset+18, monster_mode)
     FileWriteByte(file, offset+22, rand_seed)
     FileWriteByte(file, offset+24, (class_list>>8)+1)
+    FileWriteByte(file, offset+25, variant)
   else
     FileWriteByte(file, offset+18, 0)
     FileWriteByte(file, offset+24, 0)
+    FileWriteByte(file, offset+25, 0)
 
 
 

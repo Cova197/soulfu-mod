@@ -17,40 +17,134 @@
 #define cursor_speed      self.stat11l
 #define options_page      self.stat11h
 #define button_two        self.stat06h
+#define left_width        self.stat12l   // Columns of the second page, see OptionsTwo()
+#define right_width       self.stat12h
 
 //-----------------------------------------------------------------------
 Spawn()
   int self, file, offset
   self = FindSelf()
   file = "FILE:CONFIG.DAT"
-  scaling           = FileReadByte(file, 64)<<8
-  screen            = FileReadByte(file, 68)<<8
-  rgb_bit           = ((FileReadByte(file, 69)-8)>>3)<<8
-  z_bit             = ((FileReadByte(file, 70)-8)>>3)<<8
-  mode              = FileReadByte(file, 72)<<8
-  sound_volume      = FileReadByte(file, 65)
-  music_volume      = FileReadByte(file, 66)
-  mip_on            = FileReadByte(file, 98)
-  pretty_water_on   = FileReadByte(file, 99)
-  pretty_shadows_on = FileReadByte(file, 71)&1
-  skip_intro_on     = (FileReadByte(file, 71)>>1)&1
-  cartoon_mode      = FileReadByte(file, 100)
-  fastandugly_on    = FileReadByte(file, 101)
-  flip_pan_on       = FileReadByte(file, 102)
-  mouse_speed = FileReadByte(file, 103)
+  scaling           = FileReadByte(file, CFG_WINDOW_SCALE)<<8
+  screen            = FileReadByte(file, CFG_SCREEN_SIZE)<<8
+  rgb_bit           = ((FileReadByte(file, CFG_COLOR_BITS)-8)>>3)<<8
+  z_bit             = ((FileReadByte(file, CFG_Z_BITS)-8)>>3)<<8
+  mode              = FileReadByte(file, CFG_FULL_SCREEN)<<8
+  sound_volume      = FileReadByte(file, CFG_SFX_VOLUME)
+  music_volume      = FileReadByte(file, CFG_MUSIC_VOLUME)
+  mip_on            = FileReadByte(file, CFG_MIP_MAP)
+  pretty_water_on   = FileReadByte(file, CFG_PRETTY_WATER)
+  pretty_shadows_on = FileReadByte(file, CFG_SHADOWS_INTRO)&1
+  skip_intro_on     = (FileReadByte(file, CFG_SHADOWS_INTRO)>>1)&1
+  cartoon_mode      = FileReadByte(file, CFG_CARTOON_LINES)
+  fastandugly_on    = FileReadByte(file, CFG_FAST_AND_UGLY)
+  flip_pan_on       = FileReadByte(file, CFG_FLIP_PAN)
+  mouse_speed = FileReadByte(file, CFG_CAMERA_SPEED)
   if(mouse_speed == 0)
     mouse_speed = 128
-  cursor_speed = FileReadByte(file, 104)
+  cursor_speed = FileReadByte(file, CFG_CURSOR_SPEED)
   if(cursor_speed == 0)
     cursor_speed = 128
   button_one = 0
   button_two = 0
   options_page = 0
+  left_width = 18
+  right_width = 19
+
+//-----------------------------------------------------------------------
+// Title of a group of options...
+OptionTitle(float x, float y, int text)
+  WindowString(YELLOW, x, y, text)
+
+//-----------------------------------------------------------------------
+// One option of the second page:  box, name, and the byte of CONFIG.DAT that goes with it.  Options that are on by
+// default use on = 0 and off = 1, so a new CONFIG.DAT has them all on.  Returns the width that it needs
+int OptionBox(float x, float y, int byte, int on, int off, int text)
+  int old, new
+  old = FileReadByte("FILE:CONFIG.DAT", byte)
+  if(on == 0)
+    old = (old != off)
+  else
+    old = (old == on)
+  new = WindowYesBox(old, x+0.5, y)
+  WindowString(WHITE, x+2.0, y, text)
+  if(new != old)
+    if(new)
+      FileWriteByte("FILE:CONFIG.DAT", byte, on)
+    else
+      FileWriteByte("FILE:CONFIG.DAT", byte, off)
+  return (StringLength(text)+2)
+
+//-----------------------------------------------------------------------
+int Widest(int a, int b)
+  if(a > b)
+    return a
+  return b
+
+//-----------------------------------------------------------------------
+// Second page...  The columns are as wide as their longest name, measured while they're drawn, so it fits any language
+OptionsTwo()
+  int self, left, right, volume
+  float x, width
+  self = FindSelf()
+  x = left_width + 1.0
+  width = x + right_width + 1.0
+  left = 18
+  right = 18
+
+  TitleBar(FALSE, 0.0, -8.5, "Options 2")
+  WindowBorder(FALSE, -0.5*width, -8.5, width, 19, BORDER_FULL)
+
+  // Sound, on the whole width...
+  volume = FileReadByte("FILE:CONFIG.DAT", CFG_VOLUME)
+  if(volume == 0)
+    volume = 255
+  WindowString(WHITE, 0.5, 0.0, WTRAIN.Text("Volume :", "Volume:"))
+  volume = WindowSlider(x, 0.0, right_width, 1, volume)
+  if(volume == 0)
+    volume = 1
+  FileWriteByte("FILE:CONFIG.DAT", CFG_VOLUME, volume)
+  OptionBox(0.0, 1.0, CFG_MUTE_BACKGROUND, 1, 0, WTRAIN.Text("Muet en arrière-plan", "Mute in background"))
+
+  // Left column...
+  OptionTitle(0.5, 3.0, WTRAIN.Text("- Affichage -", "- Display -"))
+  left = Widest(left, OptionBox(0.0, 4.0, CFG_VSYNC, 2, 1, "V-Sync"))
+  left = Widest(left, OptionBox(0.0, 5.0, CFG_SHOW_FPS, 1, 0, WTRAIN.Text("Afficher les FPS", "Show FPS")))
+  left = Widest(left, OptionBox(0.0, 6.0, CFG_SMOOTH_MOTION, 0, 1, WTRAIN.Text("Fluidité", "Smooth motion")))
+  left = Widest(left, OptionBox(0.0, 7.0, CFG_MOUSE_CAMERA, 0, 1, WTRAIN.Text("Caméra souris", "Mouse camera")))
+  left = Widest(left, OptionBox(0.0, 8.0, CFG_NEW_EYES, 0, 1, WTRAIN.Text("Nouveaux yeux", "New eyes")))
+  OptionTitle(0.5, 10.0, "- Interface -")
+  left = Widest(left, OptionBox(0.0, 11.0, CFG_ACTION_BAR, 0, 1, WTRAIN.Text("Barre d'actions", "Action bar")))
+  left = Widest(left, OptionBox(0.0, 12.0, CFG_HUNGER_BAR, 0, 1, WTRAIN.Text("Barre de faim", "Hunger bar")))
+  left = Widest(left, OptionBox(0.0, 13.0, CFG_ENEMY_HEALTH, 0, 1, WTRAIN.Text("Vie des ennemis", "Enemy health")))
+  left = Widest(left, OptionBox(0.0, 14.0, CFG_MINIMAP, 0, 1, WTRAIN.Text("Petite carte", "Small map")))
+
+  // Right column...
+  OptionTitle(x+0.5, 3.0, "- Combat -")
+  right = Widest(right, OptionBox(x, 4.0, CFG_HIT_IMPACT, 0, 1, WTRAIN.Text("Impact des coups", "Hit impact")))
+  right = Widest(right, OptionBox(x, 5.0, CFG_AIM_ASSIST, 0, 1, WTRAIN.Text("Aide à la visée", "Aim assist")))
+  right = Widest(right, OptionBox(x, 6.0, CFG_RANGED_AIM, 0, 1, WTRAIN.Text("Visée à distance", "Ranged aim assist")))
+  right = Widest(right, OptionBox(x, 7.0, CFG_ATTACK_CANCEL, 0, 1, WTRAIN.Text("Annuler l'attaque", "Attack cancel")))
+  right = Widest(right, OptionBox(x, 8.0, CFG_ATTACK_BUFFER, 0, 1, WTRAIN.Text("Attaque mémorisée", "Attack buffer")))
+  right = Widest(right, OptionBox(x, 9.0, CFG_ATTACK_COMBO, 0, 1, WTRAIN.Text("Combo d'attaques", "Attack combo")))
+  right = Widest(right, OptionBox(x, 10.0, CFG_SPRINT, 0, 1, WTRAIN.Text("Course", "Sprint")))
+  OptionTitle(x+0.5, 12.0, WTRAIN.Text("- Multijoueur -", "- Multiplayer -"))
+  right = Widest(right, OptionBox(x, 13.0, CFG_SPLIT_SCREEN, 0, 1, WTRAIN.Text("Ecran partagé", "Split screen")))
+  right = Widest(right, OptionBox(x, 14.0, CFG_ITEM_SHARE, 0, 1, WTRAIN.Text("Partage d'objets", "Item sharing")))
+  right = Widest(right, OptionBox(x, 15.0, CFG_GRAB_THROW, 0, 1, WTRAIN.Text("Porter un ami", "Grab teammate")))
+  left_width = left
+  right_width = right
+
+  button_two = ButtonImage(button_two, 0.0, 17.0, width, 2.0, WTRAIN.Text("Retour", "Back"))
+  if(button_two == 250)
+    ButtonSound()
+    button_two = 0
+    options_page = 0
 
 //-----------------------------------------------------------------------
 Refresh()
   int    self, file
-  int    i, old, new
+  int    i
   float screenx
 
   screenx = SystemGet(SYS_SCREENPARAMS, 0, 2)
@@ -64,15 +158,15 @@ Refresh()
   if(button_one == 250)
     // Save settings
     file = "FILE:CONFIG.DAT"
-    FileWriteByte(file, 64, scaling>>8)
-    FileWriteByte(file, 65, sound_volume)
-    FileWriteByte(file, 66, music_volume)
-    FileWriteByte(file, 98, mip_on)
-    FileWriteByte(file, 99, pretty_water_on)
-    FileWriteByte(file, 71, (pretty_shadows_on&1) | ((skip_intro_on&1)<<1))
-    FileWriteByte(file, 100, cartoon_mode)
-    FileWriteByte(file, 101, fastandugly_on)
-    FileWriteByte(file, 102, flip_pan_on)
+    FileWriteByte(file, CFG_WINDOW_SCALE, scaling>>8)
+    FileWriteByte(file, CFG_SFX_VOLUME, sound_volume)
+    FileWriteByte(file, CFG_MUSIC_VOLUME, music_volume)
+    FileWriteByte(file, CFG_MIP_MAP, mip_on)
+    FileWriteByte(file, CFG_PRETTY_WATER, pretty_water_on)
+    FileWriteByte(file, CFG_SHADOWS_INTRO, (pretty_shadows_on&1) | ((skip_intro_on&1)<<1))
+    FileWriteByte(file, CFG_CARTOON_LINES, cartoon_mode)
+    FileWriteByte(file, CFG_FAST_AND_UGLY, fastandugly_on)
+    FileWriteByte(file, CFG_FLIP_PAN, flip_pan_on)
 
 
     // Save settings and mark video as needing a test if changed...
@@ -80,18 +174,18 @@ Refresh()
     rgb_bit = ((rgb_bit>>8)<<3)+8
     z_bit = ((z_bit>>8)<<3)+8
     mode = mode >> 8
-    if(FileReadByte(file, 68) != screen)
-      FileWriteByte(file, 68, screen)
-      FileWriteByte(file, 73, TRUE)
-    if(FileReadByte(file, 69) != rgb_bit)
-      FileWriteByte(file, 69, rgb_bit)
-      FileWriteByte(file, 73, TRUE)
-    if(FileReadByte(file, 70) != z_bit)
-      FileWriteByte(file, 70, z_bit)
-      FileWriteByte(file, 73, TRUE)
-    if(FileReadByte(file, 72) != mode)
-      FileWriteByte(file, 72, mode)
-      FileWriteByte(file, 73, TRUE)
+    if(FileReadByte(file, CFG_SCREEN_SIZE) != screen)
+      FileWriteByte(file, CFG_SCREEN_SIZE, screen)
+      FileWriteByte(file, CFG_SCREEN_TEST, TRUE)
+    if(FileReadByte(file, CFG_COLOR_BITS) != rgb_bit)
+      FileWriteByte(file, CFG_COLOR_BITS, rgb_bit)
+      FileWriteByte(file, CFG_SCREEN_TEST, TRUE)
+    if(FileReadByte(file, CFG_Z_BITS) != z_bit)
+      FileWriteByte(file, CFG_Z_BITS, z_bit)
+      FileWriteByte(file, CFG_SCREEN_TEST, TRUE)
+    if(FileReadByte(file, CFG_FULL_SCREEN) != mode)
+      FileWriteByte(file, CFG_FULL_SCREEN, mode)
+      FileWriteByte(file, CFG_SCREEN_TEST, TRUE)
     ButtonSound()
     Spawn(WINDOW, screenx / 2, 150.0, 1.0, "FILE:WMAIN.RUN")
     GoPoof(POOF_SELF)
@@ -102,123 +196,7 @@ Refresh()
 
   // Second page of options...  Everything here is applied right away
   if(options_page == 1)
-    TitleBar(FALSE, 0.0, -8.5, "Options 2")
-    WindowBorder(FALSE, -10.0, -8.5, 20, 19, BORDER_FULL)
-
-    old = 0
-    if(FileReadByte("FILE:CONFIG.DAT", 105) == 2)
-      old = 1
-    new = WindowYesBox(old, 0.5, 0.0)
-    WindowString(WHITE, 2.0, 0.0, "V-Sync")
-    if(new != old)
-      FileWriteByte("FILE:CONFIG.DAT", 105, new+1)
-
-    old = FileReadByte("FILE:CONFIG.DAT", 106)
-    new = WindowYesBox(old, 0.5, 1.0)
-    WindowString(WHITE, 2.0, 1.0, "Show FPS")
-    if(new != old)
-      FileWriteByte("FILE:CONFIG.DAT", 106, new)
-
-    old = FileReadByte("FILE:CONFIG.DAT", 108)
-    new = WindowYesBox(old, 0.5, 2.0)
-    WindowString(WHITE, 2.0, 2.0, "Mute in background")
-    if(new != old)
-      FileWriteByte("FILE:CONFIG.DAT", 108, new)
-
-    old = 1
-    if(FileReadByte("FILE:CONFIG.DAT", 234) == 1)
-      old = 0
-    new = WindowYesBox(old, 0.5, 3.0)
-    WindowString(WHITE, 2.0, 3.0, "Smooth motion")
-    if(new != old)
-      FileWriteByte("FILE:CONFIG.DAT", 234, 1-new)
-
-    old = 1
-    if(FileReadByte("FILE:CONFIG.DAT", 109) == 1)
-      old = 0
-    new = WindowYesBox(old, 0.5, 6.0)
-    WindowString(WHITE, 2.0, 6.0, "Hit impact")
-    if(new != old)
-      FileWriteByte("FILE:CONFIG.DAT", 109, 1-new)
-
-    old = 1
-    if(FileReadByte("FILE:CONFIG.DAT", 110) == 1)
-      old = 0
-    new = WindowYesBox(old, 0.5, 7.0)
-    WindowString(WHITE, 2.0, 7.0, "Aim assist")
-    if(new != old)
-      FileWriteByte("FILE:CONFIG.DAT", 110, 1-new)
-
-    old = 1
-    if(FileReadByte("FILE:CONFIG.DAT", 111) == 1)
-      old = 0
-    new = WindowYesBox(old, 0.5, 8.0)
-    WindowString(WHITE, 2.0, 8.0, "Attack cancel")
-    if(new != old)
-      FileWriteByte("FILE:CONFIG.DAT", 111, 1-new)
-
-    old = 1
-    if(FileReadByte("FILE:CONFIG.DAT", 96) == 1)
-      old = 0
-    new = WindowYesBox(old, 0.5, 9.0)
-    WindowString(WHITE, 2.0, 9.0, "Attack buffer")
-    if(new != old)
-      FileWriteByte("FILE:CONFIG.DAT", 96, 1-new)
-
-    old = 1
-    if(FileReadByte("FILE:CONFIG.DAT", 94) == 1)
-      old = 0
-    new = WindowYesBox(old, 0.5, 10.0)
-    WindowString(WHITE, 2.0, 10.0, "Sprint")
-    if(new != old)
-      FileWriteByte("FILE:CONFIG.DAT", 94, 1-new)
-
-    old = 1
-    if(FileReadByte("FILE:CONFIG.DAT", 92) == 1)
-      old = 0
-    new = WindowYesBox(old, 0.5, 11.0)
-    WindowString(WHITE, 2.0, 11.0, "Attack combo")
-    if(new != old)
-      FileWriteByte("FILE:CONFIG.DAT", 92, 1-new)
-
-    old = 1
-    if(FileReadByte("FILE:CONFIG.DAT", 235) == 1)
-      old = 0
-    new = WindowYesBox(old, 0.5, 12.0)
-    WindowString(WHITE, 2.0, 12.0, "Enemy health")
-    if(new != old)
-      FileWriteByte("FILE:CONFIG.DAT", 235, 1-new)
-
-    old = 1
-    if(FileReadByte("FILE:CONFIG.DAT", 233) == 1)
-      old = 0
-    new = WindowYesBox(old, 0.5, 13.0)
-    WindowString(WHITE, 2.0, 13.0, "Split screen")
-    if(new != old)
-      FileWriteByte("FILE:CONFIG.DAT", 233, 1-new)
-
-    old = 1
-    if(FileReadByte("FILE:CONFIG.DAT", 236) == 1)
-      old = 0
-    new = WindowYesBox(old, 0.5, 14.0)
-    WindowString(WHITE, 2.0, 14.0, "Mouse camera")
-    if(new != old)
-      FileWriteByte("FILE:CONFIG.DAT", 236, 1-new)
-
-    old = FileReadByte("FILE:CONFIG.DAT", 107)
-    if(old == 0)
-      old = 255
-    WindowString(WHITE, 0.0, 4.0, "Master :")
-    new = WindowSlider(8.0, 4.0, 12, 1, old)
-    if(new == 0)
-      new = 1
-    FileWriteByte("FILE:CONFIG.DAT", 107, new)
-
-    button_two = ButtonImage(button_two, 0.0, 17.0, 20.0, 2.0, "Back")
-    if(button_two == 250)
-      ButtonSound()
-      button_two = 0
-      options_page = 0
+    OptionsTwo()
     return 0
 
 
@@ -226,121 +204,122 @@ Refresh()
   TitleBar(FALSE, 0.0, -8.5, StringLanguage(2))   // Settings
 
 
-
-  // Note window
+  // Note window (under the main window)
   i = StringLength(StringLanguage(36))
-  WindowBorder(FALSE, -0.5*i, 12.85, i, 2, BORDER_FULL)
+  WindowBorder(FALSE, -0.5*i, 9.75, i, 2, BORDER_FULL)
   WindowString(WHITE, 0.0, 0.0, StringLanguage(36))
   WindowString(WHITE, 0.0, 1.0, StringLanguage(37))
 
 
-  // Main window
-  WindowBorder(FALSE, -10.0, -8.5, 20, 19, BORDER_FULL)
+  // Main window, in two columns like the second page
+  WindowBorder(FALSE, -20.5, -8.5, 41, 17, BORDER_FULL)
 
 
   // Button images
-  button_one = ButtonImage(button_one, 0.0, 17.0, 14.0, 2.0, StringLanguage(20))
-  button_two = ButtonImage(button_two, 14.0, 17.0, 6.0, 2.0, "More")
+  button_one = ButtonImage(button_one, 0.0, 15.0, 27.0, 2.0, StringLanguage(20))
+  button_two = ButtonImage(button_two, 27.0, 15.0, 14.0, 2.0, WTRAIN.Text("Plus", "More"))
   if(button_two == 250)
     ButtonSound()
     button_two = 0
     options_page = 1
 
 
-  // Mouse camera sensitivity (middle = original speed)
-  WindowString(WHITE, 0.0, 15.0, "Camera :")
-  mouse_speed = WindowSlider(8.0, 15.0, 12, 1, mouse_speed)
-  if(mouse_speed == 0)
-    mouse_speed = 1
-  FileWriteByte("FILE:CONFIG.DAT", 103, mouse_speed)
+  // Left column...
+  OptionTitle(0.5, 0.0, WTRAIN.Text("- Affichage -", "- Display -"))
 
-  // Cursor speed (full screen only, a window uses the Windows pointer)
-  WindowString(WHITE, 0.0, 16.0, "Cursor :")
-  cursor_speed = WindowSlider(8.0, 16.0, 12, 1, cursor_speed)
-  if(cursor_speed == 0)
-    cursor_speed = 1
-  FileWriteByte("FILE:CONFIG.DAT", 104, cursor_speed)
+  WindowString(WHITE, 0.0, 1.0, StringLanguage(27))
+  screen = WindowMiniList(8.0, 1.0, 12, 11, screen, "320x200,320x240,640x400,640x480,800x600,1024x768,1280x720,1280x1024,1366x768,1600x1200,1920x1080")
+
+  WindowString(WHITE, 0.0, 2.0, StringLanguage(30))
+  mode = WindowMiniList(8.0, 2.0, 12, 2, mode, StringLanguage(31))
+
+  WindowString(WHITE, 0.0, 3.0, StringLanguage(28))
+  rgb_bit = WindowMiniList(8.0, 3.0, 12, 4, rgb_bit, "8 bit,16 bit,24 bit,32 bit")
+
+  WindowString(WHITE, 0.0, 4.0, StringLanguage(213))
+  z_bit = WindowMiniList(8.0, 4.0, 12, 4, z_bit, "8 bit,16 bit,24 bit,32 bit")
+
+  // Window scaling...
+  WindowString(WHITE, 0.0, 5.0, StringLanguage(34))
+  scaling = WindowMiniList(8.0, 5.0, 12, 4, scaling, StringLanguage(35))
+  SystemSet(SYS_WINDOWSCALE, 0, 0, (scaling&768)<<2)
 
 
-  // Skip intro on/off
-  skip_intro_on = WindowYesBox(skip_intro_on, 0.5, 14.0)
-  WindowString(White, 2.0, 14.0, StringLanguage(259))
+  OptionTitle(0.5, 7.0, WTRAIN.Text("- Son -", "- Sound -"))
 
-  // Flip speaker pan...
-  flip_pan_on = WindowYesBox(flip_pan_on, 0.5, 13.0)
-  WindowString(White, 2.0, 13.0, StringLanguage(206))
-  SystemSet(SYS_FLIPPAN, 0, 0, flip_pan_on)
+  WindowString(WHITE, 0.0, 8.0, StringLanguage(32))
+  sound_volume = WindowSlider(8.0, 8.0, 12, 1, sound_volume)
+  SystemSet(SYS_SFXVOLUME, 0, 0, sound_volume)
 
+  WindowString(WHITE, 0.0, 9.0, StringLanguage(33))
+  music_volume = WindowSlider(8.0, 9.0, 12, 1, music_volume)
+  SystemSet(SYS_MUSICVOLUME, 0, 0, music_volume)
+
+
+  // Right column...
+  OptionTitle(21.5, 0.0, WTRAIN.Text("- Graphismes -", "- Graphics -"))
+
+  // Mip mapping
+  WindowString(WHITE, 23.0, 1.0, StringLanguage(212))
+  if(WindowYesBox(mip_on, 21.5, 1.0) != mip_on)
+    mip_on = (mip_on+1)&1
+    SystemSet(SYS_MIPMAPACTIVE, 0, 0, mip_on)
+    UpdateFiles(UPDATE_RELOADALLTEXTURES)
+
+  // Character Lines
+  i = WindowYesBox(cartoon_mode&1, 21.5, 2.0)
+  WindowString(White, 23.0, 2.0, StringLanguage(211))
+
+  // Terrain lines
+  i = i | (WindowYesBox(cartoon_mode&2, 21.5, 3.0)<<1)
+  WindowString(White, 23.0, 3.0, StringLanguage(210))
+  cartoon_mode = i
+  SystemSet(SYS_CARTOONMODE, 0, 0, cartoon_mode)
+
+  // Pretty Water
+  pretty_water_on = WindowYesBox(pretty_water_on, 21.5, 4.0)
+  WindowString(White, 23.0, 4.0, StringLanguage(209))
+  SystemSet(SYS_WATERLAYERSACTIVE, 0, 0, pretty_water_on)
+
+  // Pretty Shadows
+  pretty_shadows_on = WindowYesBox(pretty_shadows_on, 21.5, 5.0)
+  WindowString(White, 23.0, 5.0, StringLanguage(208))
+  // maybe I should add runtime switch via SystemSet...
 
   // Fast and Ugly mode
-  WindowString(White, 2.0, 12.0, StringLanguage(207))
-  if(WindowYesBox(fastandugly_on, 0.5, 12.0) != fastandugly_on)
+  WindowString(White, 23.0, 6.0, StringLanguage(207))
+  if(WindowYesBox(fastandugly_on, 21.5, 6.0) != fastandugly_on)
     fastandugly_on = (fastandugly_on+1)&1
     SystemSet(SYS_FASTANDUGLY, 0, 0, fastandugly_on)
     UpdateFiles(UPDATE_RELOADALLTEXTURES)
 
 
-  // Pretty Shadows
-  pretty_shadows_on = WindowYesBox(pretty_shadows_on, 0.5, 11.0)
-  WindowString(White, 2.0, 11.0, StringLanguage(208))
-  // maybe I should add runtime switch via SystemSet...
+  OptionTitle(21.5, 8.0, WTRAIN.Text("- Confort -", "- Comfort -"))
 
-  // Pretty Water
-  pretty_water_on = WindowYesBox(pretty_water_on, 0.5, 10.0)
-  WindowString(White, 2.0, 10.0, StringLanguage(209))
-  SystemSet(SYS_WATERLAYERSACTIVE, 0, 0, pretty_water_on)
+  // Flip speaker pan...
+  flip_pan_on = WindowYesBox(flip_pan_on, 21.5, 9.0)
+  WindowString(White, 23.0, 9.0, StringLanguage(206))
+  SystemSet(SYS_FLIPPAN, 0, 0, flip_pan_on)
 
+  // Skip intro on/off
+  skip_intro_on = WindowYesBox(skip_intro_on, 21.5, 10.0)
+  WindowString(White, 23.0, 10.0, StringLanguage(259))
 
-  // Terrain lines
-  i = (WindowYesBox(cartoon_mode&2, 0.5, 9.0)<<1)
-  WindowString(White, 2.0, 9.0, StringLanguage(210))
+  OptionTitle(0.5, 11.0, WTRAIN.Text("- Vitesse -", "- Speed -"))
 
+  // Mouse camera sensitivity (middle = original speed)
+  WindowString(WHITE, 0.0, 12.0, WTRAIN.Text("Caméra :", "Camera :"))
+  mouse_speed = WindowSlider(8.0, 12.0, 12, 1, mouse_speed)
+  if(mouse_speed == 0)
+    mouse_speed = 1
+  FileWriteByte("FILE:CONFIG.DAT", CFG_CAMERA_SPEED, mouse_speed)
 
-  // Character Lines
-  i = i | WindowYesBox(cartoon_mode&1, 0.5, 8.0)
-  WindowString(White, 2.0, 8.0, StringLanguage(211))
-  cartoon_mode = i
-  SystemSet(SYS_CARTOONMODE, 0, 0, cartoon_mode)
-
-
-  // Mip mapping
-  WindowString(WHITE, 2.0, 7.0, StringLanguage(212))
-  if(WindowYesBox(mip_on, 0.5, 7.0) != mip_on)
-    mip_on = (mip_on+1)&1
-    SystemSet(SYS_MIPMAPACTIVE, 0, 0, mip_on)
-    UpdateFiles(UPDATE_RELOADALLTEXTURES)
-
-
-  // Window scaling...
-  WindowString(WHITE, 0.0, 6.0, StringLanguage(34))
-  scaling = WindowMiniList(8.0, 6.0, 12, 4, scaling, StringLanguage(35))
-  SystemSet(SYS_WINDOWSCALE, 0, 0, (scaling&768)<<2)
-
-
-
-  // Volume sliders
-  WindowString(WHITE, 0.0, 5.0, StringLanguage(33))
-  music_volume = WindowSlider(8.0, 5.0, 12, 1, music_volume)
-  SystemSet(SYS_MUSICVOLUME, 0, 0, music_volume)
-
-
-  WindowString(WHITE, 0.0, 4.0, StringLanguage(32))
-  sound_volume = WindowSlider(8.0, 4.0, 12, 1, sound_volume)
-  SystemSet(SYS_SFXVOLUME, 0, 0, sound_volume)
-
-
-  // Screen settings...
-  WindowString(WHITE, 0.0, 3.0, StringLanguage(30))
-  mode = WindowMiniList(8.0, 3.0, 12, 2, mode, StringLanguage(31))
-
-  WindowString(WHITE, 0.0, 2.0, StringLanguage(213))
-  z_bit = WindowMiniList(8.0, 2.0, 12, 4, z_bit, "8 bit,16 bit,24 bit,32 bit")
-
-  WindowString(WHITE, 0.0, 1.0, StringLanguage(28))
-  rgb_bit = WindowMiniList(8.0, 1.0, 12, 4, rgb_bit, "8 bit,16 bit,24 bit,32 bit")
-
-  WindowString(WHITE, 0.0, 0.0, StringLanguage(27))
-  screen = WindowMiniList(8.0, 0.0, 12, 11, screen, "320x200,320x240,640x400,640x480,800x600,1024x768,1280x720,1280x1024,1366x768,1600x1200,1920x1080")
+  // Cursor speed (full screen only, a window uses the Windows pointer)
+  WindowString(WHITE, 0.0, 13.0, WTRAIN.Text("Curseur:", "Cursor :"))
+  cursor_speed = WindowSlider(8.0, 13.0, 12, 1, cursor_speed)
+  if(cursor_speed == 0)
+    cursor_speed = 1
+  FileWriteByte("FILE:CONFIG.DAT", CFG_CURSOR_SPEED, cursor_speed)
 
 
 //-----------------------------------------------------------------------

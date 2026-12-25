@@ -142,7 +142,7 @@ signed char get_mainbuffer(void)
     //      program.  If it fails, it returns FALSE.  If it works, it returns TRUE and registers
     //      free_mainbuffer() to be called atexit().
 
-    mainbuffer = malloc(MAINBUFFERSIZE);
+    mainbuffer = calloc(1, MAINBUFFERSIZE);
     if(mainbuffer)
     {
         log_message("INFO:   Allocated %d bytes (%d Meg) for the mainbuffer", MAINBUFFERSIZE, (MAINBUFFERSIZE/MEG));

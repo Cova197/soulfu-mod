@@ -219,12 +219,12 @@ void water_draw_room(unsigned char* data)
     //      are texture layers 30 & 31...
     unsigned char* vertex_data;
     unsigned char* triangle_data;
-    unsigned char* water_triangle_data_start;
+    unsigned char* water_triangle_data_start = NULL;
     unsigned char* tex_vertex_data;
     unsigned char texture;
     unsigned short num_vertex, num_strip;
     unsigned short i, j, vertex;
-    unsigned char alpha, temp;
+    unsigned char alpha = 255, temp;
     float* current_vertex_data;
     float* current_tex_vertex_data;
     float* character_xyz;
@@ -464,7 +464,7 @@ if(!key_down[SDL_SCANCODE_F5])
 if(!key_down[SDL_SCANCODE_F6])
 {
     // Draw upper layer of the water (shimmer)...
-    if(water_layers_active && room_water_type != WATER_TYPE_SAND)
+    if(water_layers_active && room_water_type != WATER_TYPE_SAND && water_triangle_data_start)
     {
         triangle_data = water_triangle_data_start;
         num_strip = *((unsigned short*) triangle_data);  triangle_data+=2;

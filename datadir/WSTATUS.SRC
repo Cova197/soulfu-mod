@@ -48,7 +48,7 @@
 #define equip_side self.stat09h     // 1 if equipment is drawn on the left of the items, 2 on the right, 0 above
 #define page_mode self.stat10l      // TRUE if a page without items was opened with the page button
 #define pick_timer self.stat10h     // Time since an item was picked up
-#define old_layout self.stat17h     // Number of parts of the screen the last time, to move the window if it changes
+#define old_layout self.stat17h     // Parts of the screen the last time, and lines of stats (x16), to move the window if they change
 #define icon_from self.stat11w
 #define button2   self.stat12l
 #define button3   self.stat12h
@@ -61,7 +61,6 @@
 #define joy_x     self.stat16l
 #define joy_y     self.stat16h
 #define joy_timer self.stat17l
-//self.stat17h is unused
 #define garbage_mode self.stat18l
 #define garbage_timer self.stat18h
 #define spawn_delay self.stat19l
@@ -83,6 +82,14 @@
 #define HITS_RED    (224<<16)
 #define POISON_GREEN (192<<8)
 #define MANA_BLUE   (255 | (64<<8))
+#define FOOD_GREEN  ((40<<16) | (200<<8) | 40)
+#define FOOD_ORANGE ((220<<16) | (170<<8) | 20)
+#define FOOD_RED    ((220<<16) | (30<<8) | 20)
+#define KEY_DARK    ((24<<16) | (12<<8) | 8)
+#define KEY_BLUE    ((120<<16) | (170<<8) | 255)
+#define KEY_RED     ((255<<16) | (90<<8) | 90)
+#define KEY_PINK    ((255<<16) | (140<<8) | 220)
+#define KEY_GREEN   ((80<<16) | (225<<8) | 170)
 
 
 //-----------------------------------------------------------------------
@@ -689,6 +696,18 @@ TipButton(int button)
   StringAppend(String(2), WTRAIN.Text(" : ", ": "), 256)
 
 //-----------------------------------------------------------------------
+// Number of local players in the room...
+int PlayerCount()
+  int i, count
+  i = 0
+  count = 0
+  while(i < 4)
+    if(FindByIndex(SystemGet(SYS_LOCALPLAYER, i, 0)))
+      count++
+    i++
+  return count
+
+//-----------------------------------------------------------------------
 // Name of the chosen item, and what the buttons do with it...  x & y are the corner of its icon
 ItemTip(float x, float y, float offset, int slot, int above)
   int self, binding, item_type, price, flags, i, found
@@ -727,6 +746,11 @@ ItemTip(float x, float y, float offset, int slot, int above)
         if(price >= 0 && slot < 240)
           TipButton(PLAYER_DEVICE_BUTTON_SPECIAL2)
           StringAppend(String(2), WTRAIN.Text("jeter", "throw away"), 256)
+        if(FileReadByte("FILE:CONFIG.DAT", CFG_ITEM_SHARE) != 1 && PlayerCount() > 1)
+          // The button has to stay down until the item is in the other inventory, that's easy to miss...
+          StringAppend(String(4), WTRAIN.Text("Garder ", "Keep "), 256)
+          StringAppend(String(4), KeyLabel(PLAYER_DEVICE_BUTTON_ITEMS), 256)
+          StringAppend(String(4), WTRAIN.Text(" : donner", " down: give"), 256)
       else
         if(slot > 241)
           TipButton(PLAYER_DEVICE_BUTTON_LEFT)
@@ -1180,8 +1204,9 @@ int RowIcon(int icon_index, float x, float y)
 
 
 
-  if(mouseover && name_valid && icon_drag == 0 && !joy_mode)
+  if(mouseover && name_valid && icon_drag == 0 && (!joy_mode || icon_index == joy_index))
     // Show the name under the mouse, without having to pick the item up...
+    // Also for the slot chosen with a gamepad, in any inventory while sharing...
     SystemSet(SYS_MOUSETEXT, 0, 0, NAME_STRING)
   if(icon_drag == icon_index)
     // Write the item name into the mouse text, but not if
@@ -1468,6 +1493,147 @@ DrawBuySell(float x, float y, int buy)
 
 
 //-----------------------------------------------------------------------
+// Plain rectangle...
+Box(float lx, float ty, float rx, float by, int color, int alpha)
+  WindowMegaImage(lx,ty,  rx,ty,  rx,by,  lx,by,  0.0,0.0,  1.0,1.0,  color, alpha, NULL)
+
+//-----------------------------------------------------------------------
+// Drawing of a button, see input_key_glyph() in input.c...  x and y are the middle
+KeyGlyph(int glyph, float x, float y)
+  int i
+  float lx, ly, rx, ry
+  float lx2, ly2, rx2, ry2
+  if(glyph == 1)
+    WindowMegaImage(x-0.45,y-0.3,  x-0.3,y-0.45,  x+0.45,y+0.3,  x+0.3,y+0.45,  0.0,0.0,  1.0,1.0,  KEY_BLUE, ALPHA_NONE, NULL)
+    WindowMegaImage(x+0.3,y-0.45,  x+0.45,y-0.3,  x-0.3,y+0.45,  x-0.45,y+0.3,  0.0,0.0,  1.0,1.0,  KEY_BLUE, ALPHA_NONE, NULL)
+  if(glyph == 2)
+    i = 0
+    while(i < 360)
+      lx = x + sin(i+90)*0.5
+      ly = y + sin(i)*0.5
+      rx = x + sin(i+120)*0.5
+      ry = y + sin(i+30)*0.5
+      lx2 = x + sin(i+90)*0.32
+      ly2 = y + sin(i)*0.32
+      rx2 = x + sin(i+120)*0.32
+      ry2 = y + sin(i+30)*0.32
+      WindowMegaImage(lx,ly,  rx,ry,  rx2,ry2,  lx2,ly2,  0.0,0.0,  1.0,1.0,  KEY_RED, ALPHA_NONE, NULL)
+      i = i + 30
+  if(glyph == 3)
+    Box(x-0.45, y-0.45, x+0.45, y-0.27, KEY_PINK, ALPHA_NONE)
+    Box(x-0.45, y+0.27, x+0.45, y+0.45, KEY_PINK, ALPHA_NONE)
+    Box(x-0.45, y-0.27, x-0.27, y+0.27, KEY_PINK, ALPHA_NONE)
+    Box(x+0.27, y-0.27, x+0.45, y+0.27, KEY_PINK, ALPHA_NONE)
+  if(glyph == 4)
+    WindowMegaImage(x,y-0.5,  x,y-0.15,  x-0.27,y+0.25,  x-0.55,y+0.42,  0.0,0.0,  1.0,1.0,  KEY_GREEN, ALPHA_NONE, NULL)
+    WindowMegaImage(x,y-0.5,  x+0.55,y+0.42,  x+0.27,y+0.25,  x,y-0.15,  0.0,0.0,  1.0,1.0,  KEY_GREEN, ALPHA_NONE, NULL)
+    WindowMegaImage(x-0.27,y+0.25,  x+0.27,y+0.25,  x+0.55,y+0.42,  x-0.55,y+0.42,  0.0,0.0,  1.0,1.0,  KEY_GREEN, ALPHA_NONE, NULL)
+  if(glyph >= 5 && glyph <= 7)
+    // Mouse with the button to click...
+    Box(x-0.45, y-0.55, x+0.45, y+0.6, WHITE, ALPHA_NONE)
+    Box(x-0.35, y+0.02, x+0.35, y+0.5, KEY_DARK, ALPHA_NONE)
+    Box(x-0.35, y-0.45, x-0.05, y-0.08, KEY_DARK, ALPHA_NONE)
+    Box(x+0.05, y-0.45, x+0.35, y-0.08, KEY_DARK, ALPHA_NONE)
+    if(glyph == 5)
+      Box(x-0.35, y-0.45, x-0.05, y-0.08, YELLOW, ALPHA_NONE)
+    if(glyph == 6)
+      Box(x-0.12, y-0.45, x+0.12, y-0.08, YELLOW, ALPHA_NONE)
+    if(glyph == 7)
+      Box(x+0.05, y-0.45, x+0.35, y-0.08, YELLOW, ALPHA_NONE)
+  if(glyph == 8)
+    WindowMegaImage(x,y-0.45,  x,y-0.45,  x+0.5,y+0.4,  x-0.5,y+0.4,  0.0,0.0,  1.0,1.0,  WHITE, ALPHA_NONE, NULL)
+  if(glyph == 9)
+    WindowMegaImage(x-0.5,y-0.4,  x+0.5,y-0.4,  x,y+0.45,  x,y+0.45,  0.0,0.0,  1.0,1.0,  WHITE, ALPHA_NONE, NULL)
+  if(glyph == 10)
+    WindowMegaImage(x-0.45,y,  x+0.4,y-0.5,  x+0.4,y+0.5,  x-0.45,y,  0.0,0.0,  1.0,1.0,  WHITE, ALPHA_NONE, NULL)
+  if(glyph == 11)
+    WindowMegaImage(x-0.4,y-0.5,  x+0.45,y,  x+0.45,y,  x-0.4,y+0.5,  0.0,0.0,  1.0,1.0,  WHITE, ALPHA_NONE, NULL)
+
+//-----------------------------------------------------------------------
+// One item of the action bar with its button...  Slot is 0 left, 1 right, 2 and 3 specials.  x is the middle, y the top
+ActionSlot(int slot, float x, float y)
+  int self, binding, item_type, color, key, device, glyph, amount, text
+  float width
+  self = FindSelf()
+  binding = FindBinding()
+  item_type = FileReadByte(binding, 242+slot)
+
+
+  // Lights up while the button is held...
+  if(binding.baxis & (16<<slot))
+    Box(x-1.5, y-0.2, x+1.5, y+2.8, YELLOW, ALPHA_NONE)
+  else
+    Box(x-1.4, y-0.1, x+1.4, y+2.7, KEY_DARK, ALPHA_TRANS | 200)
+
+
+  // Red if the player isn't good enough to use it, same as in the inventory...
+  color = WHITE
+  if(SystemGet(SYS_ITEMREGISTRYFLAGS, item_type, 0) != 65535)
+    if(binding.str < SystemGet(SYS_ITEMREGISTRYSTR, item_type, 0) || binding.dex < SystemGet(SYS_ITEMREGISTRYDEX, item_type, 0))
+      color = DARK_RED
+    if(binding.int < SystemGet(SYS_ITEMREGISTRYINT, item_type, 0) || binding.manamax < SystemGet(SYS_ITEMREGISTRYMANA, item_type, 0))
+      color = DARK_RED
+  WindowMegaImage(x-1.3,y,  x+1.3,y,  x+1.3,y+2.6,  x-1.3,y+2.6,  0.0,0.0,  1.0,1.0,  color, ALPHA_NONE, SystemGet(SYS_ITEMREGISTRYICON, item_type, 0))
+  if(SystemGet(SYS_ITEMREGISTRYOVERLAY, item_type, 0))
+    DrawOverlay(x-0.2, y-0.2, 0, SystemGet(SYS_ITEMREGISTRYOVERLAY, item_type, 0), 255, color, 1.0)
+
+
+  // Arrows left...
+  amount = SystemGet(SYS_ITEMREGISTRYAMMO, item_type, 0)
+  if(amount > 0)
+    StringClear(String(0))
+    StringAppendNumber(String(0), amount, 3)
+    WindowString(WHITE, x+1.3-StringLength(String(0)), y+0.1, String(0))
+
+
+  // The button...
+  key = SystemGet(SYS_PLAYERDEVICE, player, slot)
+  device = SystemGet(SYS_PLAYERDEVICE, player, PLAYER_DEVICE_TYPE)
+  glyph = SystemGet(SYS_KEYNAME, key, device+512)
+  if(glyph)
+    Box(x-0.8, y+2.4, x+0.8, y+3.9, KEY_DARK, ALPHA_TRANS | 230)
+    KeyGlyph(glyph, x, y+3.13)
+  else
+    text = SystemGet(SYS_KEYNAME, key, device+256)
+    width = StringLength(text)*0.5
+    Box(x-width-0.2, y+2.6, x+width+0.2, y+3.9, KEY_DARK, ALPHA_TRANS | 230)
+    WindowString(WHITE, x-width, y+2.75, text)
+
+//-----------------------------------------------------------------------
+// Shows what each button does...  On both sides of the hits if there's enough room, or else above the name
+ActionBar()
+  int self, i, count
+  float scale, room
+  self = FindSelf()
+  scale = ((SystemGet(SYS_WINDOWSCALE, 0, 0) * 0.00166666666) + 6.0)
+  WindowBorder(FALSE, -8.5, 0.0, 0, 0, 0)
+  count = 1
+  if(SystemGet(SYS_SCREENPARAMS, 0, 10) < 2)
+    // Everybody is side by side...
+    count = PlayerCount()
+  room = self.x - SystemGet(SYS_SCREENPARAMS, player, 6)
+  if(SystemGet(SYS_SCREENPARAMS, player, 8) - self.x < room)
+    room = SystemGet(SYS_SCREENPARAMS, player, 8) - self.x
+  if(count < 2 && room > (16.8*scale))
+    ActionSlot(2, -6.35, -1.3)
+    ActionSlot(0, -2.85, -1.3)
+    ActionSlot(1, 19.85, -1.3)
+    ActionSlot(3, 23.35, -1.3)
+  else
+    i = SystemGet(SYS_SCREENPARAMS, player, 9) - SystemGet(SYS_SCREENPARAMS, player, 7)
+    if(count < 2 && room > (12.5*scale) && i < 200)
+      // Small view...  Above the name would hide the character
+      ActionSlot(2, -2.5, -5.5)
+      ActionSlot(0, -2.5, -1.3)
+      ActionSlot(3, 19.5, -5.5)
+      ActionSlot(1, 19.5, -1.3)
+    else
+      ActionSlot(2, 3.25, -6.8)
+      ActionSlot(0, 6.75, -6.8)
+      ActionSlot(1, 10.25, -6.8)
+      ActionSlot(3, 13.75, -6.8)
+
+//-----------------------------------------------------------------------
 Spawn()
   int    self
   self = FindSelf()
@@ -1540,16 +1706,35 @@ Badge(int virtue, int type, float x, float y)
   NumberString(virtue, -1, 72+type, 18, x, y)
 
 //-----------------------------------------------------------------------
+// Number of lines of the stats at the top of the window...  Everything that needs the height of the window asks here
+int StatusLines(int self)
+  int binding, lines
+  if(gem0)
+    // Text stats window has fixed size...
+    return 8
+  lines = 1
+  binding = FindByIndex(self.binding)
+  if(binding)
+    if(binding.manamax > 0)
+      lines++
+  if(FileReadByte("FILE:CONFIG.DAT", CFG_HUNGER_BAR) != 1)
+    lines++
+  if(lines < 2)
+    // The 4 gems need at least that...
+    lines = 2
+  return lines
+
+//-----------------------------------------------------------------------
 CenterVertical(int self)
   float size, statsize, remain, scale
   int binding
 
-  size = 2.0
   binding = FindByIndex(self.binding)
   gem0 = FALSE
   gem1 = FALSE
   gem2 = FALSE
   gem3 = TRUE
+  size = StatusLines(self)
   scale = ((SystemGet(SYS_WINDOWSCALE, 0, 0) * 0.00166666666) + 6.0)
   statsize = size*scale
   size = size + 1.75 + 11.75
@@ -1574,10 +1759,7 @@ JustifyVertical(int self, int force)
 
   binding = FindByIndex(self.binding)
   bottom = SystemGet(SYS_SCREENPARAMS, player, 9)
-  size = 2.0
-  if(gem0)
-    // Text stats window has fixed size...
-    size = 8.0
+  size = StatusLines(self)
   size = size + 0.75
   if(gem1)
     size = size+7.75
@@ -1714,6 +1896,7 @@ int SpecialDragDropStuff()
 Refresh()
   int    self, c, binding, child, icon_index, max, bubble_string
   int    blue_green, alpha
+  int    food_color, i
   int    last_object, last_item, last_script, worked, item_type, target, index
   int    lowy, highy, mode, curroom, script_file, temp
   int    statmax
@@ -1728,10 +1911,15 @@ Refresh()
 
 
   // Stay in the part of the screen of this player...
-  c = SystemGet(SYS_SCREENPARAMS, 0, 10)
+  c = SystemGet(SYS_SCREENPARAMS, 0, 10) | (StatusLines(self)<<4)
   if(c != old_layout)
+    i = old_layout
     old_layout = c
-    ScreenSpot(self)
+    if((c&15) != (i&15))
+      ScreenSpot(self)
+    else
+      if(!shop_on)
+        JustifyVertical(self, TRUE)
 
 
   if(!binding)
@@ -2009,6 +2197,9 @@ Refresh()
         if(garbage_timer > 30)
           if(shop_on == FALSE)
             garbage_mode = SystemGet(SYS_LOCALPLAYERINPUT, player, PLAYER_DEVICE_BUTTON_ITEMS_DOWN)
+          if(garbage_mode && FileReadByte("FILE:CONFIG.DAT", CFG_ITEM_SHARE) != 1)
+            // The cursor can reach the inventory of the other players while the button is down...
+            SystemSet(SYS_PADCURSOR, player, 0, 4)
         else
           garbage_timer = garbage_timer + SystemGet(SYS_MAINFRAMESKIP, 0, 0)
       if(SystemGet(SYS_LOCALPLAYERINPUT, player, PLAYER_DEVICE_BUTTON_LEFT))
@@ -2099,10 +2290,7 @@ Refresh()
     // Size of main window...
 //    size = ((hits_max + 9) / 10) + ((mana_max + 9) / 10)
 //    if(size < 2)
-    size = 2
-    if(gem0)
-      // Text stats window has fixed size...
-      size = 8
+    size = StatusLines(self)
     y = 0.75+size
     if(gem1)
       y = y+7.75
@@ -2400,9 +2588,7 @@ Refresh()
           ItemTip(disx, 3.2 + (((equip_sel-242)>>1)*4.0), size-8.5, equip_sel, equip_sel > 243)
         else
           ItemTip(13.5, 0.2 + ((equip_sel-246)*3.0), size-8.5, equip_sel, equip_sel == 248)
-      size = 2
-      if(gem0)
-        size = 8
+      size = StatusLines(self)
 
 
 
@@ -2541,6 +2727,21 @@ Refresh()
       if(binding.manamax > 0)
         WindowString(WHITE, 1.0, 1.0, StringLanguage(51))
         WSTATUS.DrawStatusBar(6.5, 1.0, MANA_BLUE, binding.mana, binding.manamax, binding.manatap, FALSE)
+
+
+      // Hunger, right under the mana (or under the hits if there's none)...  Shown from 0 to 100, but the colors
+      // change at the same time as the icons next to the name
+      if(FileReadByte("FILE:CONFIG.DAT", CFG_HUNGER_BAR) != 1)
+        ypos = 1.0
+        if(binding.manamax > 0)
+          ypos = 2.0
+        food_color = FOOD_GREEN
+        if(binding.food < 7650)
+          food_color = FOOD_ORANGE
+        if(binding.food < 2550)
+          food_color = FOOD_RED
+        WindowString(WHITE, 1.0, ypos, WTRAIN.Text("Faim:", "Food:"))
+        WSTATUS.DrawStatusBar(6.5, ypos, food_color, binding.food/360, MAX_FOOD/360, 0, FALSE)
 
 
 
@@ -2697,8 +2898,14 @@ Refresh()
 
 
 
-    // Help for the pages...
-    if(joy_mode)
+    // Action bar...  Not with the inventory, since it's all in there
+    if(!joy_mode && !gem0 && !gem1 && !gem2 && !gem3 && binding.hits > 0)
+      if(FileReadByte("FILE:CONFIG.DAT", CFG_ACTION_BAR) != 1)
+        ActionBar()
+
+
+    // Help for the pages...  Not while the button is still down after closing them
+    if(joy_mode && (gem0 || gem1 || gem2 || gem3))
       WindowBorder(FALSE, -8.5, 0.0, 0, 0, 0)
       StringClear(String(2))
       if(!shop_on && SystemGet(SYS_PLAYERDEVICE, player, PLAYER_DEVICE_BUTTON_SPRINT))
@@ -2734,6 +2941,7 @@ Refresh()
 
       DrawOverlay(6.5 - (0.5 * StringLength(name)), -2.5, timer<<1, "FILE:=OHUNGER.RGB", alpha, blue_green, 1.5)
       DrawOverlay(8.5 + (0.5 * StringLength(name)), -2.5, timer<<1, "FILE:=OHUNGER.RGB", alpha, blue_green, 1.5)
+
 
     timer = timer + SystemGet(SYS_MAINFRAMESKIP, 0, 0)*900
 
