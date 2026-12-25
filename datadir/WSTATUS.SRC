@@ -2715,7 +2715,11 @@ Refresh()
         if(binding.food < 2550)
           food_color = (220<<16) | (30<<8) | 20
         WindowString(WHITE, 1.0, 2.0, WTRAIN.Text("Faim :", "Food:"))
-        WSTATUS.DrawStatusBar(6.5, 2.0, food_color, binding.food, MAX_FOOD, 0, FALSE)
+        // Le chiffre affiche est le vrai self.food (0 a MAX_FOOD=36000) divise par 360, donc une echelle 0-100
+        // (comme un pourcentage) au lieu du nombre brut : la barre (le remplissage) garde exactement le meme
+        // rapport current/max, seul le texte change (plus petit, plus lisible)...  Les seuils de couleur juste
+        // au-dessus restent sur le vrai self.food, pas sur ce chiffre echelonne...
+        WSTATUS.DrawStatusBar(6.5, 2.0, food_color, binding.food/360, MAX_FOOD/360, 0, FALSE)
 
 
 
