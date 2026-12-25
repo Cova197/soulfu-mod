@@ -252,15 +252,15 @@ VariantLabel(int string_to_overwrite, int class, int variant_index)
 //-----------------------------------------------------------------------
 int VariantDeltaHits(int class)
   if(class == CLASS_SOLDIER)
-    return 4
+    return 3
   if(class == CLASS_WIZARD)
     return 4
   if(class == CLASS_HEALER)
     return -4
   if(class == CLASS_GNOME)
-    return 5
+    return 2
   if(class == CLASS_MYSTIC)
-    return -1
+    return 3
   if(class == CLASS_DWARF)
     return 4
   if(class == CLASS_HUBBIN)
@@ -271,24 +271,26 @@ int VariantDeltaHits(int class)
 int VariantDeltaMana(int class)
   if(class == CLASS_WIZARD)
     return -3
-  if(class == CLASS_MYSTIC)
-    return 5
   return 0
 
 //-----------------------------------------------------------------------
+// Force, Dexterite et Intelligence ne descendent jamais, pour une classe,
+// sous ce qu'exige son arme ou son sort de depart (sinon l'objet devient
+// inutilisable : voir STANDARD.SRC, ItemName(), "Item is unuseable").
+// Soldat et Croyant (Guerisseuse) : epee courte/bouclier = Force et/ou
+// Dexterite >= 10 (ils partent pile a 10). G'nome : gonne = Intelligence
+// >= 15 (il part pile a 15, meme seuil que pour fabriquer des munitions
+// dans ITINKER.SRC). Mystique : epee courte = Dexterite >= 10, sort =
+// Intelligence >= 10 et Mana >= 1 (il part pile sur les trois).
 int VariantDeltaStr(int class)
-  if(class == CLASS_SOLDIER)
-    return 4
   if(class == CLASS_WIZARD)
     return 2
-  if(class == CLASS_HEALER)
-    return -5
   if(class == CLASS_GNOME)
-    return 3
+    return 2
   if(class == CLASS_ELF)
     return -2
   if(class == CLASS_MYSTIC)
-    return -1
+    return -3
   if(class == CLASS_DWARF)
     return 1
   if(class == CLASS_HUBBIN)
@@ -297,16 +299,14 @@ int VariantDeltaStr(int class)
 
 //-----------------------------------------------------------------------
 int VariantDeltaDex(int class)
-  if(class == CLASS_SOLDIER)
-    return -6
   if(class == CLASS_WIZARD)
     return 1
   if(class == CLASS_HEALER)
-    return 7
+    return 4
+  if(class == CLASS_GNOME)
+    return -4
   if(class == CLASS_ELF)
     return 3
-  if(class == CLASS_MYSTIC)
-    return -4
   if(class == CLASS_DWARF)
     return -2
   if(class == CLASS_HUBBIN)
@@ -316,17 +316,11 @@ int VariantDeltaDex(int class)
 //-----------------------------------------------------------------------
 int VariantDeltaInt(int class)
   if(class == CLASS_SOLDIER)
-    return -2
+    return -3
   if(class == CLASS_WIZARD)
     return -4
-  if(class == CLASS_HEALER)
-    return 2
-  if(class == CLASS_GNOME)
-    return -8
   if(class == CLASS_ELF)
     return -1
-  if(class == CLASS_MYSTIC)
-    return 1
   if(class == CLASS_DWARF)
     return -3
   if(class == CLASS_HUBBIN)
