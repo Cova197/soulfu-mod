@@ -9,21 +9,26 @@
 #define button_a   self.stat05l
 #define button_b   self.stat05h
 
-#define NUM_BINDING   10
+#define NUM_BINDING   11
 #define FIRST_ROW     3.5
 #define MOUSE_KEY     500           // Same as KEY_MOUSE_FIRST in SOULFU.H
 #define NOTE_SWAP     1
 #define NOTE_TAKEN    2
+#define GRAB_BASE     244           // Grab binding, per player (3 bytes : key hi, key lo, joystick), base+who*3 ; 244-255, the 32-byte block (256+32*who) is full
 
 //-----------------------------------------------------------------------
 // Spot in CONFIG.DAT for a joystick button
 int ButtonSpot(int who, int i)
+  int player
+  player = who
   who = 256+(who<<5)
   if(i < 5)
     return (who+i+18)
   if(i < 9)
     return (who+i+19)
-  return (who+31)
+  if(i == 9)
+    return (who+31)
+  return (GRAB_BASE+(player*3)+2)
 
 //-----------------------------------------------------------------------
 // Binds a key...  Leaves it empty if another keyboard player has it
@@ -45,6 +50,8 @@ int DefaultKey(int who, int i, int with_mouse)
       return 7
     if(i == 9)
       return 225
+    if(i == 10)
+      return 10               // G
     if(with_mouse)
       // Clicks for the hands, Q & E for the actions, Tab for the items
       if(i == 0)
@@ -77,6 +84,8 @@ int DefaultKey(int who, int i, int with_mouse)
       return 79
     if(i == 9)
       return 229
+    if(i == 10)
+      return 228              // Right Ctrl
     if(i == 0)
       return 92
     if(i == 1)
@@ -103,7 +112,9 @@ int DefaultButton(int i)
     return 24
   if(i == 8)
     return 27
-  return 11       // R1
+  if(i == 9)
+    return 11     // R1
+  return 8        // L3
 
 //-----------------------------------------------------------------------
 SetDefaults(int who, int with_mouse)
@@ -146,6 +157,12 @@ LoadBindings(int who)
       if(key == 0 && !taken)
         key = DefaultKey(who, 9, FALSE)
       SetKey(who, 9, key)
+      // The grab key is newer still, and lives outside the 32-byte block (full already)...
+      key = FileReadByte("FILE:CONFIG.DAT", GRAB_BASE+(who*3)) << 8
+      key = key | FileReadByte("FILE:CONFIG.DAT", GRAB_BASE+(who*3)+1)
+      if(key == 0)
+        key = DefaultKey(who, 10, FALSE)
+      SetKey(who, 10, key)
 
   if(kind > 1)
     // Older files had other button numbers for each brand of gamepad, so start over...  128 is added to the sprint button since then
@@ -158,6 +175,10 @@ LoadBindings(int who)
         SystemSet(SYS_PLAYERDEVICE, who, i, FileReadByte("FILE:CONFIG.DAT", ButtonSpot(who, i)))
         i++
       SystemSet(SYS_PLAYERDEVICE, who, 9, key-128)
+      key = FileReadByte("FILE:CONFIG.DAT", ButtonSpot(who, 10))
+      if(key == 0)
+        key = DefaultButton(10)
+      SystemSet(SYS_PLAYERDEVICE, who, 10, key)
 
 //-----------------------------------------------------------------------
 SaveBindings()
@@ -175,8 +196,12 @@ SaveBindings()
         FileWriteByte("FILE:CONFIG.DAT", offset+(i<<1), (key>>8))
         FileWriteByte("FILE:CONFIG.DAT", offset+(i<<1)+1, (key&255))
       else
-        FileWriteByte("FILE:CONFIG.DAT", offset+29, (key>>8))
-        FileWriteByte("FILE:CONFIG.DAT", offset+30, (key&255))
+        if(i == 9)
+          FileWriteByte("FILE:CONFIG.DAT", offset+29, (key>>8))
+          FileWriteByte("FILE:CONFIG.DAT", offset+30, (key&255))
+        else
+          FileWriteByte("FILE:CONFIG.DAT", GRAB_BASE+(number*3), (key>>8))
+          FileWriteByte("FILE:CONFIG.DAT", GRAB_BASE+(number*3)+1, (key&255))
       i++
   if(kind > 1)
     i = 0
@@ -230,7 +255,9 @@ int RowBinding(int row)
     return PLAYER_DEVICE_BUTTON_SPECIAL2
   if(row == 8)
     return PLAYER_DEVICE_BUTTON_SPECIAL1
-  return PLAYER_DEVICE_BUTTON_ITEMS
+  if(row == 9)
+    return PLAYER_DEVICE_BUTTON_ITEMS
+  return PLAYER_DEVICE_BUTTON_GRAB
 
 //-----------------------------------------------------------------------
 int RowName(int row, int kind)
@@ -261,7 +288,9 @@ int RowName(int row, int kind)
     return WTRAIN.Text("Action droite", "Right action")
   if(row == 8)
     return WTRAIN.Text("Action gauche", "Left action")
-  return WTRAIN.Text("Inventaire", "Items")
+  if(row == 9)
+    return WTRAIN.Text("Inventaire", "Items")
+  return WTRAIN.Text("Attraper", "Grab")
 
 //-----------------------------------------------------------------------
 // Checks if a key was pressed for the row that's waiting...
@@ -319,8 +348,8 @@ Refresh()
   kind = device>>8
 
 
-  TitleBar(FALSE, 0.0, -8.5, WTRAIN.Text("Contrôles", "Controls"))
-  WindowBorder(FALSE, -14.0, -8.5, 28, 19, BORDER_FULL)
+  TitleBar(FALSE, 0.0, -9.0, WTRAIN.Text("Contrôles", "Controls"))
+  WindowBorder(FALSE, -14.0, -9.0, 28, 20, BORDER_FULL)
   if(waiting)
     // After the border, because it sets the origin for the cursor position...
     WaitForKey()
@@ -370,34 +399,34 @@ Refresh()
 
   if(kind)
     // Mouse-Shop option...
-    WindowString(WHITE, 0.0, 13.75, WTRAIN.Text("Acheter à la souris", "Shop with the mouse"))
-    shop_on = WindowYesBox(shop_on, 25.0, 13.75)
+    WindowString(WHITE, 0.0, 14.75, WTRAIN.Text("Acheter à la souris", "Shop with the mouse"))
+    shop_on = WindowYesBox(shop_on, 25.0, 14.75)
 
     // Help...
     if(waiting)
-      WindowString(YELLOW, 0.0, 15.0, WTRAIN.Text("Appuyez sur la touche...", "Press the key..."))
+      WindowString(YELLOW, 0.0, 16.0, WTRAIN.Text("Appuyez sur la touche...", "Press the key..."))
       if(kind == 1)
-        WindowString(YELLOW, 0.0, 16.0, WTRAIN.Text("(Echap pour annuler)", "(Escape to cancel)"))
+        WindowString(YELLOW, 0.0, 17.0, WTRAIN.Text("(Echap pour annuler)", "(Escape to cancel)"))
     if(!waiting)
       if(note == 0)
-        WindowString(WHITE, 0.0, 15.0, WTRAIN.Text("Cliquez une ligne, puis", "Click a line, then press"))
+        WindowString(WHITE, 0.0, 16.0, WTRAIN.Text("Cliquez une ligne, puis", "Click a line, then press"))
         if(kind == 1)
-          WindowString(WHITE, 0.0, 16.0, WTRAIN.Text("une touche ou la souris.", "a key or a mouse button."))
+          WindowString(WHITE, 0.0, 17.0, WTRAIN.Text("une touche ou la souris.", "a key or a mouse button."))
         else
-          WindowString(WHITE, 0.0, 16.0, WTRAIN.Text("un bouton de la manette.", "a button."))
+          WindowString(WHITE, 0.0, 17.0, WTRAIN.Text("un bouton de la manette.", "a button."))
       if(note == NOTE_SWAP)
-        WindowString(YELLOW, 0.0, 15.0, WTRAIN.Text("Déjà utilisée : les deux", "Already used, so the two"))
-        WindowString(YELLOW, 0.0, 16.0, WTRAIN.Text("touches sont échangées.", "keys were swapped."))
+        WindowString(YELLOW, 0.0, 16.0, WTRAIN.Text("Déjà utilisée : les deux", "Already used, so the two"))
+        WindowString(YELLOW, 0.0, 17.0, WTRAIN.Text("touches sont échangées.", "keys were swapped."))
       if(note == NOTE_TAKEN)
-        WindowString(YELLOW, 0.0, 15.0, WTRAIN.Text("Touche déjà prise par", "Key already used by"))
-        WindowString(YELLOW, 0.0, 16.0, WTRAIN.Text("un autre joueur.", "another player."))
+        WindowString(YELLOW, 0.0, 16.0, WTRAIN.Text("Touche déjà prise par", "Key already used by"))
+        WindowString(YELLOW, 0.0, 17.0, WTRAIN.Text("un autre joueur.", "another player."))
 
     // Defaults...
     if(kind == 1 && number == 0)
-      button_a = ButtonImage(button_a, 0.0, 17.0, 14.0, 2.0, WTRAIN.Text("Clavier seul", "Keyboard only"))
-      button_b = ButtonImage(button_b, 14.0, 17.0, 14.0, 2.0, WTRAIN.Text("Avec souris", "With mouse"))
+      button_a = ButtonImage(button_a, 0.0, 18.0, 14.0, 2.0, WTRAIN.Text("Clavier seul", "Keyboard only"))
+      button_b = ButtonImage(button_b, 14.0, 18.0, 14.0, 2.0, WTRAIN.Text("Avec souris", "With mouse"))
     else
-      button_a = ButtonImage(button_a, 0.0, 17.0, 28.0, 2.0, WTRAIN.Text("Par défaut", "Defaults"))
+      button_a = ButtonImage(button_a, 0.0, 18.0, 28.0, 2.0, WTRAIN.Text("Par défaut", "Defaults"))
     if(button_a == 250 || button_b == 250)
       ButtonSound()
       SetDefaults(number, button_b == 250)

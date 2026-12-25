@@ -141,7 +141,8 @@
 #define PLAYER_DEVICE_BUTTON_MOVE_RIGHT 8
 #define PLAYER_DEVICE_BUTTON_ITEMS_DOWN 9
 #define PLAYER_DEVICE_BUTTON_SPRINT 9
-#define PLAYER_DEVICE_BUTTON_PAGE 10
+#define PLAYER_DEVICE_BUTTON_GRAB 10
+#define PLAYER_DEVICE_BUTTON_PAGE 11
 
 // Event callback codes...
 #define EVENT_HIT_WALL         1
@@ -1420,3 +1421,4 @@
 #define CFG_ITEM_SHARE       240   // "Item sharing", 0 = on
 #define CFG_MINIMAP          241   // "Compact minimap", 0 = on
 #define CFG_HUNGER_BAR      242   // "Hunger bar", 0 = on
+#define CFG_GRAB_THROW       243   // "Grab teammate", 0 = on

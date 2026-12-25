@@ -2949,13 +2949,21 @@ void character_local_player_control(void)
 {
     // <ZZ> This function updates the characters controlled by the local players, so that
     //      their gotoxy's & stuff are set correctly...
-    unsigned short i;
+    unsigned short i, j;
     unsigned char button;
     unsigned short character;
     unsigned char* character_data;
     unsigned char axis;
     float x, y, lean;
     float* side_xy;
+    static unsigned char grab_was_held[MAX_LOCAL_PLAYER];
+    unsigned char* config;
+    unsigned char grab_on;
+    unsigned short rider_char;
+    unsigned char* rider_data;
+    unsigned short best;
+    float best_dist2, dx, dy, dz, dist2;
+    unsigned char str;
 
 
     repeat(i, MAX_LOCAL_PLAYER)
@@ -3036,6 +3044,111 @@ void character_local_player_control(void)
                     player_device_button_unpressed[i][button] = FALSE;
                     player_device_button_pressed[i][button] = FALSE;
                 }
+            }
+        }
+    }
+
+    // Grab & throw a teammate upward (new)...  Local player to local player only, automatic (no struggle), out of
+    // combat only (both must be standing or walking), useful height tool rather than a fun-only toy...  Reuses the
+    // existing mount/rider/bone system (same one CKITTEN.SRC uses), so the carried teammate's position follows for
+    // free (character_bone_frame_all handles that already, no special-casing needed for a player being the mount),
+    // and their own controls are automatically ignored while they're somebody's rider (character_update_all's mount
+    // control-copy guard already skips a local player mount)...
+    config = sdf_find_filetype("CONFIG", SDF_FILE_IS_DAT);
+    grab_on = !(config && ((unsigned char*) sdf_index_get_data(config))[CFG_GRAB_THROW] == 1);
+    if(grab_on)
+    {
+        repeat(i, MAX_LOCAL_PLAYER)
+        {
+            character = local_player_character[i];
+            if(character < MAX_CHARACTER && main_character_on[character] && player_device_controls_active[i])
+            {
+                character_data = main_character_data[character];
+
+                if(player_device_grab[i] && !grab_was_held[i])
+                {
+                    // Just pressed...  Try to grab the nearest teammate, if we're free and out of combat...
+                    if((*((unsigned short*) (character_data+106))) >= MAX_CHARACTER &&
+                       (*((unsigned short*) (character_data+164))) >= MAX_CHARACTER &&
+                       (character_data[65] == ACTION_STAND || character_data[65] == ACTION_WALK) &&
+                       (character_data[66] == ACTION_STAND || character_data[66] == ACTION_WALK))
+                    {
+                        best = MAX_CHARACTER;
+                        best_dist2 = 9.0f;   // 3 units range...
+                        repeat(j, MAX_LOCAL_PLAYER)
+                        {
+                            if(j != i && local_player_character[j] < MAX_CHARACTER && main_character_on[local_player_character[j]])
+                            {
+                                rider_data = main_character_data[local_player_character[j]];
+                                if(rider_data[78] == character_data[78] &&
+                                   (*((unsigned short*) (rider_data+106))) >= MAX_CHARACTER &&
+                                   (*((unsigned short*) (rider_data+164))) >= MAX_CHARACTER &&
+                                   (rider_data[65] == ACTION_STAND || rider_data[65] == ACTION_WALK) &&
+                                   (rider_data[66] == ACTION_STAND || rider_data[66] == ACTION_WALK) &&
+                                   ((*((unsigned short*) (rider_data+60))) & CHAR_CAN_RIDE_MOUNT))
+                                {
+                                    dx = (*((float*) (rider_data+0))) - (*((float*) (character_data+0)));
+                                    dy = (*((float*) (rider_data+4))) - (*((float*) (character_data+4)));
+                                    dz = (*((float*) (rider_data+8))) - (*((float*) (character_data+8)));
+                                    dist2 = dx*dx + dy*dy + dz*dz;
+                                    if(dist2 < best_dist2)
+                                    {
+                                        best_dist2 = dist2;
+                                        best = local_player_character[j];
+                                    }
+                                }
+                            }
+                        }
+                        if(best < MAX_CHARACTER)
+                        {
+                            rider_data = main_character_data[best];
+                            *((unsigned short*) (rider_data+164)) = character;        // target.mount = grabber...
+                            rider_data[65] = ACTION_RIDE;
+                            rider_data[66] = ACTION_RIDE;
+                            rider_data[64] = 10;                                      // Same bone as CKITTEN.SRC...
+                            rider_data[67] = EVENT_MOUNTED;
+                            fast_run_script(main_character_script_start[best], FAST_FUNCTION_EVENT, rider_data);
+                            *((unsigned short*) (character_data+106)) = best;         // self.rider = target...
+                            CHAR_FLAGS |= CHAR_CAN_BE_MOUNTED;
+                        }
+                    }
+                }
+                else if(!player_device_grab[i] && grab_was_held[i])
+                {
+                    // Just released...  If we're carrying someone, throw them up and forward...
+                    rider_char = *((unsigned short*) (character_data+106));
+                    if(rider_char < MAX_CHARACTER && main_character_on[rider_char])
+                    {
+                        rider_data = main_character_data[rider_char];
+                        if((*((unsigned short*) (rider_data+164))) == character)
+                        {
+                            *((unsigned short*) (rider_data+164)) = 65535;            // target.mount = none...
+                            *((unsigned short*) (character_data+106)) = 65535;        // self.rider = none...
+                            CHAR_FLAGS &= ~CHAR_CAN_BE_MOUNTED;
+
+                            // Thrown straight up, like a jump but higher (no forward shove: once airborne, the
+                            // thrown player is in ACTION_JUMP, same as a real jump, so they steer themselves the
+                            // rest of the way with their own controls)...  Strength scales the height, like Dexterity
+                            // scales a jump's height in IJUMP.SRC (vz = 0.65 + dex*0.0025, so peak height = vz^2/0.1
+                            // ranges from 4.2 to 6.0)...  This formula (0.86 + str*0.0033) keeps the same shape but
+                            // aims for a peak height about 1.75x that of this same character's own jump, at every
+                            // Strength value from 0 to 50 -- high enough to be a genuinely useful boost, not just a
+                            // taller hop...
+                            str = character_data[86];
+                            if(str > 50) str = 50;
+                            rider_data[65] = ACTION_JUMP;
+                            rider_data[66] = ACTION_JUMP;
+                            rider_data[67] = EVENT_DISMOUNTED;
+                            fast_run_script(main_character_script_start[rider_char], FAST_FUNCTION_EVENT, rider_data);
+                            *((float*) (rider_data+32)) = 0.86f + (str * 0.0033f);                       // vz, upward...
+                        }
+                    }
+                }
+                grab_was_held[i] = player_device_grab[i];
+            }
+            else
+            {
+                grab_was_held[i] = FALSE;
             }
         }
     }

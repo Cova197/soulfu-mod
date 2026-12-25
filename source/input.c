@@ -561,6 +561,7 @@ void input_update(void)
         player_device_inventory_down[i] = FALSE;
         player_device_sprint[i] = FALSE;
         player_device_page[i] = FALSE;
+        player_device_grab[i] = FALSE;
         if(player_device_type[i] > 1)
         {
             // Joystick controls...
@@ -609,6 +610,12 @@ void input_update(void)
             {
                 player_device_sprint[i] = pad_sprint(i, joystick, button);
                 player_device_page[i] = joystick_button_pressed[joystick][button];
+            }
+            button = player_device_button[i][PLAYER_DEVICE_BUTTON_GRAB];
+            if(button > 0 && button < MAX_JOYSTICK_BUTTON)
+            {
+                // Held = carrying a teammate, let go = throw them...  Just the raw button state, no tap/toggle trick needed...
+                player_device_grab[i] = joystick_button_down[joystick][button];
             }
         }
         else
@@ -667,6 +674,7 @@ void input_update(void)
                     player_device_inventory_down[i] = key_down[button];
                     player_device_sprint[i] = key_down[player_device_button[i][PLAYER_DEVICE_BUTTON_SPRINT] % MAX_KEY];
                     player_device_page[i] = player_device_button[i][PLAYER_DEVICE_BUTTON_SPRINT] && key_pressed[player_device_button[i][PLAYER_DEVICE_BUTTON_SPRINT] % MAX_KEY];
+                    player_device_grab[i] = key_down[player_device_button[i][PLAYER_DEVICE_BUTTON_GRAB] % MAX_KEY];
                 }
             }
         }
