@@ -51,7 +51,7 @@ Spawn()
 Refresh()
   int    self, file
   int    i, old, new
-  float screenx
+  float screenx, rx, ww
 
   screenx = SystemGet(SYS_SCREENPARAMS, 0, 2)
 
@@ -103,7 +103,83 @@ Refresh()
   // Second page of options...  Everything here is applied right away
   if(options_page == 1)
     TitleBar(FALSE, 0.0, -8.5, "Options 2")
-    WindowBorder(FALSE, -13.0, -8.5, 26, 24, BORDER_FULL)
+
+    // Largeur calculee a partir de la vraie longueur des textes (FR ou EN,
+    // la langue peut changer la taille de la fenetre necessaire)...  Colonne
+    // de gauche (Affichage, Combat) a x=2.0, colonne de droite a x=rx.
+    rx = StringLength(WTRAIN.Text("- Affichage -", "- Display -"))
+    i = 2.0 + StringLength("V-Sync")
+    if(i > rx)
+      rx = i
+    i = 2.0 + StringLength(WTRAIN.Text("Afficher les FPS", "Show FPS"))
+    if(i > rx)
+      rx = i
+    i = 2.0 + StringLength(WTRAIN.Text("Fluidité", "Smooth motion"))
+    if(i > rx)
+      rx = i
+    i = 2.0 + StringLength(WTRAIN.Text("Caméra souris", "Mouse camera"))
+    if(i > rx)
+      rx = i
+    i = 2.0 + StringLength(WTRAIN.Text("Muet en fond", "Mute in background"))
+    if(i > rx)
+      rx = i
+    i = StringLength(WTRAIN.Text("- Combat -", "- Combat -"))
+    if(i > rx)
+      rx = i
+    i = 2.0 + StringLength(WTRAIN.Text("Impact des coups", "Hit impact"))
+    if(i > rx)
+      rx = i
+    i = 2.0 + StringLength(WTRAIN.Text("Aide à la visée", "Aim assist"))
+    if(i > rx)
+      rx = i
+    i = 2.0 + StringLength(WTRAIN.Text("Visée à distance", "Ranged aim assist"))
+    if(i > rx)
+      rx = i
+    i = 2.0 + StringLength(WTRAIN.Text("Annuler l'attaque", "Attack cancel"))
+    if(i > rx)
+      rx = i
+    i = 2.0 + StringLength(WTRAIN.Text("Attaque mémorisée", "Attack buffer"))
+    if(i > rx)
+      rx = i
+    i = 2.0 + StringLength(WTRAIN.Text("Combo d'attaques", "Attack combo"))
+    if(i > rx)
+      rx = i
+    i = 2.0 + StringLength(WTRAIN.Text("Vie des ennemis", "Enemy health"))
+    if(i > rx)
+      rx = i
+    i = 2.0 + StringLength(WTRAIN.Text("Course", "Sprint"))
+    if(i > rx)
+      rx = i
+    rx = rx + 1.0
+
+    // Largeur totale de la fenetre, calculee pareil a partir de la colonne de droite...
+    ww = rx + StringLength(WTRAIN.Text("- Multijoueur -", "- Multiplayer -"))
+    i = rx + 1.5 + StringLength(WTRAIN.Text("Ecran partagé", "Split screen"))
+    if(i > ww)
+      ww = i
+    i = rx + 1.5 + StringLength(WTRAIN.Text("Partage d'objets", "Item sharing"))
+    if(i > ww)
+      ww = i
+    i = rx + StringLength(WTRAIN.Text("- Interface -", "- Interface -"))
+    if(i > ww)
+      ww = i
+    i = rx + 1.5 + StringLength(WTRAIN.Text("Barre d'actions", "Action bar"))
+    if(i > ww)
+      ww = i
+    i = rx + 1.5 + StringLength(WTRAIN.Text("Nouveaux yeux", "New eyes"))
+    if(i > ww)
+      ww = i
+    i = rx + 1.5 + StringLength(WTRAIN.Text("Mini-carte", "Compact minimap"))
+    if(i > ww)
+      ww = i
+    i = rx + 1.5 + StringLength(WTRAIN.Text("Barre de faim", "Hunger bar"))
+    if(i > ww)
+      ww = i
+    ww = ww + 1.0
+    if(ww < 24.0)
+      ww = 24.0
+
+    WindowBorder(FALSE, -0.5*ww, -8.5, ww, 24, BORDER_FULL)
 
     // Volume, tout en haut, sur toute la largeur...
     old = FileReadByte("FILE:CONFIG.DAT", CFG_VOLUME)
@@ -220,60 +296,60 @@ Refresh()
     if(new != old)
       FileWriteByte("FILE:CONFIG.DAT", CFG_SPRINT, 1-new)
 
-    // Colonne de droite (Multijoueur, puis Interface), très écartée de la gauche...
-    WindowString(YELLOW, 15.0, 2.0, WTRAIN.Text("- Multijoueur -", "- Multiplayer -"))
+    // Colonne de droite (Multijoueur, puis Interface), a rx (calcule plus haut)...
+    WindowString(YELLOW, rx, 2.0, WTRAIN.Text("- Multijoueur -", "- Multiplayer -"))
 
     old = 1
     if(FileReadByte("FILE:CONFIG.DAT", CFG_SPLIT_SCREEN) == 1)
       old = 0
-    new = WindowYesBox(old, 15.0, 3.0)
-    WindowString(WHITE, 16.5, 3.0, WTRAIN.Text("Ecran partagé", "Split screen"))
+    new = WindowYesBox(old, rx, 3.0)
+    WindowString(WHITE, rx+1.5, 3.0, WTRAIN.Text("Ecran partagé", "Split screen"))
     if(new != old)
       FileWriteByte("FILE:CONFIG.DAT", CFG_SPLIT_SCREEN, 1-new)
 
     old = 1
     if(FileReadByte("FILE:CONFIG.DAT", CFG_ITEM_SHARE) == 1)
       old = 0
-    new = WindowYesBox(old, 15.0, 4.0)
-    WindowString(WHITE, 16.5, 4.0, WTRAIN.Text("Partage d'objets", "Item sharing"))
+    new = WindowYesBox(old, rx, 4.0)
+    WindowString(WHITE, rx+1.5, 4.0, WTRAIN.Text("Partage d'objets", "Item sharing"))
     if(new != old)
       FileWriteByte("FILE:CONFIG.DAT", CFG_ITEM_SHARE, 1-new)
 
-    WindowString(YELLOW, 15.0, 5.0, WTRAIN.Text("- Interface -", "- Interface -"))
+    WindowString(YELLOW, rx, 5.0, WTRAIN.Text("- Interface -", "- Interface -"))
 
     old = 1
     if(FileReadByte("FILE:CONFIG.DAT", CFG_ACTION_BAR) == 1)
       old = 0
-    new = WindowYesBox(old, 15.0, 6.0)
-    WindowString(WHITE, 16.5, 6.0, WTRAIN.Text("Barre d'actions", "Action bar"))
+    new = WindowYesBox(old, rx, 6.0)
+    WindowString(WHITE, rx+1.5, 6.0, WTRAIN.Text("Barre d'actions", "Action bar"))
     if(new != old)
       FileWriteByte("FILE:CONFIG.DAT", CFG_ACTION_BAR, 1-new)
 
     old = 1
     if(FileReadByte("FILE:CONFIG.DAT", CFG_NEW_EYES) == 1)
       old = 0
-    new = WindowYesBox(old, 15.0, 7.0)
-    WindowString(WHITE, 16.5, 7.0, WTRAIN.Text("Nouveaux yeux", "New eyes"))
+    new = WindowYesBox(old, rx, 7.0)
+    WindowString(WHITE, rx+1.5, 7.0, WTRAIN.Text("Nouveaux yeux", "New eyes"))
     if(new != old)
       FileWriteByte("FILE:CONFIG.DAT", CFG_NEW_EYES, 1-new)
 
     old = 1
     if(FileReadByte("FILE:CONFIG.DAT", CFG_MINIMAP) == 1)
       old = 0
-    new = WindowYesBox(old, 15.0, 8.0)
-    WindowString(WHITE, 16.5, 8.0, WTRAIN.Text("Mini-carte compacte", "Compact minimap"))
+    new = WindowYesBox(old, rx, 8.0)
+    WindowString(WHITE, rx+1.5, 8.0, WTRAIN.Text("Mini-carte", "Compact minimap"))
     if(new != old)
       FileWriteByte("FILE:CONFIG.DAT", CFG_MINIMAP, 1-new)
 
     old = 1
     if(FileReadByte("FILE:CONFIG.DAT", CFG_HUNGER_BAR) == 1)
       old = 0
-    new = WindowYesBox(old, 15.0, 9.0)
-    WindowString(WHITE, 16.5, 9.0, WTRAIN.Text("Barre de faim", "Hunger bar"))
+    new = WindowYesBox(old, rx, 9.0)
+    WindowString(WHITE, rx+1.5, 9.0, WTRAIN.Text("Barre de faim", "Hunger bar"))
     if(new != old)
       FileWriteByte("FILE:CONFIG.DAT", CFG_HUNGER_BAR, 1-new)
 
-    button_two = ButtonImage(button_two, 0.0, 22.0, 26.0, 2.0, WTRAIN.Text("Retour", "Back"))
+    button_two = ButtonImage(button_two, 0.0, 22.0, ww, 2.0, WTRAIN.Text("Retour", "Back"))
     if(button_two == 250)
       ButtonSound()
       button_two = 0
