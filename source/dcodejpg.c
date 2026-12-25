@@ -157,6 +157,7 @@ signed char decode_jpg(unsigned char* index, unsigned char* filename)
     unsigned char* data;    // Compressed
     unsigned int size;      // Compressed
     unsigned char* newdata; // Decompressed
+    unsigned char* volatile newdata_start;  // What malloc() gave...  Volatile because it's read after a longjmp()
     unsigned int newsize;   // Decompressed
     int j;
 
@@ -175,7 +176,7 @@ signed char decode_jpg(unsigned char* index, unsigned char* filename)
     // Find the location of the file data, and its size...
     data = sdf_index_get_data(index);
     size = sdf_read_unsigned_int(index+4) & 0x00FFFFFF;
-    newdata = NULL;
+    newdata_start = NULL;
 
 
     // Setup the custom error handler
@@ -184,13 +185,14 @@ signed char decode_jpg(unsigned char* index, unsigned char* filename)
     if (setjmp(jerr.setjmp_buffer))
     {
         jpeg_destroy_decompress(&cinfo);
-        if(newdata)
+        if(newdata_start)
         {
             #ifdef KEEP_COMPRESSED_FILES
                 sdf_num_files--;
                 sdf_extra_files++;
+                sdf_change_file_data(sdf_num_files, NULL);
             #endif
-            free(newdata);
+            free(newdata_start);
         }
         return FALSE;
     }
@@ -239,6 +241,7 @@ signed char decode_jpg(unsigned char* index, unsigned char* filename)
         newsize+=(3*(cinfo.output_width)*(cinfo.output_height));
     }
     newdata = malloc(newsize);
+    newdata_start = newdata;
     if(newdata)
     {
         // Do we create a new index?

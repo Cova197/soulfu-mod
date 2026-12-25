@@ -11,10 +11,15 @@ SYSROOT = /tmp/mingw64-sysroot
 LDLIBS = -L$(SYSROOT)/lib -lSDL2 -lSDL2_net -l:libjpeg.a -l:libvorbis.a -l:libogg.a -lopengl32
 FLAGS = -DDEVTOOL -I$(SYSROOT)/include
 
+# The engine reads and writes the same memory as bytes, shorts and floats, and counts on numbers that wrap
+# around, so the compiler isn't allowed to suppose the opposite when it optimizes.  No vectors either, because
+# they need floats at even addresses and the models don't have that.  "make OPT=-O0" to debug.
+OPT = -O2 -fno-strict-aliasing -fwrapv -fno-tree-vectorize
+
 all: $(TARGET) data
 
 $(TARGET): $(DEP) resource.res
-	$(CC) $(FLAGS) -o $@ -Isource $(SRC) resource.res $(LDLIBS)
+	$(CC) $(OPT) $(FLAGS) -o $@ -Isource $(SRC) resource.res $(LDLIBS)
 
 resource.res: resource.rc
 	$(WINDRES) resource.rc -O coff -o $@

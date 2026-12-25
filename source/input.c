@@ -74,13 +74,8 @@ unsigned char mouse_camera_active = FALSE;      //
 // Mouse speeds from CONFIG.DAT (byte 103 camera, 104 cursor, 0 = never set)...  0.25x to 3x, 128 is the original speed
 static float mouse_speed_factor(int offset)
 {
-    unsigned char* config = sdf_find_filetype("CONFIG", SDF_FILE_IS_DAT);
-    int value = 128;
-    if(config)
-    {
-        config = sdf_index_get_data(config);
-        if(config[offset]) value = config[offset];
-    }
+    int value = config_byte(offset);
+    if(value == 0) value = 128;
     if(value <= 128) return 0.25f + 0.75f*value/128.0f;
     return 1.0f + 2.0f*(value-128)/127.0f;
 }
@@ -421,7 +416,6 @@ static int mouse_look_player(void)
 static void mouse_look_update(void)
 {
     static unsigned char last_menu = FALSE;
-    unsigned char* config = sdf_find_filetype("CONFIG", SDF_FILE_IS_DAT);
     unsigned char* window;
     unsigned char menu, look, training;
     float area[4];
@@ -429,7 +423,7 @@ static void mouse_look_update(void)
 #ifdef __ANDROID__
     return;
 #endif
-    if(config && ((unsigned char*) sdf_index_get_data(config))[CFG_MOUSE_CAMERA] == 1) player = -1;
+    if(!option_is_on(CFG_MOUSE_CAMERA)) player = -1;
 
     look = FALSE;
     training = FALSE;

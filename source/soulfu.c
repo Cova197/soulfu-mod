@@ -66,6 +66,7 @@ unsigned short onscreen_draw_count;
 #include "gameseed.c"
 #include "common.c"
 #include "datafile.c"
+#include "options.c"
 #include "random.c"
 #include "object.c"
 #include "dcodejpg.c"
@@ -90,6 +91,7 @@ unsigned short onscreen_draw_count;
 #include "item.c"
 #include "particle.c"
 #include "charact.c"
+#include "grab.c"
 #include "network.c"
 #include "runsrc.c"
 #include "smooth.c"
@@ -206,6 +208,7 @@ void main_loop(void)
             {
               global_luck_timer--;
             }
+            grab_update_all();
             character_update_all();
             character_collide_all();
             particle_update_all();
@@ -581,7 +584,7 @@ if(map_room_data[map_current_room][13] & MAP_ROOM_FLAG_OUTSIDE) {
 #ifdef DEVTOOL
       if(key_down[SDL_SCANCODE_F11])
       {
-        sprintf(DEBUG_STRING, "Obj == %u, Item == %u", mouse_last_object, mouse_last_item);
+        sprintf(DEBUG_STRING, "Obj == %p, Item == %u", (void*) mouse_last_object, mouse_last_item);
       }
       if(!pause_active)
       {
@@ -790,8 +793,8 @@ static void apply_live_options(void)
     if(!config) return;
     config = sdf_index_get_data(config);
 
-    size = config[68] & (MAX_SCREEN_SIZES-1);
-    full = config[72] ? 1 : 0;
+    size = config[CFG_SCREEN_SIZE] & (MAX_SCREEN_SIZES-1);
+    full = config[CFG_FULL_SCREEN] ? 1 : 0;
 #ifndef __ANDROID__
     if(last_size >= 0 && (full != last_full || (!full && size != last_size)))
     {
@@ -830,7 +833,6 @@ static void draw_fps(void)
     static unsigned int last_time = 0, frames = 0, fps = 0;
     unsigned char text[16];
     unsigned int now = SDL_GetTicks();
-    unsigned char* config = sdf_find_filetype("CONFIG", SDF_FILE_IS_DAT);
     frames++;
     if(now - last_time >= 500)
     {
@@ -838,9 +840,7 @@ static void draw_fps(void)
         frames = 0;
         last_time = now;
     }
-    if(!config) return;
-    config = sdf_index_get_data(config);
-    if(!config[CFG_SHOW_FPS]) return;
+    if(!config_byte(CFG_SHOW_FPS)) return;
     sprintf((char*) text, "%u FPS", fps);
     // Draw in its own 2D screen space, whatever the current view is...
     glPushAttrib(GL_ALL_ATTRIB_BITS);
@@ -857,7 +857,7 @@ static void draw_fps(void)
     display_blend_trans();
     { unsigned char bright[3] = {255, 255, 0}; display_color(bright); }
     display_pick_texture(texture_ascii);
-    display_string(text, 4.0f, 4.0f, 10.0f);
+    display_string(text, 4.0f, 17.0f, 6.0f);     // Small, and under the tab of the messages
     glMatrixMode(GL_PROJECTION);  glPopMatrix();
     glMatrixMode(GL_MODELVIEW);   glPopMatrix();
     glPopAttrib();
@@ -966,15 +966,15 @@ int main(int argc, char *argv[])
   if(config)
   {
     config = sdf_index_get_data(config);
-    screen_size = (*(config+68)) & (MAX_SCREEN_SIZES-1);
-    bit_depth = *(config+69);
-    z_depth = *(config+70);
+    screen_size = (*(config+CFG_SCREEN_SIZE)) & (MAX_SCREEN_SIZES-1);
+    bit_depth = *(config+CFG_COLOR_BITS);
+    z_depth = *(config+CFG_Z_BITS);
     if(z_depth < 16) z_depth = 16;  // SDL2 needs explicit depth buffer request (0 means none)
     if(z_depth > 24) z_depth = 24;  // Most GPUs (especially Intel) only support up to 24-bit depth
-    volumetric_shadows_on = (*(config+71))&1;
-    full_screen = *(config+72);
-    mip_map_active = (*(config+98));
-    fast_and_ugly_active = (*(config+101));
+    volumetric_shadows_on = (*(config+CFG_SHADOWS_INTRO))&1;
+    full_screen = *(config+CFG_FULL_SCREEN);
+    mip_map_active = (*(config+CFG_MIP_MAP));
+    fast_and_ugly_active = (*(config+CFG_FAST_AND_UGLY));
     log_message("INFO:   Config file read okay...");
 
 #ifdef __ANDROID__
@@ -1007,7 +1007,7 @@ int main(int argc, char *argv[])
             screen_size = best;
             // Write back so settings menu shows the correct resolution
             // and subsequent saves preserve it instead of re-triggering auto-detect
-            *(config+68) = screen_size;
+            *(config+CFG_SCREEN_SIZE) = screen_size;
         }
     }
 

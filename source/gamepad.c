@@ -276,7 +276,7 @@ static void pad_cursor_move(int i, float* x, float* y, float seconds, float* are
 {
     // Slow near the middle to aim, fast at the edge...  Doesn't depend on the speed of the screen
     float speed = (float) sqrt(joystick_rstick_xy[i][X]*joystick_rstick_xy[i][X] + joystick_rstick_xy[i][Y]*joystick_rstick_xy[i][Y]);
-    speed = speed * PAD_CURSOR_SPEED * mouse_speed_factor(104) * seconds;
+    speed = speed * PAD_CURSOR_SPEED * mouse_speed_factor(CFG_CURSOR_SPEED) * seconds;
     *x += joystick_rstick_xy[i][X]*speed;
     *y += joystick_rstick_xy[i][Y]*speed;
     clip(area[0], *x, (area[0]+area[2]));

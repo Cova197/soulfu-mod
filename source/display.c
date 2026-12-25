@@ -1313,6 +1313,7 @@ void display_mini_list(char* options, float x, float y, unsigned char w, unsigne
             display_string(options, x+half, y, scale);
         }
         if(next_option) *next_option = ',';
+        if(next_option == NULL) return;
         options = next_option+1;
     }
 }
@@ -1724,7 +1725,7 @@ signed char display_load_texture(unsigned char* index)
     glBindTexture(GL_TEXTURE_2D, *((unsigned int*) (data+2)));
 
 /* changes for the skyboxing mode by MiR 2008 Block 1*/
-    char skbx[6];
+    char skbx[7];
     int numsky;
     int numtex;
     if(strncmp(filename, "SKYBOX",6) == 0) {
@@ -1733,7 +1734,7 @@ signed char display_load_texture(unsigned char* index)
         glTexParameterf(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP);
         glTexParameterf(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
         glTexParameterf(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
-        sscanf(filename,"%6s%1d%1d",&skbx,&numsky,&numtex);
+        if(sscanf(filename,"%6s%1d%1d",skbx,&numsky,&numtex) != 3) numsky = -1;
         //log_message("found skybox %d %d",numsky,numtex);
         if (numsky>=0&&numsky<10&&numtex>0&&numtex<7) {
             g_skyTexIDs[numsky][numtex-1]=*((unsigned int*) (data+2));

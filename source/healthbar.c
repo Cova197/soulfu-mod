@@ -113,12 +113,11 @@ void health_bar_draw_all(void)
 {
     unsigned short i;
     unsigned char* character_data;
-    unsigned char* config = sdf_find_filetype("CONFIG", SDF_FILE_IS_DAT);
     float center_xyz[3];
     float width, percent;
     int fade;
 
-    if(config && ((unsigned char*) sdf_index_get_data(config))[CFG_ENEMY_HEALTH] == 1) return;    // Turned off
+    if(!option_is_on(CFG_ENEMY_HEALTH)) return;    // Turned off
 
     display_texture_off();
     display_shade_off();

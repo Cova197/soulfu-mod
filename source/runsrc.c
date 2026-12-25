@@ -976,7 +976,7 @@ void script_matrix_from_bone(unsigned char bone_name)
     //      data is assumed to be in mainbuffer...
     unsigned short i, bone;
     unsigned char* data;
-    unsigned short joint[2];
+    unsigned short joint[2] = {0, 0};
     unsigned char* joint_data_start;
 
 
@@ -1588,6 +1588,7 @@ signed char run_script(unsigned char* address, unsigned char* file_start, unsign
                     case SYS_FILEFTPFLAG:
                         if(j < sdf_num_files)
                         {
+                            index = sdf_index + (j<<4);
                             if(m)
                             {
                                 *(index+4) |= SDF_FLAG_NO_UPDATE;
@@ -3304,7 +3305,7 @@ sprintf(DEBUG_STRING, "Autotrim length == %f", autotrim_length);
                             // Save Map
                             repeat(i, num_map_room)
                             {
-                                fprintf(savelog,"Saving room %d:\n", i);
+                                fprintf(savelog,"Saving room %d:\n", (int) i);
                                 file_index = sdf_find_index_by_data(model_slot_get_ptr(map_room_data[i]));
                                 if(file_index != 65535)
                                 {
@@ -3333,7 +3334,7 @@ sprintf(DEBUG_STRING, "Autotrim length == %f", autotrim_length);
                                     }
                                 }
                                 fwrite(map_room_data[i]+4, 1, 36, savefile);
-                                fprintf(savelog,"   Wrote room %d to file\n\n", i);
+                                fprintf(savelog,"   Wrote room %d to file\n\n", (int) i);
                                 size += 36;
                             }
 
@@ -3350,7 +3351,7 @@ sprintf(DEBUG_STRING, "Autotrim length == %f", autotrim_length);
                                 fputc(main_character_on[i], savefile);
                                 fputc(main_character_reserve_on[i], savefile);
                                 fwrite(main_character_data[i], 1, 255, savefile);
-                                fprintf(savelog,"   Character %3d, Script Name: %8s, On: %d, Reserve: %d\n", i, main_character_script_name[i], main_character_on[i], main_character_reserve_on[i]);
+                                fprintf(savelog,"   Character %3d, Script Name: %8s, On: %d, Reserve: %d\n", (int) i, main_character_script_name[i], main_character_on[i], main_character_reserve_on[i]);
                                 size += 265;
                             }
 
@@ -3434,7 +3435,7 @@ sprintf(DEBUG_STRING, "Autotrim length == %f", autotrim_length);
                                     k += 24;
                                 }
 
-                                fprintf(savelog,"   Particle %4d, Script Name: %8s, On: %d, Image1: %8s, Image2: %8s\n", i, main_particle_script_name[i], main_particle_on[i], file_name2, file_name);
+                                fprintf(savelog,"   Particle %4d, Script Name: %8s, On: %d, Image1: %8s, Image2: %8s\n", (int) i, main_particle_script_name[i], main_particle_on[i], file_name2, file_name);
                                 size += sizeof(main_particle_data[i]) + 9;
                             }
 
@@ -3481,7 +3482,7 @@ sprintf(DEBUG_STRING, "Autotrim length == %f", autotrim_length);
                             // Load Map
                             repeat(i, num_map_room)
                             {
-                                fprintf(savelog,"Loading room %d:\n", i);
+                                fprintf(savelog,"Loading room %d:\n", (int) i);
 
                                 // Clear string
                                 str_length = strlen(file_name);
@@ -3526,7 +3527,7 @@ sprintf(DEBUG_STRING, "Autotrim length == %f", autotrim_length);
                                 main_character_on[i] = fgetc(loadfile);
                                 main_character_reserve_on[i] = fgetc(loadfile);
                                 fread(main_character_data[i], 1, 255, loadfile);
-                                fprintf(savelog,"   Character %d, Script Name: %s, On: %d, Reserve: %d\n", i, main_character_script_name[i], main_character_on[i], main_character_reserve_on[i]);
+                                fprintf(savelog,"   Character %d, Script Name: %s, On: %d, Reserve: %d\n", (int) i, main_character_script_name[i], main_character_on[i], main_character_reserve_on[i]);
 
                                 // Find the script start file pointer
                                 index = sdf_find_filetype(main_character_script_name[i], SDF_FILE_IS_RUN);
@@ -3594,7 +3595,7 @@ sprintf(DEBUG_STRING, "Autotrim length == %f", autotrim_length);
                                     }
                                 }
 
-                                fprintf(savelog,"   Particle %4d, Script Name: %8s, On: %d, Image1: %8s, Image2: %8s\n", i, main_particle_script_name[i], main_particle_on[i], file_name, file_name2);
+                                fprintf(savelog,"   Particle %4d, Script Name: %8s, On: %d, Image1: %8s, Image2: %8s\n", (int) i, main_particle_script_name[i], main_particle_on[i], file_name, file_name2);
 
                                 // Find the script start file pointer
                                 index = sdf_find_filetype(main_particle_script_name[i], SDF_FILE_IS_RUN);
@@ -3606,7 +3607,7 @@ sprintf(DEBUG_STRING, "Autotrim length == %f", autotrim_length);
 
                             // Load Extra Stuff
                             fread(camera_rotation_xy, sizeof(short), 1, loadfile);
-                            fprintf(savelog,"   Camera Spin: %hd\n", camera_rotation_xy[X]);
+                            fprintf(savelog,"   Camera Spin: %d\n", camera_rotation_xy[X]);
 
                             // Finish Up
                             fclose(loadfile);
@@ -3748,7 +3749,7 @@ sprintf(DEBUG_STRING, "Autotrim length == %f", autotrim_length);
                             if(opcode != SDF_FILE_IS_UNUSED)
                             {
                                 k = sdf_read_unsigned_int(index+4)&0x00FFFFFF;
-                                sprintf(system_file_name, "%8d", k);
+                                sprintf(system_file_name, "%8d", (int) k);
                                 i = (intptr_t) system_file_name;
                             }
                             else
@@ -3767,6 +3768,7 @@ sprintf(DEBUG_STRING, "Autotrim length == %f", autotrim_length);
                         i = FALSE;
                         if(j < sdf_num_files)
                         {
+                            index = sdf_index + (j<<4);
                             opcode = *(index+4);
                             if((opcode&15) != SDF_FILE_IS_UNUSED)
                             {
@@ -4649,7 +4651,7 @@ log_message("ERROR:  Membuffer MAPBUFFER requested...");
                     case SYS_LOAD:
                         // Check if a file corresponding to the specified load slot exists...
                         slot = j;
-                        sprintf(file,"SAVE%d.DAT",j);
+                        sprintf(file,"SAVE%d.DAT", (int) j);
                         fullpath = get_path_from_home(file);
                         if (!fullpath) fullpath = file;
                         loadfile = fopen(fullpath, "rb");
@@ -4996,8 +4998,10 @@ log_message("ERROR:  Membuffer MAPBUFFER requested...");
             case OPCODE_STRINGGETNUMBER:
                 // Returns the first decimal value found in a string...
                 pop_int_stack_cast(call_address, unsigned char*);
-                sscanf(call_address, "%d", &i);
-                push_int_stack(i);
+                // Through an int, because i has 64 bits and sscanf() would only write half of it...
+                k = 0;
+                if(call_address) k = (int) strtol((char*) call_address, NULL, 10);
+                push_int_stack(k);
                 break;
             case OPCODE_STRINGCLEAR:
                 // Clears a given string...  Should not be used with token strings...

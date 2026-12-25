@@ -57,8 +57,7 @@ unsigned char combo_timer[MAX_CHARACTER];       // Time left to start the next b
 
 static void start_hit_impact(unsigned short character)
 {
-    unsigned char* config = sdf_find_filetype("CONFIG", SDF_FILE_IS_DAT);
-    if(config && ((unsigned char*) sdf_index_get_data(config))[109] == 1) return;   // Turned off
+    if(!option_is_on(CFG_HIT_IMPACT)) return;   // Turned off
     hit_flash[character] = HIT_FLASH_TIME;
     hit_freeze[character] = HIT_FREEZE_TIME;
     // Only melee attackers freeze (not archers or spell casters)...

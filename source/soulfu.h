@@ -76,6 +76,21 @@ SF_EXTERN unsigned char update_performed; // =FALSE;   // Do any files need deco
 
 // CONFIG.DAT bytes used by the mod. Same names and numbers as datadir/DEFINE.TXT (CFG_*):
 // keep both lists in sync, and never reuse one of these numbers for anything else.
+#define CFG_WINDOW_SCALE     64   // Size of the windows
+#define CFG_SFX_VOLUME       65   // Sound volume
+#define CFG_MUSIC_VOLUME     66   // Music volume
+#define CFG_LANGUAGE         67   // Language, see WMAIN.SRC
+#define CFG_SCREEN_SIZE      68   // Screen size, see screen_sizes_xy
+#define CFG_COLOR_BITS       69   // Color depth
+#define CFG_Z_BITS           70   // Z buffer depth
+#define CFG_SHADOWS_INTRO    71   // Bit 0 = pretty shadows, bit 1 = skip the intro
+#define CFG_FULL_SCREEN      72   // 1 = full screen
+#define CFG_SCREEN_TEST      73   // 1 = the screen has to be tested
+#define CFG_MIP_MAP          98   // Mip mapping
+#define CFG_PRETTY_WATER     99   // Pretty water
+#define CFG_CARTOON_LINES   100   // Bit 0 = character lines, bit 1 = terrain lines
+#define CFG_FAST_AND_UGLY   101   // Fast and ugly mode
+#define CFG_FLIP_PAN        102   // Flip the speakers
 #define CFG_ATTACK_COMBO      92   // "Attack combo", 0 = on
 #define CFG_SPRINT            94   // "Sprint", 0 = on
 #define CFG_ATTACK_BUFFER     96   // "Attack buffer", 0 = on
@@ -97,8 +112,8 @@ SF_EXTERN unsigned char update_performed; // =FALSE;   // Do any files need deco
 #define CFG_RANGED_AIM       239   // "Ranged aim assist", 0 = on
 #define CFG_ITEM_SHARE       240   // "Item sharing", 0 = on
 #define CFG_MINIMAP          241   // "Compact minimap", 0 = on
-#define CFG_HUNGER_BAR        242   // "Hunger bar", 0 = on
-#define CFG_GRAB_THROW        243   // "Grab teammate", 0 = on
+#define CFG_HUNGER_BAR       242   // "Hunger bar", 0 = on
+#define CFG_GRAB_THROW       243   // "Grab teammate", 0 = on
 
 
 

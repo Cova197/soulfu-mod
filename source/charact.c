@@ -969,7 +969,6 @@ void char_floor_point(float* position_xyz)
 // Sprint: a local player who holds the sprint button walks faster (on a mount too)
 static unsigned char character_is_sprinting(unsigned short self)
 {
-    unsigned char* config;
     unsigned short rider = *((unsigned short*) (main_character_data[self]+106));
     int k;
 
@@ -980,8 +979,7 @@ static unsigned char character_is_sprinting(unsigned short self)
         {
             if(local_player_character[k] == self || local_player_character[k] == rider)
             {
-                config = sdf_find_filetype("CONFIG", SDF_FILE_IS_DAT);
-                if(config && ((unsigned char*) sdf_index_get_data(config))[94] == 1) return FALSE;    // Turned off
+                if(!option_is_on(CFG_SPRINT)) return FALSE;    // Turned off
                 return TRUE;
             }
         }
@@ -997,15 +995,13 @@ unsigned char attack_buffer[MAX_CHARACTER][4];
 static unsigned char attack_buffer_allowed(unsigned short self, unsigned char button)
 {
     unsigned char* me = main_character_data[self];
-    unsigned char* config;
     int k;
 
     if(me[82] == 0) return FALSE;
     if(me[242+button] < 136 || me[242+button] > 231) return FALSE;      // ITEM_DAGGER to ITEM_WAR_HAMMER...  Melee only
     for(k = 0; k < MAX_LOCAL_PLAYER && local_player_character[k] != self; k++) { }
     if(k == MAX_LOCAL_PLAYER) return FALSE;
-    config = sdf_find_filetype("CONFIG", SDF_FILE_IS_DAT);
-    if(config && ((unsigned char*) sdf_index_get_data(config))[96] == 1) return FALSE;    // Turned off
+    if(!option_is_on(CFG_ATTACK_BUFFER)) return FALSE;    // Turned off
     return TRUE;
 }
 
@@ -1017,14 +1013,12 @@ static unsigned char attack_buffer_allowed(unsigned short self, unsigned char bu
 static unsigned char attack_combo_allowed(unsigned short self, unsigned char button)
 {
     unsigned char* me = main_character_data[self];
-    unsigned char* config;
     int k;
 
     if(me[242+button] < 136 || me[242+button] > 231) return FALSE;      // ITEM_DAGGER to ITEM_WAR_HAMMER...  Melee only
     for(k = 0; k < MAX_LOCAL_PLAYER && local_player_character[k] != self; k++) { }
     if(k == MAX_LOCAL_PLAYER) return FALSE;
-    config = sdf_find_filetype("CONFIG", SDF_FILE_IS_DAT);
-    if(config && ((unsigned char*) sdf_index_get_data(config))[92] == 1) return FALSE;    // Turned off
+    if(!option_is_on(CFG_ATTACK_COMBO)) return FALSE;    // Turned off
     return TRUE;
 }
 
@@ -1113,7 +1107,6 @@ unsigned char attack_struck[MAX_CHARACTER];     // 0 = not struck yet, otherwise
 static unsigned char attack_cancel_allowed(unsigned short self, unsigned char button)
 {
     unsigned char* me = main_character_data[self];
-    unsigned char* config;
     unsigned char item = me[242+button];
     int k;
 
@@ -1129,8 +1122,7 @@ static unsigned char attack_cancel_allowed(unsigned short self, unsigned char bu
     }
     for(k = 0; k < MAX_LOCAL_PLAYER && local_player_character[k] != self; k++) { }
     if(k == MAX_LOCAL_PLAYER) return FALSE;
-    config = sdf_find_filetype("CONFIG", SDF_FILE_IS_DAT);
-    if(config && ((unsigned char*) sdf_index_get_data(config))[111] == 1) return FALSE;   // Turned off
+    if(!option_is_on(CFG_ATTACK_CANCEL)) return FALSE;   // Turned off
     return TRUE;
 }
 
@@ -1168,19 +1160,17 @@ static void attack_cancel_retire_blade(unsigned short self)
 #define RANGED_AIM_TURN 2500
 
 static unsigned char aim_assist_facing_core(unsigned short self, unsigned short facing, unsigned short* target_facing,
-                                             float range, float height, int cone, unsigned char config_byte)
+                                             float range, float height, int cone, int option)
 {
     unsigned char* me = main_character_data[self];
     unsigned char* other;
-    unsigned char* config;
     unsigned short j, angle;
     float dx, dy, dz, distance, best;
     int k, difference, found = FALSE;
 
     for(k = 0; k < MAX_LOCAL_PLAYER && local_player_character[k] != self; k++) { }
     if(k == MAX_LOCAL_PLAYER) return FALSE;
-    config = sdf_find_filetype("CONFIG", SDF_FILE_IS_DAT);
-    if(config && ((unsigned char*) sdf_index_get_data(config))[config_byte] == 1) return FALSE;   // Turned off
+    if(!option_is_on(option)) return FALSE;   // Turned off
 
     best = range*range;
     for(j = 0; j < MAX_CHARACTER; j++)
@@ -2949,21 +2939,13 @@ void character_local_player_control(void)
 {
     // <ZZ> This function updates the characters controlled by the local players, so that
     //      their gotoxy's & stuff are set correctly...
-    unsigned short i, j;
+    unsigned short i;
     unsigned char button;
     unsigned short character;
     unsigned char* character_data;
     unsigned char axis;
     float x, y, lean;
     float* side_xy;
-    static unsigned char grab_was_held[MAX_LOCAL_PLAYER];
-    unsigned char* config;
-    unsigned char grab_on;
-    unsigned short rider_char;
-    unsigned char* rider_data;
-    unsigned short best;
-    float best_dist2, dx, dy, dz, dist2;
-    unsigned char str;
 
 
     repeat(i, MAX_LOCAL_PLAYER)
@@ -3044,121 +3026,6 @@ void character_local_player_control(void)
                     player_device_button_unpressed[i][button] = FALSE;
                     player_device_button_pressed[i][button] = FALSE;
                 }
-            }
-        }
-    }
-
-    // Grab & throw a teammate upward (new)...  Local player to local player only, automatic (no struggle), out of
-    // combat only (both must be standing or walking), useful height tool rather than a fun-only toy...  Reuses the
-    // existing mount/rider/bone system (same one CKITTEN.SRC uses), so the carried teammate's position follows for
-    // free (character_bone_frame_all handles that already, no special-casing needed for a player being the mount),
-    // and their own controls are automatically ignored while they're somebody's rider (character_update_all's mount
-    // control-copy guard already skips a local player mount)...
-    config = sdf_find_filetype("CONFIG", SDF_FILE_IS_DAT);
-    grab_on = !(config && ((unsigned char*) sdf_index_get_data(config))[CFG_GRAB_THROW] == 1);
-    if(grab_on)
-    {
-        repeat(i, MAX_LOCAL_PLAYER)
-        {
-            character = local_player_character[i];
-            if(character < MAX_CHARACTER && main_character_on[character] && player_device_controls_active[i])
-            {
-                character_data = main_character_data[character];
-
-                if(player_device_grab[i] && !grab_was_held[i])
-                {
-                    // Just pressed...  Try to grab the nearest teammate, if we're free and out of combat...
-                    if((*((unsigned short*) (character_data+106))) >= MAX_CHARACTER &&
-                       (*((unsigned short*) (character_data+164))) >= MAX_CHARACTER &&
-                       (character_data[65] == ACTION_STAND || character_data[65] == ACTION_WALK) &&
-                       (character_data[66] == ACTION_STAND || character_data[66] == ACTION_WALK))
-                    {
-                        best = MAX_CHARACTER;
-                        best_dist2 = 9.0f;   // 3 units range...
-                        repeat(j, MAX_LOCAL_PLAYER)
-                        {
-                            if(j != i && local_player_character[j] < MAX_CHARACTER && main_character_on[local_player_character[j]])
-                            {
-                                rider_data = main_character_data[local_player_character[j]];
-                                if(rider_data[78] == character_data[78] &&
-                                   (*((unsigned short*) (rider_data+106))) >= MAX_CHARACTER &&
-                                   (*((unsigned short*) (rider_data+164))) >= MAX_CHARACTER &&
-                                   (rider_data[65] == ACTION_STAND || rider_data[65] == ACTION_WALK) &&
-                                   (rider_data[66] == ACTION_STAND || rider_data[66] == ACTION_WALK) &&
-                                   ((*((unsigned short*) (rider_data+60))) & CHAR_CAN_RIDE_MOUNT))
-                                {
-                                    dx = (*((float*) (rider_data+0))) - (*((float*) (character_data+0)));
-                                    dy = (*((float*) (rider_data+4))) - (*((float*) (character_data+4)));
-                                    dz = (*((float*) (rider_data+8))) - (*((float*) (character_data+8)));
-                                    dist2 = dx*dx + dy*dy + dz*dz;
-                                    if(dist2 < best_dist2)
-                                    {
-                                        best_dist2 = dist2;
-                                        best = local_player_character[j];
-                                    }
-                                }
-                            }
-                        }
-                        if(best < MAX_CHARACTER)
-                        {
-                            rider_data = main_character_data[best];
-                            *((unsigned short*) (rider_data+164)) = character;        // target.mount = grabber...
-                            rider_data[65] = ACTION_RIDE;
-                            rider_data[66] = ACTION_RIDE;
-                            rider_data[64] = 10;                                      // Same bone as CKITTEN.SRC...
-                            rider_data[67] = EVENT_MOUNTED;
-                            fast_run_script(main_character_script_start[best], FAST_FUNCTION_EVENT, rider_data);
-                            *((unsigned short*) (character_data+106)) = best;         // self.rider = target...
-                            CHAR_FLAGS |= CHAR_CAN_BE_MOUNTED;
-                        }
-                    }
-                }
-                else if(!player_device_grab[i] && grab_was_held[i])
-                {
-                    // Just released...  If we're carrying someone, throw them up and forward...
-                    rider_char = *((unsigned short*) (character_data+106));
-                    if(rider_char < MAX_CHARACTER && main_character_on[rider_char])
-                    {
-                        rider_data = main_character_data[rider_char];
-                        if((*((unsigned short*) (rider_data+164))) == character)
-                        {
-                            *((unsigned short*) (rider_data+164)) = 65535;            // target.mount = none...
-                            *((unsigned short*) (character_data+106)) = 65535;        // self.rider = none...
-                            CHAR_FLAGS &= ~CHAR_CAN_BE_MOUNTED;
-
-                            // Thrown straight up, like a real jump but higher (no forward shove: once airborne,
-                            // the thrown player steers themselves the rest of the way)...  Started EXACTLY like
-                            // IJUMP.SRC starts a real jump (action=JUMP_BEGIN, daction=JUMP, CHAR_FALL_ON set,
-                            // CHAR_ON_PLATFORM cleared) so landing works the same way too: when they touch ground,
-                            // the engine's own fall-tracking (charact.c, CHAR_FALL_ON) fires EVENT_HIT_FLOOR, and
-                            // STANDARD.SRC's handler for it (self.daction==ACTION_JUMP) sets them back to
-                            // ACTION_STAND -- the same path every ordinary jump already uses.  (The first version
-                            // of this skipped CHAR_FALL_ON and used plain ACTION_JUMP, which skipped that whole
-                            // landing transition: the thrown player stayed stuck in a raw mid-jump state forever,
-                            // unable to move or attack.  Fixed...)
-                            // Strength scales the height, like Dexterity scales a jump's height in IJUMP.SRC
-                            // (vz = 0.65 + dex*0.0025)...  The game also has a double jump (same file, also
-                            // Dexterity-scaled, a 2nd jump timed at the first one's peak roughly doubles a single
-                            // jump's height): at Dexterity 50 that's a peak of about 12 -- this throw is tuned to
-                            // clear that even at Strength 0 (peak ~17), with more height again for a stronger
-                            // thrower, so it's always a genuine step up from just double-jumping yourself.
-                            str = character_data[86];
-                            if(str > 50) str = 50;
-                            rider_data[65] = ACTION_JUMP_BEGIN;
-                            rider_data[66] = ACTION_JUMP;
-                            rider_data[67] = EVENT_DISMOUNTED;
-                            fast_run_script(main_character_script_start[rider_char], FAST_FUNCTION_EVENT, rider_data);
-                            *((float*) (rider_data+32)) = 1.3f + (str * 0.012f);                          // vz, upward...
-                            (*((unsigned short*) (rider_data+60))) |= CHAR_FALL_ON;
-                            (*((unsigned short*) (rider_data+60))) &= (65535-CHAR_ON_PLATFORM);
-                        }
-                    }
-                }
-                grab_was_held[i] = player_device_grab[i];
-            }
-            else
-            {
-                grab_was_held[i] = FALSE;
             }
         }
     }
