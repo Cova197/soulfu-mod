@@ -1553,9 +1553,11 @@ signed char run_script(unsigned char* address, unsigned char* file_start, unsign
                     case SYS_PADCURSOR:
                         // Tells that a window needs the cursor while playing, so gamepads move it with the right stick...
                         // m is 1 for all of the players, or 2 for the inventory of player j
-                        // ...or 3 when the training menu starts
+                        // ...or 3 when the training menu starts, or 4 when player j wants to share an item
+                        // (cursor reaches every open inventory, not just player j's own)
                         if(m == 3) pad_menu_player = pad_first_player(TRUE);
                         else if(m == 2) pad_items_timer[j&(MAX_LOCAL_PLAYER-1)] = 3;
+                        else if(m == 4) pad_share_timer[j&(MAX_LOCAL_PLAYER-1)] = 3;
                         else pad_menu_timer = 3;
                         break;
                     case SYS_WINDOWSCALE:

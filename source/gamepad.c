@@ -28,6 +28,7 @@ unsigned char pad_cursor_mode[MAX_JOYSTICK];    // TRUE if the right stick moves
 static unsigned char pad_cursor_flip[MAX_JOYSTICK]; // R3 swaps the two
 static unsigned char pad_menu_timer = 0;        // Set by windows that need the cursor while playing (training room)
 static unsigned char pad_items_timer[MAX_LOCAL_PLAYER]; // Same thing, for the inventory of a player
+static unsigned char pad_share_timer[MAX_LOCAL_PLAYER]; // Set while a player wants to share an item (cursor reaches every player's inventory)
 static unsigned char pad_cursor_last[MAX_JOYSTICK]; // In the inventory, TRUE if the cursor was moved after the left stick
 unsigned char player_device_page[MAX_LOCAL_PLAYER]; // TRUE if player just pressed the sprint button, to change the inventory page
 unsigned char pad_last_click = FALSE;           // TRUE if the last click came from a gamepad
@@ -212,6 +213,8 @@ static unsigned char* pad_find_window(char* name, int player)
 }
 
 //-------------------------------------------------------------------------------------------
+unsigned char pad_is_sharing(void);
+
 int pad_window_cursor(int window)
 {
     // Returns the player whose own cursor is used by a window, or -1 for the cursor of the mouse...
@@ -220,6 +223,7 @@ int pad_window_cursor(int window)
     float x, y;
     int i, player;
     if(!play_game_active || pause_active || pad_num_player() < 2) return -1;
+    if(pad_is_sharing()) return -1;  // Reach any player's inventory with the shared cursor (see pad_cursor_update)...
     repeat(i, 2)
     {
         script = sdf_find_filetype(name[i], SDF_FILE_IS_RUN);
@@ -288,7 +292,7 @@ static void pad_cursor_update(void)
     Uint32 now = SDL_GetTicks();
     float seconds = (now-last_time) * 0.001f;
     float screen_area[4], area[4];
-    unsigned char kind, menu, items, training, target, shared, own;
+    unsigned char kind, menu, items, training, target, shared, own, share;
     unsigned char* window;
     PAD_CURSOR* c;
     int i, j, player, num_player;
@@ -351,7 +355,8 @@ static void pad_cursor_update(void)
         training = play_game_active && !pause_active && pad_menu_timer > 0 && (num_player < 2 || pad_menu_player == player);
         target = play_game_active && enchant_cursor_active && (num_player < 2 || local_player_character[player] == enchant_cursor_character);
         shared = !play_game_active || pause_active || target || global_block_keyboard_timer > 0;
-        own = (num_player > 1) && !shared && (items || training);
+        share = items && pad_share_timer[player] > 0;
+        own = (num_player > 1) && !shared && (items || training) && !share;
         menu = shared || items || training;
         kind = (shared ? 1 : 0) | (items ? 2 : 0) | (training ? 4 : 0) | (target ? 8 : 0) | (own ? 16 : 0);
         if(kind != last_menu[i])
@@ -442,7 +447,18 @@ static void pad_cursor_update(void)
     {
         if(pad_items_timer[i] > 0) pad_items_timer[i]--;
         else repeat(j, MAX_JOYSTICK) { if(player_device_type[i] == j + PLAYER_DEVICE_JOYSTICK_1) pad_cursor_last[j] = FALSE; }
+        if(pad_share_timer[i] > 0) pad_share_timer[i]--;
     }
+}
+
+//-------------------------------------------------------------------------------------------
+unsigned char pad_is_sharing(void)
+{
+    // TRUE while any player is holding the item-sharing gesture, so every open inventory
+    // uses the plain mouse cursor instead of each player's own one (see pad_window_cursor)...
+    int i;
+    repeat(i, MAX_LOCAL_PLAYER) { if(pad_share_timer[i] > 0) return TRUE; }
+    return FALSE;
 }
 
 //-------------------------------------------------------------------------------------------
