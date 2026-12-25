@@ -3,6 +3,7 @@
 #define button_two    self.stat03l
 #define slot          self.stat00w
 #define slot_save     self.stat12l
+#define saved_timer   self.stat04w   // Frames left to show the save confirmation, 0 = hidden
   
 #define KEYESCAPE  41
 
@@ -14,6 +15,7 @@ Spawn()
   button_two = 0
   slot = 0
   slot_save = 0
+  saved_timer = 0
   
   
 //-----------------------------------------------------------------------
@@ -35,6 +37,8 @@ Refresh()
       ButtonSound()
       //Save Game
       SystemSet(SYS_SAVE,slot_save+1,0,0)
+      // Confirmation message, so the player knows it worked...
+      saved_timer = 150
   else
     SystemSet(SYS_PAUSE, 0, 0, FALSE)
     GoPoof(POOF_SELF)
@@ -61,6 +65,11 @@ Refresh()
   //Window Setup
   TitleBar(TRUE, 1.0, -8.0, StringLanguage(218))        
   WindowBorder(FALSE, -5.0, -8.0, 12, 19, BORDER_FULL)
+  if(saved_timer > 0)
+    saved_timer = saved_timer - SystemGet(SYS_MAINFRAMESKIP, 0, 0)
+    if(saved_timer < 0)
+      saved_timer = 0
+    CenterString(WHITE, 6.0, 13.5, WTRAIN.Text("Partie sauvegardée !", "Game saved!"))
   button_one = ButtonImage(button_one,1.0, 15.0, 10.0, 2.0, StringLanguage(218))
   if(CHEAT)
     button_two = ButtonImage(button_two,1.0, 17.0, 10.0, 2.0, StringLanguage(180))

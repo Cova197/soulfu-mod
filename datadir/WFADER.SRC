@@ -84,6 +84,7 @@ Refresh()
       // Full black with text that fades in...
       DrawBlack(255)
       CenterString(WHITE, 0.0, 0.0, StringLanguage(240))
+      CenterString(WHITE, 0.0, 2.0, WTRAIN.Text("Cliquez ou appuyez sur une touche d'action pour continuer", "Click or press an action key to continue"))
       alpha = 255 - timer
       if(alpha < 0)
         alpha = 0

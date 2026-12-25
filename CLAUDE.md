@@ -320,3 +320,12 @@ E confort (valeurs par défaut, onglets). Ordre conseillé : A, C, puis D (avec 
 - Poussé sur GitHub, branche `animations` (commit `d4e867d`), dans la même pull request #4 (toujours pas fusionnée sur `master`).
 - Sauvegarde d'avant cette livraison : `SoulFu-Projet\sauvegarde-yeux`.
 - L'utilisateur a confirmé sur son PC : les yeux sont bons et le jeu tourne très bien avec tous les correctifs.
+
+## 25/12 : petits correctifs de stabilité (repris de la discussion « Fluidité du jeu »)
+- Trois points signalés dans cette autre discussion (pas encore livrés ailleurs) : écran noir après la mort sans indication, pas de confirmation de sauvegarde, quelques erreurs mémoire mineures. Ce sont des corrections de bugs, pas des nouveautés : pas de case dans Options 2 (comme la réanimation ou les bugs d'interface déjà corrigés).
+- **Écran de mort** : `datadir/WFADER.SRC`, une deuxième ligne de texte (« Cliquez ou appuyez sur une touche d'action pour continuer », `WTRAIN.Text()`) juste sous le texte d'ambiance existant, en mode 2 (écran noir avant réanimation). Testé en jeu (mort provoquée, salle non-entraînement) : les deux lignes s'affichent bien, centrées, sans chevauchement ni débordement.
+- **Confirmation de sauvegarde** : `datadir/WSAVE.SRC`. Premier essai avec `LocalMessage()` (fenêtre de messages) : ne s'affichait jamais (la fenêtre `WMESSAGE.SRC` est en pratique inutilisée en solo, son défilement n'est jamais déclenché). Remplacé par un texte « Partie sauvegardée ! » affiché directement dans la fenêtre de sauvegarde pendant 150 images après le clic, avec un compteur (`saved_timer`). Testé en jeu : le texte apparaît bien après avoir cliqué sur Sauvegarder.
+- **Erreurs mémoire** : cherchées avec valgrind. La quasi-totalité des erreurs (lectures de mémoire non initialisée, répétées à chaque chargement de modèle 3D) venaient d'un seul buffer (`mainbuffer`, `source/common.c`, `get_mainbuffer()`) alloué avec `malloc` et jamais mis à zéro. Changé en `calloc`. Revérifié avec valgrind après coup : toutes ces erreurs répétées ont disparu.
+- Reste un bug mineur, séparé et non corrigé (une seule occurrence, pas répétée) : une lecture de pile non initialisée dans `sdf_load()` (`source/datafile.c:406`). Pas traité cette fois, à signaler si l'utilisateur veut qu'on s'en occupe.
+- Compilation Linux et Windows (croisée) sans erreur. Poussé sur GitHub, branche `animations`, toujours dans la pull request #4 (pas fusionnée sur `master`).
+- Sauvegarde d'avant cette livraison : `SoulFu-Projet\sauvegarde-stabilite`.
