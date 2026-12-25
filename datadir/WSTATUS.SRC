@@ -1188,8 +1188,10 @@ int RowIcon(int icon_index, float x, float y)
 
 
 
-  if(mouseover && name_valid && icon_drag == 0 && !joy_mode)
+  if(mouseover && name_valid && icon_drag == 0 && (!joy_mode || icon_index == joy_index))
     // Show the name under the mouse, without having to pick the item up...
+    // (reste visible en mode manette quand c'est bien cet objet qui est selectionne par le
+    // stick/curseur, y compris pendant un partage ou l'inventaire d'un autre joueur est vise)...
     SystemSet(SYS_MOUSETEXT, 0, 0, NAME_STRING)
   if(icon_drag == icon_index)
     // Write the item name into the mouse text, but not if
