@@ -1866,23 +1866,23 @@ int SpecialDragDropStuff()
             // pourquoi le deplacement entre inventaires a echoue, pour comprendre le bug sans
             // pouvoir reproduire ici avec deux manettes...  A retirer une fois le bug trouve.
             StringClear(String(9))
-            StringAppend(String(9), "Partage d'objets: echec, icon_pick=", 64)
-            StringAppendNumber(String(9), icon_pick, 64)
-            StringAppend(String(9), " last_object_est_0=", 64)
+            StringAppend(String(9), "Partage d'objets: echec, icon_pick=", 250)
+            StringAppendNumber(String(9), icon_pick, 250)
+            StringAppend(String(9), " last_object_est_0=", 250)
             if(last_object == 0)
-              StringAppend(String(9), "oui", 64)
+              StringAppend(String(9), "oui", 250)
             else
-              StringAppend(String(9), "non", 64)
-            StringAppend(String(9), " script_reconnu=", 64)
+              StringAppend(String(9), "non", 250)
+            StringAppend(String(9), " script_reconnu=", 250)
             if(last_script == "FILE:WSTATUS.RUN")
-              StringAppend(String(9), "WSTATUS", 64)
+              StringAppend(String(9), "WSTATUS", 250)
             else
               if(last_script == "FILE:WHELPER.RUN")
-                StringAppend(String(9), "WHELPER", 64)
+                StringAppend(String(9), "WHELPER", 250)
               else
-                StringAppend(String(9), "aucun", 64)
-            StringAppend(String(9), " joueur_source=", 64)
-            StringAppendNumber(String(9), player, 64)
+                StringAppend(String(9), "aucun", 250)
+            StringAppend(String(9), " joueur_source=", 250)
+            StringAppendNumber(String(9), player, 250)
             LogMessage(String(9))
             BuzzerSound()
 
@@ -2193,6 +2193,21 @@ Refresh()
           if(garbage_mode && FileReadByte("FILE:CONFIG.DAT", CFG_ITEM_SHARE) == 0)
             // En tenant Objets, le curseur peut aussi atteindre l'inventaire d'un autre joueur...
             SystemSet(SYS_PADCURSOR, player, 0, 4)
+            // Diagnostic temporaire (tache #19) : etat du survol du curseur partage, a chaque image
+            // pendant que le partage est actif. A retirer une fois le bug trouve.
+            last_object = SystemGet(SYS_MOUSELASTOBJECT, 0, 0)
+            StringClear(String(9))
+            StringAppend(String(9), "Partage (en cours) joueur=", 250)
+            StringAppendNumber(String(9), player, 250)
+            StringAppend(String(9), " survol=", 250)
+            if(last_object == 0)
+              StringAppend(String(9), "rien", 250)
+            else
+              if(last_object == self)
+                StringAppend(String(9), "soi-meme", 250)
+              else
+                StringAppend(String(9), "AUTRE_FENETRE", 250)
+            LogMessage(String(9))
         else
           garbage_timer = garbage_timer + SystemGet(SYS_MAINFRAMESKIP, 0, 0)
       if(SystemGet(SYS_LOCALPLAYERINPUT, player, PLAYER_DEVICE_BUTTON_LEFT))
