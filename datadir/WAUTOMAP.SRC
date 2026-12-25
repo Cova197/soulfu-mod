@@ -30,20 +30,24 @@ Spawn()
 
 //-----------------------------------------------------------------------
 Refresh()
-  int self, i, temp
+  int self, i, temp, compact
   int curx, cury, curroom, curlevel, flags
   int offx, offy
   float cx, cy
   float sx, sy
   float x, y, z
-  float tlx, tly, trx, try, brx, bry, blx, bly
+  float tlx, tly, trx, try, brx, bry, blx, bly, cx2
   float frustumx, frustumy
   self = FindSelf()
+  compact = (FileReadByte("FILE:CONFIG.DAT", CFG_MINIMAP) == 0)
 
 
   // Opened by clicking in the corner, so half of it would be outside of the screen...  Leave the icon visible to close it
   if(oldx == 65535)
-    x = SystemGet(SYS_SCREENPARAMS, 0, 2) - (11.2*((SystemGet(SYS_WINDOWSCALE, 0, 0) * 0.00166666666) + 6.0))
+    if(compact)
+      x = SystemGet(SYS_SCREENPARAMS, 0, 2) - (6.7*((SystemGet(SYS_WINDOWSCALE, 0, 0) * 0.00166666666) + 6.0))
+    else
+      x = SystemGet(SYS_SCREENPARAMS, 0, 2) - (11.2*((SystemGet(SYS_WINDOWSCALE, 0, 0) * 0.00166666666) + 6.0))
     if(self.x > x)
       self.x = x
 
@@ -59,7 +63,10 @@ Refresh()
 
 
   // Main window
-  WindowBorder(FALSE,-7.5, 1.5, 15, 15, BORDER_FULL)
+  if(compact)
+    WindowBorder(FALSE,-4.5, 1.5, 9, 9, BORDER_FULL)
+  else
+    WindowBorder(FALSE,-7.5, 1.5, 15, 15, BORDER_FULL)
 
 
   // Camera movement
@@ -105,7 +112,10 @@ Refresh()
 
 
   // Draw the map
-  Window3DStart(0.0, 0.0, 15, 15, FALSE)
+  if(compact)
+    Window3DStart(0.0, 0.0, 9, 9, FALSE)
+  else
+    Window3DStart(0.0, 0.0, 15, 15, FALSE)
   Window3DPosition(0.4, 0.4, 3000.0, WIN_FRUSTUM)
   Window3DPosition(cx, cy, 0.0, WIN_TARGET)
   Window3DPosition(cx-sx, cy-sy, 800.0, WIN_CAMERA)
@@ -117,16 +127,22 @@ Refresh()
 
 
   // Draw the compass
-  x = 0.6
-  y = 0.6
-  tlx = x + (3.0*sy) - (6.0*sx)
-  tly = y + (3.0*sx) + (6.0*sy)
-  trx = x - (3.0*sy) - (6.0*sx)
-  try = y - (3.0*sx) + (6.0*sy)
-  brx = x - (3.0*sy) + (6.0*sx)
-  bry = y - (3.0*sx) - (6.0*sy)
-  blx = x + (3.0*sy) + (6.0*sx)
-  bly = y + (3.0*sx) - (6.0*sy)
+  if(compact)
+    x = 0.4
+    y = 0.4
+    cx2 = 1.8
+  else
+    x = 0.6
+    y = 0.6
+    cx2 = 3.0
+  tlx = x + (cx2*sy) - ((cx2*2.0)*sx)
+  tly = y + (cx2*sx) + ((cx2*2.0)*sy)
+  trx = x - (cx2*sy) - ((cx2*2.0)*sx)
+  try = y - (cx2*sx) + ((cx2*2.0)*sy)
+  brx = x - (cx2*sy) + ((cx2*2.0)*sx)
+  bry = y - (cx2*sx) - ((cx2*2.0)*sy)
+  blx = x + (cx2*sy) + ((cx2*2.0)*sx)
+  bly = y + (cx2*sx) - ((cx2*2.0)*sy)
 
 //  WindowImage(x-0.25, y-0.25, 0.5, 0.5, "FILE:WHITE.RGB", NULL, 255)
 //  WindowImage(tlx-0.25, tly-0.25, 0.5, 0.5, "FILE:RED.RGB", NULL, 255)
@@ -136,8 +152,12 @@ Refresh()
   WindowMegaImage(tlx,tly,  trx,try,  brx,bry,  blx,bly,  0.0,0.0,  1.0,1.0,  WHITE, 255, "FILE:=COMPASS.RGB")
   StringClear(String(0))
   StringAppendNumber(String(0), curlevel, 3)
-  CenterString(WHITE, x, y-0.4, String(0))
-  button1 = WindowImage(x-1.0, y-1.0, 2.0, 2.0, NULL, NULL, 0)
+  if(compact)
+    CenterString(WHITE, x, y-0.25, String(0))
+    button1 = WindowImage(x-0.6, y-0.6, 1.2, 1.2, NULL, NULL, 0)
+  else
+    CenterString(WHITE, x, y-0.4, String(0))
+    button1 = WindowImage(x-1.0, y-1.0, 2.0, 2.0, NULL, NULL, 0)
   if(curroom != oldroom || button1 == 255)
     // Autocenter
     camx = MAPGEN.GetRoomX(curroom)*0.5 + 32768.0

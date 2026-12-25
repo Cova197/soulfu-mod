@@ -732,6 +732,10 @@ ItemTip(float x, float y, float offset, int slot, int above)
         if(price >= 0 && slot < 240)
           TipButton(PLAYER_DEVICE_BUTTON_SPECIAL2)
           StringAppend(String(2), WTRAIN.Text("jeter", "throw away"), 256)
+          if(FileReadByte("FILE:CONFIG.DAT", CFG_ITEM_SHARE) == 0)
+            // Partager : depose l'objet au sol pour qu'un coequipier le ramasse...
+            StringAppend(String(4), KeyLabel(PLAYER_DEVICE_BUTTON_SPECIAL1), 256)
+            StringAppend(String(4), WTRAIN.Text(" : partager", ": share"), 256)
       else
         if(slot > 241)
           TipButton(PLAYER_DEVICE_BUTTON_LEFT)
@@ -1301,6 +1305,21 @@ int RowIcon(int icon_index, float x, float y)
             else
               // Cannot sell/discard
               BuzzerSound()
+          else
+            if(joy_hit == 2 && FileReadByte("FILE:CONFIG.DAT", CFG_ITEM_SHARE) == 0)
+              // Partager : depose l'objet au sol (meme icone que l'objet), pour qu'un
+              // coequipier (ou soi-meme) le ramasse, comme n'importe quel objet lache...
+              price = SystemGet(SYS_ITEMREGISTRYPRICE, item_type, 0)
+              if(price >= 0 && icon_index >= 224 && icon_index < 240)
+                msx = RollDice(1, 100)*3.60
+                msy = sin(msx+90.0)*0.1
+                msx = sin(msx)*0.1
+                PDROP.Effect(binding.x, binding.y, binding.z+2.0, msx, msy, 0.5, 1.5, SystemGet(SYS_ITEMREGISTRYICON, item_type, 0), item_type)
+                FileWriteByte(binding, icon_index, ITEM_NONE)
+                ButtonSound()
+              else
+                // Cannot share this one either
+                BuzzerSound()
         else
           if(!SystemGet(SYS_LOCALPLAYERINPUT, player, PLAYER_DEVICE_BUTTON_ITEMS_DOWN))
             if(shop_on && gem3)
