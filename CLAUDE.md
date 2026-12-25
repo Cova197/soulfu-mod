@@ -406,3 +406,11 @@ E confort (valeurs par défaut, onglets). Ordre conseillé : A, C, puis D (avec 
 - Revérifié par le même test en salle d'entraînement (coéquipier emprunté, pas de clonage) : l'état revient bien à Debout après l'atterrissage (confirmé par les champs internes), et un mouvement simulé après l'atterrissage a bien déplacé le personnage — la commande répond de nouveau normalement. Hauteur mesurée conforme à la nouvelle formule.
 - Compilation Linux et Windows (croisée) sans erreur.
 - **L'utilisateur a confirmé sur son PC (2 vraies manettes) : plus aucun bug.** Attraper/lancer/retomber/rejouer normalement fonctionne.
+
+## 25/12 : jauge de faim, chiffre affiché échelonné
+- Demande de l'utilisateur : un chiffre moins grand pour la jauge de faim, juste échelonner les valeurs (le chiffre brut de `self.food` montait jusqu'à 36000, bien plus grand et moins lisible que Vie/Mana).
+- `datadir/WSTATUS.SRC` (ligne ~2718) : seul le chiffre affiché change, en divisant `binding.food` et `MAX_FOOD` par 360 avant de les passer à `DrawStatusBar` (échelle 0-100, comme un pourcentage). Le rapport `current/max` que `DrawStatusBar` utilise pour remplir la barre reste mathématiquement identique (les deux nombres sont divisés pareil), donc le remplissage visuel de la barre ne change pas du tout, seul le texte devient plus petit. Les seuils de couleur (verte/orange/rouge, lignes juste au-dessus) restent sur le vrai `self.food`, pas sur ce chiffre échelonné : rien à changer là.
+- Pas touché à `DrawStatusBar` lui-même (fonction partagée avec Vie et Mana) : le changement est seulement dans les deux nombres passés à l'appel pour Faim, donc Vie et Mana ne sont pas concernés.
+- Testé sur écran virtuel (Linux), salle d'entraînement : affichage confirmé « Food: 96/100 » (barre verte, personnage frais), au lieu du nombre brut.
+- Compilation Linux et Windows (croisée) sans erreur. `soulfu.exe` inchangé au niveau binaire (aucun fichier C modifié, seul un script) ; `datafile.sdf` reconstruit.
+- Sauvegarde d'avant cette livraison : `SoulFu-Projet\sauvegarde-attraper-lancer-corrige` (contient la version attraper/lancer déjà corrigée et confirmée par l'utilisateur, juste avant ce petit ajustement).
