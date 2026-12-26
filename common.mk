@@ -32,7 +32,9 @@ $(DATAFILE): $(DATADEP) | $(SDP)
 $(DATADIR)/%.LAN: language/%.txt | $(SLC)
 	$(SLC) --to-lan $< -o $@
 
-$(SCRIPTRUN): $(SCRIPTSRC) | $(SSC)
+# ssc compiles every script in one go: "&:" tells make that one run makes all the .RUN files,
+# so "make -j" starts ssc once instead of once per file (which made parallel builds fail at random).
+$(SCRIPTRUN) &: $(SCRIPTSRC) | $(SSC)
 	@out="$$($(SSC) -c -i $(DATADIR) 2>&1)"; \
 	echo "$$out"; \
 	if echo "$$out" | grep -qE "Error:|failed for"; then \
