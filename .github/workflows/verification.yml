@@ -1,0 +1,51 @@
+# Checks every pull request before it is merged: the game and its data build,
+# notes/tests/verifier.py passes, and the game runs 30 seconds without stopping.
+name: Verification
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verification:
+    name: Build, verifier, start
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Fetch the data tools (ssc, sdp, slc)
+        run: git submodule update --init ssc sdp slc
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            build-essential pkg-config libsdl2-dev libogg-dev libvorbis-dev \
+            libjpeg-dev libgl-dev xvfb libgl1-mesa-dri
+
+      - name: Build the game and datafile.sdf (in parallel, as on a developer's machine)
+        run: |
+          rm -f datadir/*.RUN
+          make -j"$(nproc)"
+
+      - name: Run notes/tests/verifier.py
+        run: python3 notes/tests/verifier.py
+
+      - name: Start the game for 30 seconds on a virtual screen
+        run: |
+          mkdir -p "$RUNNER_TEMP/home"
+          set +e
+          HOME="$RUNNER_TEMP/home" SDL_AUDIODRIVER=dummy \
+            timeout 30 xvfb-run -a -s "-screen 0 1024x768x24" ./soulfu > "$RUNNER_TEMP/game.log" 2>&1
+          code=$?
+          set -e
+          tail -n 20 "$RUNNER_TEMP/game.log"
+          # 124 = still running when the 30 seconds ran out, which is what we want.
+          if [ "$code" -ne 124 ]; then
+            echo "The game stopped by itself (exit code $code)."
+            exit 1
+          fi

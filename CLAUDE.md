@@ -548,3 +548,10 @@ E confort (valeurs par défaut, onglets). Ordre conseillé : A, C, puis D (avec 
 - `notes/mecaniques/outils/calcul_formules.py` lit la vraie table `RANDOM.DAT` et recalcule les chances.
 - Correction dans `armes-armures.md` : le critique à dex 50 vaut 15,2 %, pas 13 %, à cause du biais des dés.
 - Rien n'a été vérifié en jeu. Points principaux : à plusieurs, chaque joueur reçoit la moitié de l'expérience de chaque monstre et l'or est multiplié par le nombre de joueurs ; étourdissement (60 images) plus long que l'invincibilité (20) ; surplus d'expérience perdu au passage de niveau.
+
+## 26/12 : étape 2, diagnostic technique, construction en parallèle et vérification des PR
+- `notes/technique/diagnostic.md` : mesures (démarrage 0,9 s, calcul du moteur 0,5 ms par image à 2 joueurs, 310 Mo dont 5 pour le jeu), état du langage de script, de ssc, du moteur, de SDL2 et d'OpenGL, et 8 améliorations classées par gain, risque et effort.
+- `common.mk` : `$(SCRIPTRUN) &: $(SCRIPTSRC)` (cible groupée, GNU make 4.3). Avant, `make -j4` échouait 2 fois sur 3 (ssc lancé une fois par fichier en même temps) ; après, 0 échec sur 6. **`make -j` marche maintenant.**
+- `.github/workflows/verification.yml` : chaque pull request est construite (`make -j`), passe `verifier.py` et lance le jeu 30 s sur écran virtuel. Ne remplace pas `manettes.sh`.
+- Mesuré : deux constructions de suite donnent des `.RUN` différents (quelques octets par fichier) sans aucun changement. Ne pas comparer deux constructions octet par octet.
+- À demander à l'utilisateur avant de faire : corriger ssc (sous-module d'un autre dépôt), rendu OpenGL moderne. Déconseillé : découper le moteur, SDL3.
