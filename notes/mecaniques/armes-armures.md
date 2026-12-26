@@ -39,7 +39,8 @@ Un coup qui touche un mur ou le sol rate et interrompt l'attaque (`PATTACK.SRC:2
 
 ### 1.4 Coups spéciaux (héros seulement)
 - **Critique** (`PATTACK.SRC:124`) : chance ((1d100 − 1) × 4 < dextérité), soit environ
-  dextérité ÷ 4 % (0 % à dex 0, 5 % à 20, 8 % à 30, **13 % au plus**, dès dex 50).
+  dextérité ÷ 4 % (0 % à dex 0, 5 % à 20, 8 % à 30, **13 % au plus**, dès dex 50). Avec le biais du
+  hasard du jeu, c'est en réalité 5,9 % à 20, 9,4 % à 30 et 15,2 % à 50 (`formules.md` partie 1).
   Effet : blessure × 1d3 + dextérité ÷ 10 (sur une cible normale ; sur un mort-vivant à forte défense
   de blessure, ce sont les dégâts qui sont multipliés). Les armes **tranchantes** mettent en plus la
   cible à terre (`:139`) et la repoussent (`:208`) ; un critique contondant ne met pas à terre et
@@ -246,7 +247,7 @@ Rien n'est corrigé ici. Chaque point est une lecture du code, à confirmer en j
 - **Lame d'obsidienne contre épée de dragon** : à dex 0, la lame (4,5 en 65 images) fait plus de
   dégâts par seconde que l'épée de dragon (5 en 80 images), pour 200 or de moins.
 - **Variante impie** : +3 dégâts **et** vol de vie, au même prix que feu ou glace (+2 seulement).
-- **Critique des armes tranchantes** : 13 % des coups mettent la cible à terre à dex 50, en plus de la
+- **Critique des armes tranchantes** : 15 % des coups (13 % sans le biais du hasard) mettent la cible à terre à dex 50, en plus de la
   mise à terre après 3 coups (`monstres.md` 6.3).
 
 ### 8.5 Ce qui va déjà dans le sens « dur mais juste » (à garder)
