@@ -527,3 +527,8 @@ E confort (valeurs par défaut, onglets). Ordre conseillé : A, C, puis D (avec 
 - `notes/mecaniques/monstres.md` : règles communes (difficulté, apparition, défense, dégâts, étourdissement, poison, exp, butin), stats de 22 monstres sur 4 sous-types, attaques et comportement, monstres à valeurs fixes, zones et salles de boss, liste de ce qui est cassé, inutile, trop facile ou trop fort. Chaque valeur cite son fichier et sa ligne (commit `c658f42`).
 - `notes/mecaniques/outils/calcul_monstres.py` recalcule le tableau des stats à partir des formules recopiées des scripts.
 - Rien n'a été vérifié en jeu : ce sont des lectures du code.
+
+## 25/12 : étape 1b, armes et armures (aucun changement du jeu)
+- `notes/mecaniques/armes-armures.md` : règles des coups (force ÷ 10, recharge, critique, dans le dos, tête, combo, saut), 12 armes de mêlée, armes à distance et visée d'origine, boucliers et parade, 5 niveaux d'armure, 8 variantes, équipement de départ des 8 classes, puis ce qui est cassé, inutile, trop facile ou trop fort. Chaque valeur cite son fichier et sa ligne (commit `cf03577`).
+- `notes/mecaniques/outils/calcul_armes.py` recalcule les tableaux à partir des valeurs recopiées des scripts.
+- Rien n'a été vérifié en jeu : ce sont des lectures du code. Points principaux : parade gratuite et sans limite, armes de force bien plus fortes que les épées, dextérité 50 = recharge 0 pour toutes les armes, tir au hasard à dextérité 0 (visée d'origine du moteur), carquois dans le dos probablement jamais affiché.
