@@ -542,3 +542,9 @@ E confort (valeurs par défaut, onglets). Ordre conseillé : A, C, puis D (avec 
 - `notes/mecaniques/stats-classes.md` : rôle de chaque stat, stats de départ des 8 classes et leurs particularités, niveaux (expérience, badges demandés, points par niveau), mort (ville, Coupe de Wunnup, donjon), soins, blessures, poison, faim, 5 vertus et leurs badges, puis ce qui est cassé, inutile, trop fort ou trop dur. Chaque valeur cite son fichier et sa ligne (commit `b310614`).
 - `notes/mecaniques/outils/calcul_classes.py` recalcule les stats de départ et le multiplicateur d'expérience.
 - Rien n'a été vérifié en jeu. Points principaux : mort sans rien à récupérer (moitié des niveaux, 5 stats par niveau, jusqu'à 8 objets), expérience × 0,4 à × 2,4 selon l'Intelligence, D'warfe plus fort que les autres, nourriture qui ne soigne pas les héros, badges qui retirent des moyens mais sont obligatoires pour les niveaux 6 à 10, type d'autel de vertu jamais vérifié.
+
+## 26/12 : étape 1e, formules (aucun changement du jeu), fin de l'étape 1
+- `notes/mecaniques/formules.md` : le hasard (table fixe de 4096 octets, dés biaisés), l'ordre des calculs d'un coup, la défense, l'invincibilité après un coup, le partage de l'expérience, l'or et les prix, puis ce qui est cassé, trop facile à plusieurs ou injuste. Chaque valeur cite son fichier et sa ligne (commit `79b8104`).
+- `notes/mecaniques/outils/calcul_formules.py` lit la vraie table `RANDOM.DAT` et recalcule les chances.
+- Correction dans `armes-armures.md` : le critique à dex 50 vaut 15,2 %, pas 13 %, à cause du biais des dés.
+- Rien n'a été vérifié en jeu. Points principaux : à plusieurs, chaque joueur reçoit la moitié de l'expérience de chaque monstre et l'or est multiplié par le nombre de joueurs ; étourdissement (60 images) plus long que l'invincibilité (20) ; surplus d'expérience perdu au passage de niveau.
