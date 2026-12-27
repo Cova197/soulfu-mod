@@ -556,6 +556,12 @@ E confort (valeurs par défaut, onglets). Ordre conseillé : A, C, puis D (avec 
 - Mesuré : deux constructions de suite donnent des `.RUN` différents (quelques octets par fichier) sans aucun changement. Ne pas comparer deux constructions octet par octet.
 - À demander à l'utilisateur avant de faire : corriger ssc (sous-module d'un autre dépôt), rendu OpenGL moderne. Déconseillé : découper le moteur, SDL3.
 
+## 26/12 : étape 3, idée 8 « boss à apprendre » : le dragon
+- Choix de l'utilisateur parmi 9 idées (`notes/souls-like/idees.md`). Détail et chiffres : `notes/souls-like/boss-dragon.md`.
+- `datadir/CDRAGON.SRC` (dragon de l'équipe des monstres seulement) : plongée annoncée (arrêt, cri, grand « ! », 0,8 s), plongée vers l'endroit visé à la fin de l'annonce, temps mort au sol 1,44 s, contact sans dégâts hors plongée, 2e phase à mi-vie (annonce 0,64 s, temps mort 0,96 s, plongées 35 % au lieu de 20 %, annoncée une fois, retenue dans `aimode`). Dégâts, vie, souffle inchangés. Réglages `DIVE_*` en tête du fichier. `AISwoopAndRise` (chauve-souris, Eye Bat) inchangé.
+- Mesuré (`notes/tests/test-dragon.py`, pilote à appliquer sur une COPIE de charact.c) : avant 14 coups en 60 s sur un héros immobile, dont 7 au simple contact ; après, pas de côté au bon moment : 3 plongées sur 24 touchent ; trop tôt : 15 sur 22.
+- Pas vérifié : vraies salles de boss, autres couleurs, vrai combat à l'épée, plusieurs joueurs, dragon monté. Aucun fichier C changé : seul `datafile.sdf` change.
+
 ## 27/12 : compilateur des scripts (ssc) recopié dans le dépôt et corrigé
 - Demande de l'utilisateur (pas de PC pour tester le dragon) : avancer sur le langage des scripts. Détail : `notes/technique/compilateur.md`.
 - `ssc/` n'est plus un sous-module : copie du commit `7911a13` de szymor, puis corrigée. Cloner : `git submodule update --init sdp slc` suffit (la ligne du début de ce fichier citant `ssc` est dépassée). `common.mk` refait ssc et tous les scripts quand `ssc/` change.
