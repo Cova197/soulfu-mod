@@ -1,0 +1,5 @@
+// Essai ssc : la référence pour COSINUS.SRC
+int F()
+  float x
+  x = Sin(90.0+30.0*2.0)
+  return 1

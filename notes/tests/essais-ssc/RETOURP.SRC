@@ -1,0 +1,3 @@
+// Essai ssc : version avec parenthèses, la référence
+int F(int a)
+  return (a+5)
