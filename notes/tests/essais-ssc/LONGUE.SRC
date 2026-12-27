@@ -1,0 +1,5 @@
+// Essai ssc : une ligne de 81 morceaux, coupée avant (64 au plus), acceptée maintenant (128)
+int F()
+  int i
+  i = 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1
+  return i

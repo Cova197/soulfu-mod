@@ -555,3 +555,10 @@ E confort (valeurs par défaut, onglets). Ordre conseillé : A, C, puis D (avec 
 - `.github/workflows/verification.yml` : chaque pull request est construite (`make -j`), passe `verifier.py` et lance le jeu 30 s sur écran virtuel. Ne remplace pas `manettes.sh`.
 - Mesuré : deux constructions de suite donnent des `.RUN` différents (quelques octets par fichier) sans aucun changement. Ne pas comparer deux constructions octet par octet.
 - À demander à l'utilisateur avant de faire : corriger ssc (sous-module d'un autre dépôt), rendu OpenGL moderne. Déconseillé : découper le moteur, SDL3.
+
+## 27/12 : compilateur des scripts (ssc) recopié dans le dépôt et corrigé
+- Demande de l'utilisateur (pas de PC pour tester le dragon) : avancer sur le langage des scripts. Détail : `notes/technique/compilateur.md`.
+- `ssc/` n'est plus un sous-module : copie du commit `7911a13` de szymor, puis corrigée. Cloner : `git submodule update --init sdp slc` suffit (la ligne du début de ce fichier citant `ssc` est dépassée). `common.mk` refait ssc et tous les scripts quand `ssc/` change.
+- Corrigé : `return a+5` renvoie maintenant `a+5` (avant : `a`) ; une variable nommée comme une constante est une erreur claire ; lignes jusqu'à 128 morceaux (avant 64, coupées sans message) ; `Cos(x)` existe (= `Sin(90.0+x)`, degrés). Les pièges notés plus haut (« return row+5 », « pas de cos() », « trop de parenthèses », « ne pas nommer une variable comme une constante ») sont donc réglés.
+- Deux variables fantômes retirées (elles étaient déjà la variable de la fenêtre, rien ne change) : `testing` dans `WSCREEN.SRC`, `num_instrument` dans `WTRACKER.SRC`.
+- Vérifié : les 258 scripts donnent le même code avec l'ancien et le nouveau ssc (`notes/tests/comparer-ssc.py`) ; `notes/tests/essais-ssc.py` (5 essais, lancé aussi sur chaque PR) ; manettes 1, 2 et 4 joueurs. Pas vérifié : construction Windows.

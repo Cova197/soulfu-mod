@@ -1,0 +1,5 @@
+// Essai ssc : Cos(x) doit donner le même code que Sin(90.0+x) (COSINUSS.SRC)
+int F()
+  float x
+  x = Cos(30.0*2.0)
+  return 1

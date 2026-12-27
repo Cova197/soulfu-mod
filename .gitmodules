@@ -1,6 +1,3 @@
-[submodule "ssc"]
-	path = ssc
-	url = https://github.com/szymor/soulfu-script-compiler.git
 [submodule "sdp"]
 	path = sdp
 	url = https://github.com/szymor/soulfu-data-packer.git

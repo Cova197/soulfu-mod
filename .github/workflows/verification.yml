@@ -17,8 +17,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Fetch the data tools (ssc, sdp, slc)
-        run: git submodule update --init ssc sdp slc
+      - name: Fetch the data tools (sdp, slc; ssc is in the repository)
+        run: git submodule update --init sdp slc
 
       - name: Install build dependencies
         run: |
@@ -34,6 +34,9 @@ jobs:
 
       - name: Run notes/tests/verifier.py
         run: python3 notes/tests/verifier.py
+
+      - name: Check the script compiler's old traps (notes/tests/essais-ssc.py)
+        run: python3 notes/tests/essais-ssc.py
 
       - name: Start the game for 30 seconds on a virtual screen
         run: |

@@ -1,0 +1,4 @@
+// Essai ssc : une variable nommée comme une constante de DEFINE.TXT doit donner une erreur
+int F()
+  int english
+  return english

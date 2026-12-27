@@ -131,7 +131,7 @@ DeleteUnusedInstruments()
 
 //-----------------------------------------------------------------------
 int DeleteInstrument(int instrument)
-  int self, count, count_end, num_instrument, offset, return_value, note_instrument
+  int self, count, count_end, offset, return_value, note_instrument
   int tempo
   self = FindSelf()
 
