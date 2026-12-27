@@ -17,8 +17,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Fetch the data tools (ssc, sdp, slc)
-        run: git submodule update --init ssc sdp slc
+      - name: Fetch the data tools (sdp, slc; ssc is in the repository)
+        run: git submodule update --init sdp slc
 
       - name: Install build dependencies
         run: |
