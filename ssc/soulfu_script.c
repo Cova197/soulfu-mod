@@ -21,7 +21,7 @@
 #define SRC_TEMPORARY_FILE			(1)	// Define goes away when done with file
 #define SRC_TEMPORARY_FUNCTION		(2)	// Define goes away when done with function
 
-#define SRC_MAX_TOKEN              64   // The maximum number of pieces per line of a SRC file
+#define SRC_MAX_TOKEN             128   // The maximum number of pieces per line of a SRC file (was 64; SoulFu Mod, 27/12)
 #define SRC_MAX_DEFINE           2048   // The maximum number of defines
 #define SRC_MAX_TOKEN_SIZE        128   // The maximum size of each piece
 
@@ -217,6 +217,7 @@ static int sdf_read_line_number = 0;   // The current line number
 static int sdf_read_remaining;         // The number of bytes left to read
 
 static unsigned char token_buffer[SRC_MAX_TOKEN][SRC_MAX_TOKEN_SIZE];   // A place to put the pieces
+static unsigned char token_from_define[SRC_MAX_TOKEN][SRC_MAX_TOKEN_SIZE]; // SoulFu Mod: name of the #define the piece came from, or ""
 static signed char next_token_may_be_negative;     // For reading -5 as negative 5 instead of minus 5
 
 // for compilerizing only
@@ -628,6 +629,7 @@ enum SSError src_compilerize(struct Buffer *script, struct Buffer *run, char *fi
 	unsigned short number_of_functions;
 	int function_offset;
 	char tempstring[16];
+	unsigned char tempcos[SRC_MAX_TOKEN_SIZE];
 
 	// Don't create the RUN file if we find any errors...
 	error = SSE_NONE;
@@ -749,9 +751,17 @@ enum SSError src_compilerize(struct Buffer *script, struct Buffer *run, char *fi
 						}
 
 						// See if the token is defined
+						token_from_define[token_count][0] = 0;
 						define = src_get_define(token_buffer[token_count]);
 						if (define > -1)
 						{
+							// SoulFu Mod: keep its name, to explain the error if it is declared as a variable.
+							// A variable of this function (declared twice) is harmless and stays allowed...
+							if (define_temporary_level[define] != SRC_TEMPORARY_FUNCTION)
+							{
+								strncpy((char*) token_from_define[token_count], (char*) token_buffer[token_count], SRC_MAX_TOKEN_SIZE-1);
+								token_from_define[token_count][SRC_MAX_TOKEN_SIZE-1] = 0;
+							}
 							// Save the read line stuff...
 							tempint = sdf_read_remaining;
 							tempptr = sdf_read_file;
@@ -771,6 +781,7 @@ enum SSError src_compilerize(struct Buffer *script, struct Buffer *run, char *fi
 									if (src_read_token(token_buffer[token_count]))
 									{
 										token_count++;
+										if (token_count < SRC_MAX_TOKEN) token_from_define[token_count][0] = 0;
 										stillgoing = TRUE;
 									}
 								}
@@ -810,6 +821,41 @@ enum SSError src_compilerize(struct Buffer *script, struct Buffer *run, char *fi
 						keepgoing = TRUE;
 					}
 				}
+			}
+
+			// SoulFu Mod: a line with more pieces than SRC_MAX_TOKEN used to be cut short without a word...
+			if (token_count >= SRC_MAX_TOKEN && src_read_token(tempcos))
+			{
+				debug("Error: Line %d, Line too long (more than %d pieces): split it, for example with a variable\n", sdf_read_line_number, SRC_MAX_TOKEN);
+				error = SSE_COMPILERIZE;
+				token_count = 0;
+			}
+
+			// SoulFu Mod: Cos(x) is written as Sin(90.0+x) (the game only has Sin, in degrees)...
+			i = 0;
+			while (i < token_count - 1)
+			{
+				if (strcmp((char*) token_buffer[i], "COS") == 0 && token_buffer[i+1][0] == '(' && token_buffer[i+1][1] == 0)
+				{
+					if (token_count + 2 > SRC_MAX_TOKEN)
+					{
+						debug("Error: Line %d, Line too long (more than %d pieces): split it, for example with a variable\n", sdf_read_line_number, SRC_MAX_TOKEN);
+						error = SSE_COMPILERIZE;
+						break;
+					}
+					for (tempint = token_count - 1; tempint > i + 1; tempint--)
+					{
+						memcpy(token_buffer[tempint+2], token_buffer[tempint], SRC_MAX_TOKEN_SIZE);
+						memcpy(token_from_define[tempint+2], token_from_define[tempint], SRC_MAX_TOKEN_SIZE);
+					}
+					strcpy((char*) token_buffer[i], "SIN");
+					strcpy((char*) token_buffer[i+2], "90.0");
+					strcpy((char*) token_buffer[i+3], "+");
+					token_from_define[i+2][0] = 0;
+					token_from_define[i+3][0] = 0;
+					token_count += 2;
+				}
+				i++;
 			}
 
 			// Did we actually read anything on this line?
@@ -863,6 +909,11 @@ enum SSError src_compilerize(struct Buffer *script, struct Buffer *run, char *fi
 								i++;
 								if (i < token_count)
 								{
+									if (token_from_define[i][0])
+									{
+										debug("Error: Line %d, Variable %s has the same name as a #define (DEFINE.TXT or this file): choose another name\n", sdf_read_line_number, token_from_define[i]);
+										error = SSE_COMPILERIZE;
+									}
 									sprintf(tempstring, "I%d", num_int_variables);
 									src_add_define(token_buffer[i], tempstring, SRC_TEMPORARY_FUNCTION);
 									int_variable_set[num_int_variables] = TRUE;
@@ -874,6 +925,11 @@ enum SSError src_compilerize(struct Buffer *script, struct Buffer *run, char *fi
 								i++;
 								if (i < token_count)
 								{
+									if (token_from_define[i][0])
+									{
+										debug("Error: Line %d, Variable %s has the same name as a #define (DEFINE.TXT or this file): choose another name\n", sdf_read_line_number, token_from_define[i]);
+										error = SSE_COMPILERIZE;
+									}
 									sprintf(tempstring, "F%d", num_float_variables);
 									src_add_define(token_buffer[i], tempstring, SRC_TEMPORARY_FUNCTION);
 									float_variable_set[num_float_variables] = TRUE;
@@ -901,6 +957,11 @@ enum SSError src_compilerize(struct Buffer *script, struct Buffer *run, char *fi
 						{
 							if (token_buffer[i][0] != ','  && num_int_variables < MAX_VARIABLE)
 							{
+								if (token_from_define[i][0])
+								{
+									debug("Error: Line %d, Variable %s has the same name as a #define (DEFINE.TXT or this file): choose another name\n", sdf_read_line_number, token_from_define[i]);
+									error = SSE_COMPILERIZE;
+								}
 								sprintf(tempstring, "I%d", num_int_variables);
 								src_add_define(token_buffer[i], tempstring, SRC_TEMPORARY_FUNCTION);
 								num_int_variables++;
@@ -916,6 +977,11 @@ enum SSError src_compilerize(struct Buffer *script, struct Buffer *run, char *fi
 						{
 							if (token_buffer[i][0] != ',' && num_float_variables < MAX_VARIABLE)
 							{
+								if (token_from_define[i][0])
+								{
+									debug("Error: Line %d, Variable %s has the same name as a #define (DEFINE.TXT or this file): choose another name\n", sdf_read_line_number, token_from_define[i]);
+									error = SSE_COMPILERIZE;
+								}
 								sprintf(tempstring, "F%d", num_float_variables);
 								src_add_define(token_buffer[i], tempstring, SRC_TEMPORARY_FUNCTION);
 								num_float_variables++;
@@ -2168,6 +2234,11 @@ void src_find_priority(int start, int end, signed char change_signs, signed char
 			else if(token_opcode[i] == OPCODE_LOGICALNOT || token_opcode[i] == OPCODE_NEGATE)
 			{
 				priority = 8;
+			}
+			// SoulFu Mod: return takes the whole expression after it ("return a+5" used to return a)...
+			else if(token_opcode[i] == OPCODE_RETURNINT || token_opcode[i] == OPCODE_RETURNFLOAT)
+			{
+				priority = 0;
 			}
 			// Then function calls
 			else if(token_is_function[i])

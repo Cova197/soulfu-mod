@@ -35,6 +35,9 @@ jobs:
       - name: Run notes/tests/verifier.py
         run: python3 notes/tests/verifier.py
 
+      - name: Check the script compiler's old traps (notes/tests/essais-ssc.py)
+        run: python3 notes/tests/essais-ssc.py
+
       - name: Start the game for 30 seconds on a virtual screen
         run: |
           mkdir -p "$RUNNER_TEMP/home"

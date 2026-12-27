@@ -1,0 +1,3 @@
+// Essai ssc : « return a+5 » doit renvoyer a+5 (même code que RETOURP.SRC)
+int F(int a)
+  return a+5

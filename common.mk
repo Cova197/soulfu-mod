@@ -34,7 +34,7 @@ $(DATADIR)/%.LAN: language/%.txt | $(SLC)
 
 # ssc compiles every script in one go: "&:" tells make that one run makes all the .RUN files,
 # so "make -j" starts ssc once instead of once per file (which made parallel builds fail at random).
-$(SCRIPTRUN) &: $(SCRIPTSRC) | $(SSC)
+$(SCRIPTRUN) &: $(SCRIPTSRC) $(SSC)
 	@out="$$($(SSC) -c -i $(DATADIR) 2>&1)"; \
 	echo "$$out"; \
 	if echo "$$out" | grep -qE "Error:|failed for"; then \
@@ -48,5 +48,6 @@ $(SDP): | sdp
 $(SLC): | slc
 	make -C slc
 
-$(SSC): | ssc
+# ssc lives in this repository since 27/12 (it was a submodule): rebuild it, and so every script, when it changes.
+$(SSC): $(wildcard ssc/*.c ssc/*.h)
 	make -C ssc

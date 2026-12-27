@@ -20,7 +20,7 @@ Spawn()
 
 //-----------------------------------------------------------------------
 Refresh()
-  int    i, self, file, count, testing, skip_intro
+  int    i, self, file, count, skip_intro
   float midx, w
 
   // Allow us to save data in the window's properties...
