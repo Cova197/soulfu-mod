@@ -286,6 +286,7 @@ const char ff_map[MAX_FAST_FUNCTION][32] = {
 #define SYS_PAUSE                   230
 #define SYS_KEYNAME                 231
 #define SYS_COMBO                   232
+#define SYS_SERVEUR                 234
 #define SYS_PADCURSOR               233
 #define SYS_MODELCHECKHACK          255
 
@@ -4704,6 +4705,12 @@ log_message("ERROR:  Membuffer MAPBUFFER requested...");
                         else if(k == 3) i = (pad_items_timer[j&(MAX_LOCAL_PLAYER-1)] > 0);  // 3 is TRUE if player j has the inventory open
                         else i = pad_menu_player;    // 2 is the player who opened the training menu
                         break;
+#ifdef SERVEUR
+                    case SYS_SERVEUR:
+                        // Only in soulfu-serveur (dedicated server) : k is 0 for TRUE, 1 for the map room asked with --salle...
+                        i = (k == 1) ? serveur_salle_demandee() : TRUE;
+                        break;
+#endif
                     case SYS_FASTFUNCTION:
                         // Returns TRUE if a script has the given function...  j is the script, k is the FAST_FUNCTION_ number
                         i = FALSE;

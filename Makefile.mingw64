@@ -21,6 +21,10 @@ all: $(TARGET) data
 $(TARGET): $(DEP) resource.res
 	$(CC) $(OPT) $(FLAGS) -o $@ -Isource $(SRC) resource.res $(LDLIBS)
 
+# Serveur dedie (source/serveur.c), une fenetre de commande sans affichage du jeu : "make -f Makefile.mingw64 soulfu-serveur.exe"
+soulfu-serveur.exe: $(DEP)
+	$(CC) $(OPT) $(FLAGS) -DSERVEUR -mconsole -o $@ -Isource $(SRC) -L$(SYSROOT)/lib -lSDL2 -l:libjpeg.a -l:libvorbis.a -l:libogg.a -lpsapi
+
 resource.res: resource.rc
 	$(WINDRES) resource.rc -O coff -o $@
 

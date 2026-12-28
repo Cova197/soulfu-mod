@@ -2162,9 +2162,15 @@ signed char display_setup(unsigned short size_x, unsigned short size_y, unsigned
     if(full_screen) { flags |= SDL_WINDOW_FULLSCREEN_DESKTOP;  log_message("INFO:   Requested fullscreen desktop mode..."); }
     else { flags |= SDL_WINDOW_RESIZABLE; }
 
+#ifdef SERVEUR
+    // Serveur dédié : une fenêtre cachée du pilote « dummy », sans OpenGL (serveur.c)...
+    main_window = SDL_CreateWindow("SoulFu serveur", 0, 0, size_x, size_y, SDL_WINDOW_HIDDEN);
+    gl_context = (SDL_GLContext) main_window;
+#else
     main_window = SDL_CreateWindow("SoulFu", SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED,
         size_x, size_y, flags);
     if (main_window) gl_context = SDL_GL_CreateContext(main_window);
+#endif
     if (main_window == NULL || gl_context == NULL)
     {
         log_message("ERROR:  SDL couldn't turn on GL, trying 640x480 mode...  %s", SDL_GetError());

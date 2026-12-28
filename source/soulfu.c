@@ -97,6 +97,7 @@ unsigned short onscreen_draw_count;
 #include "smooth.c"
 #include "healthbar.c"
 #include "splitscreen.c"
+#include "serveur.c"
 static void apply_live_options(void);
 static unsigned char pad_cursor_color[MAX_LOCAL_PLAYER][3] = { {255, 160, 160}, {160, 200, 255}, {170, 255, 170}, {255, 240, 130} };
 static void draw_fps(void);
@@ -201,6 +202,9 @@ void main_loop(void)
             smooth_begin_update();
             split_smooth_remember();
           }
+#ifdef SERVEUR
+          serveur_pas_debut();
+#endif
           character_local_player_control();
           if(!pause_active)
           {
@@ -222,6 +226,9 @@ void main_loop(void)
           }
 
 
+#ifdef SERVEUR
+          serveur_pas_fin();
+#endif
           main_timer_length-=16;
           main_game_frame++;
           if(smooth)
@@ -248,6 +255,7 @@ void main_loop(void)
 
 
 
+#ifndef SERVEUR
       onscreen_draw_count = 0;
 
 
@@ -317,6 +325,7 @@ if(map_room_data[map_current_room][13] & MAP_ROOM_FLAG_OUTSIDE) {
       }
       split_select(0);
       if(smooth) smooth_draw_end();
+#endif
 
 
 
@@ -709,6 +718,9 @@ if(map_room_data[map_current_room][13] & MAP_ROOM_FLAG_OUTSIDE) {
     //                display_start_fade(FADE_TYPE_CIRCLE, FADE_OUT, 200.0f, 150.0f, black);
     //            }
 #endif
+#ifdef SERVEUR
+    serveur_boucle();
+#endif
     main_timer_end();
   }
 }
@@ -882,6 +894,10 @@ int main(int argc, char *argv[])
   if (internal_path && *internal_path) {
       chdir(internal_path);
   }
+#endif
+#ifdef SERVEUR
+  serveur_args(argc, argv);
+  serveur_hints();
 #endif
   open_logfile();
   log_message("INFO:   ------------------------------------------");
@@ -1094,7 +1110,11 @@ int main(int argc, char *argv[])
   // Start by spawning the first window object...  Main menu/Title...
   obj_setup();
   promotion_count = 0;
+#ifdef SERVEUR
+  script = sdf_find_filetype("WSERVEUR", SDF_FILE_IS_RUN);   // Serveur dédié : pas de menu, la carte directement
+#else
   script = sdf_find_filetype("WSTART", SDF_FILE_IS_RUN);
+#endif
   if(script)
   {
     script = sdf_index_get_data(script);

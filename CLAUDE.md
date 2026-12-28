@@ -23,7 +23,7 @@ Plusieurs sessions de Claude travaillent sur ce jeu, sans se voir. GitHub est la
 
 **Numéros déjà pris** (compléter en en prenant un nouveau)
 - CONFIG.DAT : 92 combo, 94 sprint, 96 tampon, 103-104 caméra et curseur, 105 V-Sync, 106 images/s, 107 volume, 108 muet, 109 impact, 110 visée, 111 annulation, 233 écran scindé, 234 mouvement lissé, 235 barre de vie, 236 caméra à la souris, 242 jauge de faim, 243 attraper/lancer. Par joueur (256+32×joueur) : +29 à +31 sprint — ce bloc de 32 octets est maintenant complètement plein, aucune place par joueur restante sans l'agrandir. Réserve globale 244-255 : complètement prise (3 octets par joueur, touche/bouton « Attraper »). Plus aucun octet libre dans CONFIG.DAT sans agrandir le fichier (384 octets actuellement). À éviter : 91, 93, 95, 97 (valent 1 d'origine).
-- Appels SYS_ : 231 KEYNAME, 232 COMBO. Actions d'animation : 64 à 72. Touches : 500 à 504 (souris).
+- Appels SYS_ : 231 KEYNAME, 232 COMBO, 233 PADCURSOR, 234 SERVEUR (serveur dédié seulement). Actions d'animation : 64 à 72. Touches : 500 à 504 (souris).
 - PLAYER_DEVICE_BUTTON (bouton de joueur, 0 à MAX-1) : 0 à 9 déjà utilisés (9 = sprint), 10 = attraper (`PLAYER_DEVICE_BUTTON_GRAB`), `MAX_PLAYER_DEVICE_BUTTON` = 11. `PLAYER_DEVICE_BUTTON_PAGE` vaut 11 (pseudo-code pour SYS_LOCALPLAYERINPUT seulement, pas une vraie case) : ne pas lui redonner la valeur d'une vraie case.
 - PLAYER.DDD et PLAYERSM.DDD sont binaires, git ne sait pas les réunir : les refaire avec `tools/anim/make.py`.
 
@@ -568,3 +568,12 @@ E confort (valeurs par défaut, onglets). Ordre conseillé : A, C, puis D (avec 
 - Corrigé : `return a+5` renvoie maintenant `a+5` (avant : `a`) ; une variable nommée comme une constante est une erreur claire ; lignes jusqu'à 128 morceaux (avant 64, coupées sans message) ; `Cos(x)` existe (= `Sin(90.0+x)`, degrés). Les pièges notés plus haut (« return row+5 », « pas de cos() », « trop de parenthèses », « ne pas nommer une variable comme une constante ») sont donc réglés.
 - Deux variables fantômes retirées (elles étaient déjà la variable de la fenêtre, rien ne change) : `testing` dans `WSCREEN.SRC`, `num_instrument` dans `WTRACKER.SRC`.
 - Vérifié : les 258 scripts donnent le même code avec l'ancien et le nouveau ssc (`notes/tests/comparer-ssc.py`) ; `notes/tests/essais-ssc.py` (5 essais, lancé aussi sur chaque PR) ; manettes 1, 2 et 4 joueurs. Pas vérifié : construction Windows.
+
+## 28/12 : serveur dédié, étape A (le jeu tourne sans fenêtre)
+- Décision de l'utilisateur du 28/12 : serveur dédié UDP qui décide de tout, ENet, étapes A à E, une PR chacune. Il remplace le plan « par gestes » (rien n'en a été codé). Détail : `notes/technique/serveur.md`.
+- `make serveur` fait `soulfu-serveur` ; `make -f Makefile.mingw64 soulfu-serveur.exe` pour Windows. Options : `--salle n`, `--duree s`, `--rapport s`.
+- Tout ce qui est propre au serveur est entre `#ifdef SERVEUR` (`source/serveur.c`, `soulfu.c`, `display.c`, `runsrc.c`). **Garder ça** : vérifier qu'avec `gcc -E -P` le jeu normal reste identique à `master`. Le serveur ouvre `WSERVEUR` au lieu de `WSTART` et ne dessine pas le monde.
+- Mesuré sous Linux : 62,5 pas/s, 0,03 à 0,1 ms de calcul par pas, environ 3 % d'un cœur, 103 Mo stables sur 10 min (salle 1 : 20 monstres qui bougent).
+- `.github/workflows/verification.yml` lance aussi le serveur Linux 20 s, et construit `soulfu-serveur.exe`, le lance 20 s avec wine et le garde en téléchargement (« soulfu-serveur-windows »).
+- Pas vérifié : un vrai Windows.
+

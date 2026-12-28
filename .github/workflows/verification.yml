@@ -1,5 +1,7 @@
 # Checks every pull request before it is merged: the game and its data build,
 # notes/tests/verifier.py passes, and the game runs 30 seconds without stopping.
+# The dedicated server (source/serveur.c) is built and run too, for Linux and for Windows;
+# the Windows one is kept as a download ("soulfu-serveur-windows") to try on a PC.
 name: Verification
 
 on:
@@ -38,6 +40,13 @@ jobs:
       - name: Check the script compiler's old traps (notes/tests/essais-ssc.py)
         run: python3 notes/tests/essais-ssc.py
 
+      - name: Build and run the dedicated server (soulfu-serveur) for 20 seconds in a dungeon room
+        run: |
+          make serveur
+          mkdir -p "$RUNNER_TEMP/home-serveur"
+          HOME="$RUNNER_TEMP/home-serveur" timeout 60 ./soulfu-serveur --salle 1 --duree 20 --rapport 5 | tee "$RUNNER_TEMP/serveur.log"
+          grep -q "^SERVEUR arret" "$RUNNER_TEMP/serveur.log"
+
       - name: Start the game for 30 seconds on a virtual screen
         run: |
           mkdir -p "$RUNNER_TEMP/home"
@@ -52,3 +61,59 @@ jobs:
             echo "The game stopped by itself (exit code $code)."
             exit 1
           fi
+
+  windows-serveur:
+    name: Dedicated server for Windows
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Fetch the data tools (sdp, slc; ssc is in the repository)
+        run: git submodule update --init sdp slc
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends mingw-w64 cmake wget zip make build-essential wine64
+
+      - name: Cache MinGW sysroot
+        id: cache-sysroot
+        uses: actions/cache@v4
+        with:
+          path: |
+            /tmp/mingw64-sysroot
+            packaging/win64
+          key: mingw64-sysroot-${{ hashFiles('packaging/setup_win64_sysroot.sh') }}
+
+      - name: Set up MinGW sysroot
+        if: steps.cache-sysroot.outputs.cache-hit != 'true'
+        run: bash packaging/setup_win64_sysroot.sh
+
+      - name: Build soulfu-serveur.exe and datafile.sdf
+        run: |
+          rm -f datadir/*.RUN
+          make -f Makefile.mingw64 soulfu-serveur.exe data
+
+      - name: Run soulfu-serveur.exe for 20 seconds with wine
+        run: |
+          cp packaging/win64/SDL2.dll .
+          WINE=$(command -v wine64 || command -v wine || echo /usr/lib/wine/wine64)
+          set +e
+          WINEDEBUG=-all timeout 180 "$WINE" ./soulfu-serveur.exe --salle 1 --duree 20 --rapport 5 > "$RUNNER_TEMP/serveur.log" 2>&1
+          code=$?
+          set -e
+          cat "$RUNNER_TEMP/serveur.log"
+          grep -q "^SERVEUR arret" "$RUNNER_TEMP/serveur.log" || { echo "soulfu-serveur.exe did not finish (exit code $code)."; exit 1; }
+
+      - name: Pack the server for a Windows PC
+        run: |
+          mkdir -p serveur-windows
+          cp soulfu-serveur.exe SDL2.dll datafile.sdf packaging/license.txt serveur-windows/
+          cp notes/technique/serveur.md serveur-windows/LISEZ-MOI-serveur.md
+
+      - name: Upload the server
+        uses: actions/upload-artifact@v4
+        with:
+          name: soulfu-serveur-windows
+          path: serveur-windows/
