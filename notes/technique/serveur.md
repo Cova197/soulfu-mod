@@ -65,8 +65,10 @@ rapport précédent, nombre de particules.
   pourrait s'en passer plus tard.
 - Sans joueur, les monstres n'ont personne à attaquer : les combats viennent à l'étape C.
 
+- `soulfu-serveur.exe` lancé 20 s avec wine par GitHub, salle 1 : 62,5 pas/s, 0,03 ms par pas,
+  2,2 % de processeur, 176 Mo de mémoire (sous wine), les 20 monstres bougent.
+
 ## Pas vérifié
 
-- `soulfu-serveur.exe` sur un vrai Windows : GitHub le construit et le lance 20 s avec wine, mais
-  aucun PC Windows ne l'a encore lancé.
+- `soulfu-serveur.exe` sur un vrai Windows : aucun PC Windows ne l'a encore lancé.
 - Plusieurs heures de suite, toutes les salles d'une carte, la mort et le retour d'une salle.

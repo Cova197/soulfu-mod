@@ -109,7 +109,7 @@ jobs:
       - name: Pack the server for a Windows PC
         run: |
           mkdir -p serveur-windows
-          cp soulfu-serveur.exe SDL2.dll datafile.sdf license.txt serveur-windows/
+          cp soulfu-serveur.exe SDL2.dll datafile.sdf packaging/license.txt serveur-windows/
           cp notes/technique/serveur.md serveur-windows/LISEZ-MOI-serveur.md
 
       - name: Upload the server
