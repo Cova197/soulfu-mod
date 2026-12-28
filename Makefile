@@ -25,4 +25,13 @@ all: $(TARGET) data
 $(TARGET): $(DEP)
 	$(CC) $(OPT) $(FLAGS) -o $@ -Isource $(SRC) $(LDLIBS)
 
+# Serveur dédié (source/serveur.c) : le même moteur, sans OpenGL ni fenêtre.  "make serveur".
+# Le jeu normal ne change pas : tout ce qui est propre au serveur est entre #ifdef SERVEUR.
+SERVEUR_LIBS = -lm $(shell $(PKG) --libs sdl2 ogg libjpeg vorbis)
+serveur: soulfu-serveur data
+.PHONY: serveur
+
+soulfu-serveur: $(DEP)
+	$(CC) $(OPT) $(FLAGS) -DSERVEUR -o $@ -Isource $(SRC) $(SERVEUR_LIBS)
+
 include common.mk

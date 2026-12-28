@@ -1,0 +1,19 @@
+// Fenêtre de départ du serveur dédié (soulfu-serveur, voir source/serveur.c).
+// Le jeu normal ne l'ouvre jamais : il commence par WSTART.
+// Pas de menu, pas de joueur : la carte est créée et la salle demandée (--salle) est chargée.
+
+//-----------------------------------------------------------------------
+Spawn()
+  int self, room
+  self = FindSelf()
+  MAPGEN.Setup()
+  room = SystemGet(SYS_SERVEUR, 0, 1)
+  if(room < 0 || room >= MAPGEN.GetNumberOfRooms())
+    room = 0
+  SystemSet(SYS_CAMERARESET, 0, 0, 0)
+  SystemSet(SYS_STARTGAME, 0, 0, 0)
+  SystemSet(SYS_MESSAGERESET, 0, 0, 0)
+  MAPGEN.SetCurrentRoom(room)
+  // Garde le retour des monstres dans les salles (WMESSAGE), comme une vraie partie...
+  Spawn(WINDOW, 200.0, 150.0, 1.0, "FILE:WMESSAGE.RUN")
+  GoPoof(POOF_SELF)

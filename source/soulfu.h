@@ -590,6 +590,9 @@ SF_EXTERN unsigned short map_room_door_spin ; // = 0;  // For telling players th
 SF_EXTERN unsigned char* current_object_data;  // Should be filled before run_script...
 SF_EXTERN unsigned short current_object_item;  // Ditto
 SF_EXTERN unsigned char quitgame;
+#ifdef SERVEUR
+int serveur_salle_demandee(void);    // serveur.c, serveur dédié seulement
+#endif
 SF_EXTERN unsigned int main_game_frame;        // Should update at a rate of GAME_FRAMES_PER_SECOND (but only when game is running...)
 SF_EXTERN unsigned int main_video_frame;       // Number of times the screen has been drawn...
 SF_EXTERN unsigned int main_video_frame_skipped;  // Should update at a rate of GAME_FRAMES_PER_SECOND (even when game isn't active...)

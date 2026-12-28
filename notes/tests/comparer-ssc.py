@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
 """Compare ce que deux compilateurs ssc font des scripts du jeu.
 
-    python3 notes/tests/comparer-ssc.py ANCIEN_SSC NOUVEAU_SSC [datadir]
+    python3 notes/tests/comparer-ssc.py ANCIEN_SSC NOUVEAU_SSC [datadir [datadir_du_nouveau]]
 
 Compile datadir/*.SRC trois fois avec chaque compilateur (dans des copies, sous /tmp). Les octets qui
 changent entre deux passages du MÊME compilateur sont du bruit : ssc y laisse des adresses de sa propre
 mémoire, que le jeu remplace au chargement. Ils sont ignorés ; le nombre d'octets ignorés est affiché. Affiche les fichiers .RUN qui diffèrent vraiment entre les deux compilateurs.
+Avec un 4e argument, le nouveau compilateur lit ce datadir-là : on compare alors deux versions des scripts
+(par exemple « git worktree » de master contre la branche), avec le même compilateur deux fois.
 """
 import os, shutil, subprocess, sys, tempfile
 
@@ -36,7 +38,8 @@ def bruit(*runs):
 
 src = sys.argv[3] if len(sys.argv) > 3 else 'datadir'
 a = [compiler(sys.argv[1], src) for k in range(3)]
-b = [compiler(sys.argv[2], src) for k in range(3)]
+src2 = sys.argv[4] if len(sys.argv) > 4 else src
+b = [compiler(sys.argv[2], src2) for k in range(3)]
 a1, b1 = a[0], b[0]
 ma, mb = bruit(*a), bruit(*b)
 diff = []
