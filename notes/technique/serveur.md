@@ -32,7 +32,7 @@ rapport précédent, nombre de particules.
 
 - `source/serveur.c`, compilé seulement dans `soulfu-serveur` (option `-DSERVEUR`) : options de la ligne
   de commande, pilotes SDL « dummy » (aucun écran, aucune carte son), mesures, attente entre deux pas
-  (`SDL_Delay`), et un OpenGL vide (52 fonctions qui ne font rien).
+  (`SDL_Delay`), et un OpenGL vide (54 fonctions qui ne font rien).
 - `source/soulfu.c` : en serveur, la fenêtre de départ est `WSERVEUR` au lieu de `WSTART`, et le dessin
   du monde est sauté. Les pas du jeu sont les mêmes que dans le jeu normal.
 - `source/display.c` : en serveur, une fenêtre cachée sans OpenGL.

@@ -7,7 +7,7 @@
 //      serveur_hints()         - Pilotes SDL « dummy » : ni fenêtre visible, ni son, ni OpenGL
 //      serveur_pas_debut/fin() - Mesure le temps de calcul de chaque pas du jeu
 //      serveur_boucle()        - Attend le prochain pas, écrit le rapport, arrête le serveur
-//      gl*()                   - OpenGL vide : le serveur ne dessine rien
+//      gl*()                   - OpenGL vide : le serveur ne dessine rien (54 fonctions, Windows compris)
 
 #ifdef SERVEUR
 
@@ -198,6 +198,7 @@ GLVIDE(glDepthRange, (GLclampd a, GLclampd b))
 GLVIDE(glDisable, (GLenum a))
 GLVIDE(glEnable, (GLenum a))
 GLVIDE(glEnd, (void))
+GLVIDE(glFeedbackBuffer, (GLsizei a, GLenum b, GLfloat* c))
 GLVIDE(glFrontFace, (GLenum a))
 GLVIDE(glFrustum, (GLdouble a, GLdouble b, GLdouble c, GLdouble d, GLdouble e, GLdouble f))
 GLVIDE(glLoadIdentity, (void))
@@ -243,6 +244,11 @@ void APIENTRY glGetFloatv(GLenum a, GLfloat* v)
 void APIENTRY glGetIntegerv(GLenum a, GLint* v)
 {
     *v = (a == GL_MAX_TEXTURE_SIZE) ? 4096 : 0;
+}
+GLint APIENTRY glRenderMode(GLenum a)
+{
+    (void) a;
+    return 0;
 }
 const GLubyte* APIENTRY glGetString(GLenum a)
 {
