@@ -23,7 +23,7 @@ Plusieurs sessions de Claude travaillent sur ce jeu, sans se voir. GitHub est la
 
 **Numéros déjà pris** (compléter en en prenant un nouveau)
 - CONFIG.DAT : 92 combo, 94 sprint, 96 tampon, 103-104 caméra et curseur, 105 V-Sync, 106 images/s, 107 volume, 108 muet, 109 impact, 110 visée, 111 annulation, 233 écran scindé, 234 mouvement lissé, 235 barre de vie, 236 caméra à la souris, 242 jauge de faim, 243 attraper/lancer. Par joueur (256+32×joueur) : +29 à +31 sprint — ce bloc de 32 octets est maintenant complètement plein, aucune place par joueur restante sans l'agrandir. Réserve globale 244-255 : complètement prise (3 octets par joueur, touche/bouton « Attraper »). Plus aucun octet libre dans CONFIG.DAT sans agrandir le fichier (384 octets actuellement). À éviter : 91, 93, 95, 97 (valent 1 d'origine).
-- Appels SYS_ : 231 KEYNAME, 232 COMBO, 233 PADCURSOR, 234 SERVEUR (serveur dédié seulement). Actions d'animation : 64 à 72. Touches : 500 à 504 (souris).
+- Appels SYS_ : 231 KEYNAME, 232 COMBO, 233 PADCURSOR, 234 SERVEUR (serveur dédié seulement), 235 RESEAU (jeu en ligne, côté joueur). Actions d'animation : 64 à 72. Touches : 500 à 504 (souris).
 - PLAYER_DEVICE_BUTTON (bouton de joueur, 0 à MAX-1) : 0 à 9 déjà utilisés (9 = sprint), 10 = attraper (`PLAYER_DEVICE_BUTTON_GRAB`), `MAX_PLAYER_DEVICE_BUTTON` = 11. `PLAYER_DEVICE_BUTTON_PAGE` vaut 11 (pseudo-code pour SYS_LOCALPLAYERINPUT seulement, pas une vraie case) : ne pas lui redonner la valeur d'une vraie case.
 - PLAYER.DDD et PLAYERSM.DDD sont binaires, git ne sait pas les réunir : les refaire avec `tools/anim/make.py`.
 
@@ -576,4 +576,16 @@ E confort (valeurs par défaut, onglets). Ordre conseillé : A, C, puis D (avec 
 - Mesuré sous Linux : 62,5 pas/s, 0,03 à 0,1 ms de calcul par pas, environ 3 % d'un cœur, 103 Mo stables sur 10 min (salle 1 : 20 monstres qui bougent).
 - `.github/workflows/verification.yml` lance aussi le serveur Linux 20 s, et construit `soulfu-serveur.exe`, le lance 20 s avec wine et le garde en téléchargement (« soulfu-serveur-windows »).
 - Pas vérifié : un vrai Windows.
+
+## 02/01 : serveur dédié, étape B (deux joueurs en ligne se voient bouger)
+- Demande du 02/01 : « Continue d'avancer je testerais plus tard » : étape B commencée sans attendre son essai de l'étape A. Branche `claude/serveur-etape-b`, partie de la branche de la PR 13 (étape A), pull request à part.
+- ENet 1.3.18 (MIT) copiée telle quelle dans `source/enet/`, compilée à part du moteur (`SRC` des trois Makefile ; `-lws2_32 -lwinmm` sous Windows). `source/enet/transport.c` est la seule partie qui parle à ENet ; le moteur n'en voit que `source/transport.h`.
+- `source/reseau.c` : serveur (`#ifdef SERVEUR`) et joueur (jeu normal, seulement avec `--rejoindre`). `source/sha256.c` : mot de passe et empreinte de `datafile.sdf`. Détail, messages et mesures : `notes/technique/jeu-en-ligne.md`.
+- Scripts : `WRESEAU.SRC` (côté joueur, et `CreateHero` partagé avec le serveur), `WSERVEUR.SRC` (crée et enlève les héros), `WSTART.SRC` (ouvre WRESEAU avec `--rejoindre`), `MAPGEN.SetupSeed(graine)` (même carte pour tous ; `Setup()` l'appelle avec la même graine qu'avant).
+- `charact.c` : en serveur seulement, les touches d'un joueur en ligne arrivent déjà tournées selon sa caméra.
+- Corrigé en passant : `sdf_read_line()` lisait un octet après la fin de DEFINE.TXT (trouvé par AddressSanitizer).
+- **Piège des scripts** : une fonction qui finit par un `if` dont la condition est fausse exécute n'importe quoi après elle (milliers de « Invalid variable », puis plantage). Finir ces fonctions par `return 0`.
+- **Piège du moteur** : `SystemGet` renvoie un `intptr_t` ; une fonction C qui renvoie une adresse (texte) doit renvoyer `intptr_t`, pas `int` (sinon plantage en 64 bits).
+- `notes/tests/reseau.sh` (faux joueurs `bot-reseau.c`, relais `relais-udp.py` qui ajoute ping et pertes), `notes/tests/touche.py` (touches et clics sur l'écran virtuel sans xdotool). `manettes.sh` compile maintenant aussi `source/enet/*.c`.
+- Testé sous Linux : 2 et 4 faux joueurs, 50/100/200 ms et 2 % de pertes, sécurité (mot de passe, version, paquets abîmés, rafale), le vrai jeu au clavier qui rejoint le serveur et voit un faux joueur marcher, AddressSanitizer sur le serveur et le jeu en ligne sans erreur, partie solo identique à l'étape A sur 3000 pas, manettes 1, 2 et 4. Pas testé : un vrai Windows, deux PC, une vraie manette en ligne.
 

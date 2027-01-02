@@ -1,12 +1,14 @@
-// Fenêtre de départ du serveur dédié (soulfu-serveur, voir source/serveur.c).
+// Fenetre de depart du serveur dedie (soulfu-serveur, voir source/serveur.c et source/reseau.c).
 // Le jeu normal ne l'ouvre jamais : il commence par WSTART.
-// Pas de menu, pas de joueur : la carte est créée et la salle demandée (--salle) est chargée.
+// Pas de menu : la carte est creee et la salle demandee (--salle) est chargee.  Ensuite, elle cree
+// le heros de chaque joueur qui entre par le reseau, et l'enleve quand il part.
 
 //-----------------------------------------------------------------------
 Spawn()
   int self, room
   self = FindSelf()
-  MAPGEN.Setup()
+  // La graine est donnee a chaque joueur, qui construit ainsi la meme carte...
+  MAPGEN.SetupSeed(SystemGet(SYS_SERVEUR, 0, 5))
   room = SystemGet(SYS_SERVEUR, 0, 1)
   if(room < 0 || room >= MAPGEN.GetNumberOfRooms())
     room = 0
@@ -16,4 +18,28 @@ Spawn()
   MAPGEN.SetCurrentRoom(room)
   // Garde le retour des monstres dans les salles (WMESSAGE), comme une vraie partie...
   Spawn(WINDOW, 200.0, 150.0, 1.0, "FILE:WMESSAGE.RUN")
-  GoPoof(POOF_SELF)
+
+
+//-----------------------------------------------------------------------
+Refresh()
+  int self, place, index, target
+  self = FindSelf()
+  WindowBorder(FALSE, 0.0, 0.0, 0, 0, BORDER_NONE)
+
+
+  // Un joueur accepte : son heros...
+  place = SystemGet(SYS_SERVEUR, 0, 2)
+  if(place >= 0)
+    index = WRESEAU.CreateHero(place, SystemGet(SYS_SERVEUR, place, 3), SystemGet(SYS_SERVEUR, place, 7))
+    SystemSet(SYS_SERVEUR, place, 4, index)
+
+
+  // Un joueur parti : son heros s'en va...
+  place = SystemGet(SYS_SERVEUR, 0, 6)
+  if(place >= 0)
+    self.target = SystemGet(SYS_SERVEUR, place, 8)
+    target = FindTarget()
+    if(target)
+      GoPoof(POOF_TARGET)
+    SystemSet(SYS_SERVEUR, place, 6, 0)
+  return 0

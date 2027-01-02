@@ -1,8 +1,9 @@
 PKG ?= pkg-config
 
 TARGET = soulfu
-SRC = source/soulfu.c
-DEP = $(wildcard source/*.c source/*.h)
+# ENet (source/enet/, licence MIT) : le transport du jeu en ligne, compile a part du moteur
+SRC = source/soulfu.c $(wildcard source/enet/*.c)
+DEP = $(wildcard source/*.c source/*.h source/enet/*.c source/enet/*.h)
 LDLIBS = -lm $(shell $(PKG) --libs sdl2 ogg libjpeg vorbis gl)
 FLAGS =
 

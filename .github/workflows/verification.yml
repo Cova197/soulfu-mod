@@ -1,7 +1,8 @@
 # Checks every pull request before it is merged: the game and its data build,
 # notes/tests/verifier.py passes, and the game runs 30 seconds without stopping.
-# The dedicated server (source/serveur.c) is built and run too, for Linux and for Windows;
-# the Windows one is kept as a download ("soulfu-serveur-windows") to try on a PC.
+# The dedicated server (source/serveur.c) is built and run too, for Linux and for Windows, and fake
+# players (notes/tests/bot-reseau.c) join it over the network (source/reseau.c).  The Windows game and
+# server are kept as one download ("soulfu-en-ligne-windows") to try on a PC.
 name: Verification
 
 on:
@@ -47,6 +48,30 @@ jobs:
           HOME="$RUNNER_TEMP/home-serveur" timeout 60 ./soulfu-serveur --salle 1 --duree 20 --rapport 5 | tee "$RUNNER_TEMP/serveur.log"
           grep -q "^SERVEUR arret" "$RUNNER_TEMP/serveur.log"
 
+      - name: Two fake players join the server, then the security checks (wrong password, other version, bad packets)
+        run: |
+          gcc -O2 -Isource -o "$RUNNER_TEMP/bot" notes/tests/bot-reseau.c source/enet/*.c -lm
+          mkdir -p "$RUNNER_TEMP/home-reseau"
+          HOME="$RUNNER_TEMP/home-reseau" ./soulfu-serveur --motdepasse essai --duree 40 --rapport 10 > "$RUNNER_TEMP/reseau.log" 2>&1 &
+          sleep 4
+          "$RUNNER_TEMP/bot" --motdepasse essai --mode marche --duree 14 --nom Alice > "$RUNNER_TEMP/alice.log" 2>&1 &
+          sleep 1
+          "$RUNNER_TEMP/bot" --motdepasse essai --mode regarde --duree 12 --nom Bob > "$RUNNER_TEMP/bob.log" 2>&1
+          sleep 2
+          "$RUNNER_TEMP/bot" --motdepasse mauvais --mode regarde --duree 3 > "$RUNNER_TEMP/s1.log" 2>&1
+          "$RUNNER_TEMP/bot" --motdepasse essai --faux-jeu --mode regarde --duree 3 > "$RUNNER_TEMP/s2.log" 2>&1
+          "$RUNNER_TEMP/bot" --motdepasse essai --mode pirate --duree 4 > "$RUNNER_TEMP/s3.log" 2>&1
+          "$RUNNER_TEMP/bot" --motdepasse essai --mode marche --duree 5 --nom Apres > "$RUNNER_TEMP/s4.log" 2>&1
+          wait
+          cat "$RUNNER_TEMP/reseau.log" "$RUNNER_TEMP/alice.log" "$RUNNER_TEMP/bob.log" "$RUNNER_TEMP/s1.log" "$RUNNER_TEMP/s2.log" "$RUNNER_TEMP/s3.log" "$RUNNER_TEMP/s4.log"
+          # Bob saw Alice walk (more than 20 units), and each bad client was refused for the right reason...
+          awk '/joueur 1 vu/ { if ($NF + 0 > 20) ok = 1 } END { exit !ok }' "$RUNNER_TEMP/bob.log"
+          grep -q "refuse, raison 2" "$RUNNER_TEMP/s1.log"
+          grep -q "refuse, raison 1" "$RUNNER_TEMP/s2.log"
+          grep -q "refuse, raison 4" "$RUNNER_TEMP/s3.log"
+          grep -q "etats recus" "$RUNNER_TEMP/s4.log" && ! grep -q "refuse" "$RUNNER_TEMP/s4.log"
+          grep -q "^SERVEUR arret" "$RUNNER_TEMP/reseau.log"
+
       - name: Start the game for 30 seconds on a virtual screen
         run: |
           mkdir -p "$RUNNER_TEMP/home"
@@ -63,7 +88,7 @@ jobs:
           fi
 
   windows-serveur:
-    name: Dedicated server for Windows
+    name: Game and dedicated server for Windows
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -90,10 +115,10 @@ jobs:
         if: steps.cache-sysroot.outputs.cache-hit != 'true'
         run: bash packaging/setup_win64_sysroot.sh
 
-      - name: Build soulfu-serveur.exe and datafile.sdf
+      - name: Build soulfu.exe, soulfu-serveur.exe and datafile.sdf (one datafile for both, as the server asks)
         run: |
           rm -f datadir/*.RUN
-          make -f Makefile.mingw64 soulfu-serveur.exe data
+          make -f Makefile.mingw64 soulfu.exe soulfu-serveur.exe data
 
       - name: Run soulfu-serveur.exe for 20 seconds with wine
         run: |
@@ -106,14 +131,29 @@ jobs:
           cat "$RUNNER_TEMP/serveur.log"
           grep -q "^SERVEUR arret" "$RUNNER_TEMP/serveur.log" || { echo "soulfu-serveur.exe did not finish (exit code $code)."; exit 1; }
 
-      - name: Pack the server for a Windows PC
+      - name: A fake player joins soulfu-serveur.exe over the network (wine)
         run: |
-          mkdir -p serveur-windows
-          cp soulfu-serveur.exe SDL2.dll datafile.sdf packaging/license.txt serveur-windows/
-          cp notes/technique/serveur.md serveur-windows/LISEZ-MOI-serveur.md
+          gcc -O2 -Isource -o "$RUNNER_TEMP/bot" notes/tests/bot-reseau.c source/enet/*.c -lm
+          WINE=$(command -v wine64 || command -v wine || echo /usr/lib/wine/wine64)
+          WINEDEBUG=-all timeout 180 "$WINE" ./soulfu-serveur.exe --motdepasse essai --duree 40 --rapport 10 > "$RUNNER_TEMP/reseau.log" 2>&1 &
+          for k in $(seq 1 60); do sleep 1; grep -q "reseau ouvert" "$RUNNER_TEMP/reseau.log" && break; done
+          "$RUNNER_TEMP/bot" --motdepasse essai --mode marche --duree 12 --nom Alice > "$RUNNER_TEMP/alice.log" 2>&1
+          wait
+          cat "$RUNNER_TEMP/reseau.log" "$RUNNER_TEMP/alice.log"
+          grep -q "joueur 1 en jeu" "$RUNNER_TEMP/reseau.log"
+          awk '/joueur 1 vu/ { if ($NF + 0 > 20) ok = 1 } END { exit !ok }' "$RUNNER_TEMP/alice.log"
 
-      - name: Upload the server
+      - name: Pack the game and the server for a Windows PC
+        run: |
+          mkdir -p en-ligne-windows
+          cp soulfu.exe soulfu-serveur.exe datafile.sdf packaging/license.txt en-ligne-windows/
+          cp packaging/win64/*.dll en-ligne-windows/
+          cp notes/technique/jeu-en-ligne.md en-ligne-windows/LISEZ-MOI-jeu-en-ligne.md
+          cp notes/technique/serveur.md en-ligne-windows/LISEZ-MOI-serveur.md
+          ls -la en-ligne-windows
+
+      - name: Upload the game and the server
         uses: actions/upload-artifact@v4
         with:
-          name: soulfu-serveur-windows
-          path: serveur-windows/
+          name: soulfu-en-ligne-windows
+          path: en-ligne-windows/

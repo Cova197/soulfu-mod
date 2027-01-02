@@ -593,6 +593,25 @@ SF_EXTERN unsigned char quitgame;
 #ifdef SERVEUR
 int serveur_salle_demandee(void);    // serveur.c, serveur dédié seulement
 #endif
+// Jeu en ligne (reseau.c) : serveur dans soulfu-serveur, client dans le jeu normal (--rejoindre)...
+#ifdef SERVEUR
+void serveur_reseau_service(void);
+void serveur_reseau_apres_pas(void);
+unsigned char serveur_joueur_en_ligne(int joueur);
+unsigned char serveur_axe_en_ligne(int joueur);
+intptr_t serveur_reseau_get(int j, int k);
+void serveur_reseau_set(int j, int k, int m);
+void serveur_reseau_rapport(unsigned int millisecondes);
+void serveur_reseau_demarrer(void);
+SF_EXTERN float serveur_sans_camera[2];
+#else
+SF_EXTERN unsigned char reseau_client_actif;
+void reseau_client_service(void);
+void reseau_client_avant_pas(void);
+void reseau_client_apres_pas(void);
+intptr_t reseau_client_get(int j, int k);
+void reseau_client_set(int j, int k, int m);
+#endif
 SF_EXTERN unsigned int main_game_frame;        // Should update at a rate of GAME_FRAMES_PER_SECOND (but only when game is running...)
 SF_EXTERN unsigned int main_video_frame;       // Number of times the screen has been drawn...
 SF_EXTERN unsigned int main_video_frame_skipped;  // Should update at a rate of GAME_FRAMES_PER_SECOND (even when game isn't active...)

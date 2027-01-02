@@ -1,0 +1,101 @@
+// Jeu en ligne, cote joueur (voir source/reseau.c et notes/technique/serveur.md).
+// Ouverte par WSTART a la place du menu quand le jeu est lance avec --rejoindre.
+// Attend la bienvenue du serveur, charge la meme carte et la meme salle que lui, puis cree
+// les heros que le serveur annonce.  C'est le serveur qui les fait bouger.
+
+#define partie_lancee   self.stat00l
+
+
+//-----------------------------------------------------------------------
+// Cree le heros d'un joueur en ligne, de la meme facon sur le serveur (WSERVEUR) et chez les joueurs.
+// Rend le numero du personnage, ou -1...
+int CreateHero(int place, int class, int name)
+  int child, index
+  float x, y, z
+
+  if(class < 0 || class > 7)
+    class = 0
+  x = (place * 3.0) - 4.5
+  y = 0.0
+  z = RoomHeightXY(x, y)
+  SystemSet(SYS_GLOBALSPAWN, 0, GLOBAL_SPAWN_CLASS, class)
+  SystemSet(SYS_GLOBALSPAWN, 0, GLOBAL_SPAWN_TEAM, TEAM_GOOD)
+  SystemSet(SYS_GLOBALSPAWN, 0, GLOBAL_SPAWN_SUBTYPE, ((place * 37) + 11) & 127)
+  child = Spawn(CHARACTER, x, y, z, "FILE:CPLAYER.RUN")
+  if(child)
+    child.eqcol23 = ((place * 53) + 29) & 255
+    index = FindIndex(child)
+    SystemSet(SYS_CHARFASTFUNCTION, index, 0, FAST_FUNCTION_MODELSETUP)
+    StringClear(child.name)
+    StringAppend(child.name, name, 16)
+    return index
+  return -1
+
+
+//-----------------------------------------------------------------------
+Spawn()
+  int self
+  self = FindSelf()
+  partie_lancee = FALSE
+
+
+//-----------------------------------------------------------------------
+Refresh()
+  int self, etat, place, index, moi, target
+  float screenx, ypos
+
+  self = FindSelf()
+  screenx = SystemGet(SYS_SCREENPARAMS, 0, 2)
+  etat = SystemGet(SYS_RESEAU, 0, 0)
+
+
+  if(etat == 3 && !partie_lancee)
+    // Bienvenue recue : la meme carte que le serveur, et la meme salle...
+    partie_lancee = TRUE
+    MAPGEN.SetupSeed(SystemGet(SYS_RESEAU, 0, 5))
+    SystemSet(SYS_LOCALPLAYER, 0, 0, 65535)
+    SystemSet(SYS_LOCALPLAYER, 1, 0, 65535)
+    SystemSet(SYS_LOCALPLAYER, 2, 0, 65535)
+    SystemSet(SYS_LOCALPLAYER, 3, 0, 65535)
+    SystemSet(SYS_CAMERARESET, 0, 0, 0)
+    SystemSet(SYS_STARTGAME, 0, 0, 0)
+    SystemSet(SYS_MESSAGERESET, 0, 0, 0)
+    MAPGEN.SetCurrentRoom(SystemGet(SYS_RESEAU, 0, 8))
+    SystemSet(SYS_RESEAU, 0, 9, 0)
+    PlaySound("FILE:-GONG0.RAW", 256, 255)
+
+
+  if(etat == 4)
+    WindowBorder(FALSE, 0.0, 0.0, 0, 0, BORDER_NONE)
+    // Un heros annonce par le serveur...
+    place = SystemGet(SYS_RESEAU, 0, 2)
+    if(place >= 0)
+      index = CreateHero(place, SystemGet(SYS_RESEAU, place, 3), SystemGet(SYS_RESEAU, place, 7))
+      SystemSet(SYS_RESEAU, place, 4, index)
+      moi = SystemGet(SYS_RESEAU, 0, 10)
+      if(place == moi && index >= 0)
+        // Le notre : la camera le suit, et sa barre de vie s'affiche...
+        SystemSet(SYS_LOCALPLAYER, 0, 0, index)
+        ypos = 300.0 - (3.0 * ((SystemGet(SYS_WINDOWSCALE, 0, 0) / 600.0) + 6.0))
+        Spawn(WINDOW, screenx * 0.5, ypos, 0, "FILE:WSTATUS.RUN")
+        SystemSet(SYS_CAMERARESET, 0, 0, 0)
+
+
+    // Un joueur parti...
+    place = SystemGet(SYS_RESEAU, 0, 6)
+    if(place >= 0)
+      self.target = SystemGet(SYS_RESEAU, place, 11)
+      target = FindTarget()
+      if(target)
+        GoPoof(POOF_TARGET)
+      SystemSet(SYS_RESEAU, place, 6, 0)
+    return 0
+
+
+  // Connexion en cours, ou refusee...  Echap ferme le jeu...
+  WindowBorder(FALSE, -16.0, -1.0, 32, 4, BORDER_FULL)
+  CenterString(WHITE, 16.0, 1.0, SystemGet(SYS_RESEAU, 0, 1))
+  CenterString(WHITE, 16.0, 2.5, WTRAIN.Text("Echap : quitter", "Escape: quit"))
+  if(SystemGet(SYS_KEYPRESSED, 41, 0))
+    SystemSet(SYS_QUITGAME, 0, 0, TRUE)
+  return 0

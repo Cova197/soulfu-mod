@@ -84,8 +84,11 @@ Spawn()
   LANGUAGE.Setup()
 
 
-  // Pop up the resolution test...
-  Spawn(WINDOW, SystemGet(SYS_SCREENPARAMS, 0, 2) * 0.5, 150.0, 1.0, "FILE:WSCREEN.RUN")
+  // Pop up the resolution test...  Or, with --rejoindre, join the network game (WRESEAU)...
+  if(SystemGet(SYS_RESEAU, 0, 0))
+    Spawn(WINDOW, SystemGet(SYS_SCREENPARAMS, 0, 2) * 0.5, 150.0, 1.0, "FILE:WRESEAU.RUN")
+  else
+    Spawn(WINDOW, SystemGet(SYS_SCREENPARAMS, 0, 2) * 0.5, 150.0, 1.0, "FILE:WSCREEN.RUN")
   GoPoof(POOF_SELF)
 
 

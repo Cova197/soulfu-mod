@@ -1,5 +1,7 @@
 # Serveur dédié : étape A, le jeu tourne sans fenêtre
 
+L'étape B (joueurs en ligne, mot de passe, mesures du réseau) est dans `jeu-en-ligne.md`.
+
 Décision de l'utilisateur du 28/12 : jeu en ligne avec un serveur dédié en UDP, qui décide de tout
 (monstres, dégâts, butin, portes) ; les joueurs envoient leurs touches et reçoivent le résultat.
 Bibliothèque choisie : ENet (étape B). Plan complet : 5 étapes, A à E, une pull request chacune.

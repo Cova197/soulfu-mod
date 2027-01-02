@@ -41,7 +41,9 @@ void serveur_args(int argc, char* argv[])
         else if(strcmp(argv[i], "--rapport") == 0 && i+1 < argc) serveur_rapport = (unsigned int) atoi(argv[++i]);
         else if(strcmp(argv[i], "--aide") == 0 || strcmp(argv[i], "--help") == 0)
         {
-            printf("soulfu-serveur [--salle n] [--duree secondes] [--rapport secondes]\n");
+            printf("soulfu-serveur [--motdepasse mot] [--port n] [--salle n] [--duree secondes] [--rapport secondes]\n");
+            printf("  --motdepasse  ouvre le réseau : les joueurs doivent donner ce mot de passe pour entrer\n");
+            printf("  --port n      port UDP du réseau (17859 par défaut)\n");
             printf("  --salle n     salle de la carte à charger (0 = la ville)\n");
             printf("  --duree s     s'arrête seul au bout de s secondes (0 = jamais, Ctrl+C pour arrêter)\n");
             printf("  --rapport s   écrit un rapport toutes les s secondes (10 par défaut)\n");
@@ -149,6 +151,7 @@ static void serveur_ecrire_rapport(unsigned int maintenant)
         (maintenant - serveur_debut_ms) / 1000, serveur_pas_depuis / secondes, moyenne, serveur_pas_max_ms,
         (ms_avant && maintenant > ms_avant) ? (processeur - processeur_avant) * 100000.0 / (double) (maintenant - ms_avant) : 0.0,
         memoire, (int) map_current_room, persos, monstres, bougent, particules);
+    serveur_reseau_rapport(maintenant - serveur_rapport_ms);
     fflush(stdout);
     log_message("INFO:   Serveur : %.1f pas/s, %.3f ms par pas, %u Ko, %u persos", serveur_pas_depuis / secondes, moyenne, memoire, persos);
     processeur_avant = processeur;

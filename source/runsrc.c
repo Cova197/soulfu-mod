@@ -287,6 +287,7 @@ const char ff_map[MAX_FAST_FUNCTION][32] = {
 #define SYS_KEYNAME                 231
 #define SYS_COMBO                   232
 #define SYS_SERVEUR                 234
+#define SYS_RESEAU                  235
 #define SYS_PADCURSOR               233
 #define SYS_MODELCHECKHACK          255
 
@@ -1564,6 +1565,15 @@ signed char run_script(unsigned char* address, unsigned char* file_start, unsign
                     case SYS_WINDOWSCALE:
                         script_window_scale = (m/600.0f) + 6.0f;
                         break;
+#ifdef SERVEUR
+                    case SYS_SERVEUR:
+                        serveur_reseau_set(j, k, m);    // reseau.c : the WSERVEUR script made or removed a hero
+                        break;
+#else
+                    case SYS_RESEAU:
+                        reseau_client_set(j, k, m);     // reseau.c : the WRESEAU script made or removed a hero
+                        break;
+#endif
                     case SYS_TOPWINDOW:
                         // Delay window ordering effect until after all windows have been drawn...
                         delay_promote();
@@ -4708,7 +4718,18 @@ log_message("ERROR:  Membuffer MAPBUFFER requested...");
 #ifdef SERVEUR
                     case SYS_SERVEUR:
                         // Only in soulfu-serveur (dedicated server) : k is 0 for TRUE, 1 for the map room asked with --salle...
-                        i = (k == 1) ? serveur_salle_demandee() : TRUE;
+                        // ...2 and up for the players who join over the network (see serveur_reseau_get() in reseau.c)
+                        if(k == 0) i = TRUE;
+                        else if(k == 1) i = serveur_salle_demandee();
+                        else i = serveur_reseau_get(j, k);
+                        break;
+                    case SYS_RESEAU:
+                        i = 0;      // Not a network client...
+                        break;
+#else
+                    case SYS_RESEAU:
+                        // Network client (game started with --rejoindre), see reseau_client_get() in reseau.c...  0 when playing alone
+                        i = reseau_client_get(j, k);
                         break;
 #endif
                     case SYS_FASTFUNCTION:
