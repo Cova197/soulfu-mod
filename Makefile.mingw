@@ -5,9 +5,10 @@ CC = i686-w64-mingw32-gcc
 WINDRES = i686-w64-mingw32-windres #For compling on a windows-machine you might need /mingw32/bin/windres.exe here.
 
 TARGET = soulfu.exe
-SRC = source/soulfu.c
-DEP = $(wildcard source/*.c source/*.h)
-LDLIBS = -lSDL2 -lSDL2_net -l:libjpeg.a -l:libvorbis.a -l:libogg.a -lopengl32
+# ENet (source/enet/, licence MIT) : le transport du jeu en ligne, compile a part du moteur
+SRC = source/soulfu.c $(wildcard source/enet/*.c)
+DEP = $(wildcard source/*.c source/*.h source/enet/*.c source/enet/*.h)
+LDLIBS = -lSDL2 -lSDL2_net -l:libjpeg.a -l:libvorbis.a -l:libogg.a -lopengl32 -lws2_32 -lwinmm
 FLAGS = -DDEVTOOL
 
 # The engine reads and writes the same memory as bytes, shorts and floats, and counts on numbers that wrap

@@ -5,10 +5,11 @@ CC = x86_64-w64-mingw32-gcc
 WINDRES = x86_64-w64-mingw32-windres #For compiling on a windows-machine you might need /mingw64/bin/windres.exe here.
 
 TARGET = soulfu.exe
-SRC = source/soulfu.c
-DEP = $(wildcard source/*.c source/*.h)
+# ENet (source/enet/, licence MIT) : le transport du jeu en ligne, compile a part du moteur
+SRC = source/soulfu.c $(wildcard source/enet/*.c)
+DEP = $(wildcard source/*.c source/*.h source/enet/*.c source/enet/*.h)
 SYSROOT = /tmp/mingw64-sysroot
-LDLIBS = -L$(SYSROOT)/lib -lSDL2 -lSDL2_net -l:libjpeg.a -l:libvorbis.a -l:libogg.a -lopengl32
+LDLIBS = -L$(SYSROOT)/lib -lSDL2 -lSDL2_net -l:libjpeg.a -l:libvorbis.a -l:libogg.a -lopengl32 -lws2_32 -lwinmm
 FLAGS = -DDEVTOOL -I$(SYSROOT)/include
 
 # The engine reads and writes the same memory as bytes, shorts and floats, and counts on numbers that wrap
@@ -23,7 +24,7 @@ $(TARGET): $(DEP) resource.res
 
 # Serveur dedie (source/serveur.c), une fenetre de commande sans affichage du jeu : "make -f Makefile.mingw64 soulfu-serveur.exe"
 soulfu-serveur.exe: $(DEP)
-	$(CC) $(OPT) $(FLAGS) -DSERVEUR -mconsole -o $@ -Isource $(SRC) -L$(SYSROOT)/lib -lSDL2 -l:libjpeg.a -l:libvorbis.a -l:libogg.a -lpsapi
+	$(CC) $(OPT) $(FLAGS) -DSERVEUR -mconsole -o $@ -Isource $(SRC) -L$(SYSROOT)/lib -lSDL2 -l:libjpeg.a -l:libvorbis.a -l:libogg.a -lpsapi -lws2_32 -lwinmm
 
 resource.res: resource.rc
 	$(WINDRES) resource.rc -O coff -o $@

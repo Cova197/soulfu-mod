@@ -2963,6 +2963,9 @@ void character_local_player_control(void)
                     x = *((float*) (character_data));
                     y = *((float*) (character_data+4));
                     side_xy = split_map_side(split_view_of_player(i));     // Each player goes where his own camera looks...
+#ifdef SERVEUR
+                    if(serveur_joueur_en_ligne(i)) side_xy = serveur_sans_camera;   // Touches deja dans le repere de la salle (reseau.c)
+#endif
                     x+= (player_device_xy[i][X]*side_xy[X] - player_device_xy[i][Y]*side_xy[Y])*10.0f;
                     y+= (player_device_xy[i][X]*side_xy[Y] + player_device_xy[i][Y]*side_xy[X])*10.0f;
                     *((float*) (character_data+12)) = x;
@@ -2981,6 +2984,9 @@ void character_local_player_control(void)
                     axis|= ((player_device_xy[i][Y]>lean)  << 2);  // 4 = Down
                     axis|= ((player_device_xy[i][X]<-lean) << 1);  // 2 = Left
                     axis|= ((player_device_xy[i][X]>lean)      );  // 1 = Right
+#ifdef SERVEUR
+                    if(serveur_joueur_en_ligne(i)) axis = serveur_axe_en_ligne(i);   // Calcule par le client avec sa camera
+#endif
                     repeat(button, 4)
                     {
                         if(player_device_button_pressed[i][button])

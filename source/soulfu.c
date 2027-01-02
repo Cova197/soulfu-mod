@@ -98,6 +98,7 @@ unsigned short onscreen_draw_count;
 #include "healthbar.c"
 #include "splitscreen.c"
 #include "serveur.c"
+#include "reseau.c"
 static void apply_live_options(void);
 static unsigned char pad_cursor_color[MAX_LOCAL_PLAYER][3] = { {255, 160, 160}, {160, 200, 255}, {170, 255, 170}, {255, 240, 130} };
 static void draw_fps(void);
@@ -205,6 +206,10 @@ void main_loop(void)
 #ifdef SERVEUR
           serveur_pas_debut();
 #endif
+#ifndef SERVEUR
+          if(reseau_client_actif) reseau_client_avant_pas();     // En ligne : c'est le serveur qui fait bouger les héros
+          else
+#endif
           character_local_player_control();
           if(!pause_active)
           {
@@ -217,16 +222,23 @@ void main_loop(void)
             character_collide_all();
             particle_update_all();
             health_bar_update_all();
+#ifndef SERVEUR
+            if(reseau_client_actif) reseau_client_apres_pas();
+#endif
             character_bone_frame_all();
             character_refresh_items_all();
           }
           else
           {
+#ifndef SERVEUR
+            if(reseau_client_actif) reseau_client_apres_pas();
+#endif
             character_bone_frame_all();
           }
 
 
 #ifdef SERVEUR
+          serveur_reseau_apres_pas();
           serveur_pas_fin();
 #endif
           main_timer_length-=16;
@@ -249,6 +261,9 @@ void main_loop(void)
       }
       else
       {
+#ifndef SERVEUR
+        if(!reseau_client_actif)
+#endif
         character_local_player_control();
         character_bone_frame_all();
       }
@@ -459,6 +474,11 @@ if(map_room_data[map_current_room][13] & MAP_ROOM_FLAG_OUTSIDE) {
 
     // Handle input changes...
     input_update();
+#ifdef SERVEUR
+    serveur_reseau_service();       // Touches reçues des joueurs en ligne (reseau.c)
+#else
+    reseau_client_service();        // Ne fait rien sans --rejoindre
+#endif
 
 
     // Draw the selection box
@@ -897,7 +917,10 @@ int main(int argc, char *argv[])
 #endif
 #ifdef SERVEUR
   serveur_args(argc, argv);
+  serveur_reseau_args(argc, argv);
   serveur_hints();
+#else
+  reseau_client_args(argc, argv);
 #endif
   open_logfile();
   log_message("INFO:   ------------------------------------------");
@@ -906,6 +929,9 @@ int main(int argc, char *argv[])
     log_message("ERROR:  sdf_load() failed");
     exit(1);
   }
+#ifdef SERVEUR
+  serveur_reseau_demarrer();    // Seulement avec --motdepasse
+#endif
 
 
   // !!!BAD!!!

@@ -11,7 +11,7 @@ export HOME=$D/home ASAN_OPTIONS=detect_leaks=0:halt_on_error=0 PROJET=${PROJET:
 LOG=$D/jeu.log
 fabriquer(){ mkdir -p $G; cp -r $PROJET/source $PROJET/datadir $PROJET/datafile.sdf $G/; python3 $PROJET/notes/tests/pilote-manettes.py $G/source/input.c || return 1
  local o="-O2 -fno-strict-aliasing -fwrapv -fno-tree-vectorize"; [ -n "$SAN" ] && o="-g -O1 -fsanitize=address,undefined -fsanitize-recover=address -fno-sanitize=alignment,shift -fno-omit-frame-pointer"
- (cd $G && gcc $o -w -DDEVTOOL -o essai -Isource source/soulfu.c $(pkg-config --cflags --libs sdl2 ogg vorbis libjpeg gl) -lm); }
+ (cd $G && gcc $o -w -DDEVTOOL -o essai -Isource source/soulfu.c source/enet/*.c $(pkg-config --cflags --libs sdl2 ogg vorbis libjpeg gl) -lm); }
 T=-32768
 cfg(){ export DS=$N; pkill -x essai; sleep 1.5; mkdir -p $HOME/.soulfu; python3 - "$@" <<'P'
 import sys,os

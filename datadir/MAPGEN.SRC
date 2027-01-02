@@ -326,14 +326,19 @@ int IsTraining()
 //-----------------------------------------------------------------------
 // This function is supposed to build the whole world map...
 Setup()
-  int seed, i, flags, difficulty, mine_fork_room, fail
-
-
   // Set the game seed...
   // !!!BAD!!!
   // !!!BAD!!!  Should probably do this better...
   // !!!BAD!!!
-  seed = SystemGet(SYS_MAINVIDEOFRAME, 0, 0)
+  SetupSeed(SystemGet(SYS_MAINVIDEOFRAME, 0, 0))
+
+
+//-----------------------------------------------------------------------
+// Meme carte pour la meme graine : le jeu en ligne donne celle du serveur a chaque joueur...
+SetupSeed(int seed)
+  int i, flags, difficulty, mine_fork_room, fail
+
+
   SystemSet(SYS_RANDOMSEED, 0, 0, seed)
 
 
